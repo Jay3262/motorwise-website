@@ -2,7 +2,7 @@
   "cars": [
     {
       "id": "MW002",
-      "status": "available",
+      "status": "sold",
       "plate": "HY59 YMK",
       "make": "Renault",
       "model": "Megane",
@@ -26,7 +26,7 @@
         "/images/stock/hy59ymk/54c1091c-717.jpg"
       ],
       "featured": false,
-      "added": "2026-11-24"
+      "added": "2026-11-27"
     },
     {
       "id": "MW005",
