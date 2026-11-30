@@ -92,7 +92,8 @@ async function render() {
   if (!S.user) return renderLogin();
   await loadSettings();
   if (S.mode === "github" && !S.synced) { S.synced = true; syncFromSite(); }
-  attachEsigns().catch(() => { });
+  esignSync().catch(e => console.warn(e));
+  if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
   const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
   const fn = routes[r] || today;
@@ -1101,8 +1102,8 @@ async function esignPanel(h, ctx, blockers) {
 function mountEsign(h) {
   const nb = $("#es-new"); if (nb) nb.onclick = async () => { nb.disabled = true; nb.textContent = "Preparing…"; try { await createEsign(h.id); render(); } catch (e) { console.error(e); toast(e.message || "Couldn't create the link", true); nb.disabled = false; nb.textContent = "Send for e-signature"; } };
   const cp = $("#es-copy"); if (cp) cp.onclick = async () => { const e = await esignFor(h.id); try { await navigator.clipboard.writeText(esignLink(e)); toast("Link copied"); } catch { prompt("Copy this link", esignLink(e)); } };
-  const ck = $("#es-check"); if (ck) ck.onclick = async () => { await S.store.refresh?.(); const n = await attachEsigns(); if (!n) toast("Not signed yet"); render(); };
-  const cc = $("#es-cancel"); if (cc) cc.onclick = async () => { if (!confirm("Cancel this signing link? It will stop working straight away.")) return; const e = await esignFor(h.id); await S.store.update("esign", e.id, { status: "cancelled", cancelled_by: S.user.email }); await audit("esign_cancelled", { handover_id: h.id, esign_id: e.id }); render(); };
+  const ck = $("#es-check"); if (ck) ck.onclick = async () => { ck.disabled = true; try { const n = await esignSync(); if (!n) toast("Not signed yet"); } catch (e) { toast(e.message, true); } render(); };
+  const cc = $("#es-cancel"); if (cc) cc.onclick = async () => { if (!confirm("Cancel this signing link? It will stop working straight away.")) return; const e = await esignFor(h.id); await S.store.invoke("esign", { action: "cancel", id: e.id }).catch(() => { }); await S.store.update("esign", e.id, { status: "cancelled", cancelled_by: S.user.email }); await audit("esign_cancelled", { handover_id: h.id, esign_id: e.id }); render(); };
 }
 async function createEsign(hid) {
   let h = await S.store.get("handovers", hid);
@@ -1118,7 +1119,34 @@ async function createEsign(hid) {
   const e = await S.store.insert("esign", { token, handover_id: hid, car_id: h.car_id, customer_id: h.customer_id, status: "pending", order_no: invoiceNo, customer_name: ctx.customer.name || "", car_title: carTitle(ctx.car), reg: ctx.car.reg, total: (Number(h.price) || 0) + del - (Number(h.px_value) || 0), balance: ctx.balance, delivery: del ? { fee: del, date: h.delivery_date || null } : null, pdf_path, pdf_sha256: await sha256(pdf), doc_version: `${invoiceNo} · v${h.version} · terms v${ctx.templates.tcs?.version || "?"}`, expires_at: new Date(Date.now() + 14 * 864e5).toISOString(), created_by: S.user.email });
   await audit("esign_sent", { handover_id: hid, esign_id: e.id, pdf_sha256: e.pdf_sha256 });
   if (S.store.flush) await S.store.flush();
+  await uploadEsign(e, pdf);
   return e;
+}
+const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+async function uploadEsign(e, pdfBlob) {
+  const pdf = pdfBlob || await S.store.fileBlob(e.pdf_path); if (!pdf) throw new Error("The PDF for this signing link is missing.");
+  await S.store.invoke("esign", { action: "create", rec: e, pdf: await b64(pdf) });
+  await S.store.update("esign", e.id, { uploaded: true });
+}
+// Uploads any link not yet on the signing service, then collects new signatures. Safe to run any time.
+let esignBusy = false;
+async function esignSync() {
+  if (S.mode !== "github" || esignBusy) return 0; esignBusy = true;
+  try {
+    const pending = (await S.store.list("esign")).filter(e => e.status === "pending");
+    for (const e of pending.filter(e => !e.uploaded)) await uploadEsign(e).catch(err => console.warn("esign upload", err));
+    const live = pending;
+    if (live.length) {
+      const { items } = await S.store.invoke("esign", { action: "status", ids: live.map(e => e.id) });
+      for (const it of items.filter(i => i.status === "signed" && i.signature)) {
+        const sig_path = `esign/${it.id}-signature.png`;
+        const bin = atob(it.signature), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        await S.store.putFile(sig_path, new Blob([u8], { type: "image/png" }));
+        await S.store.update("esign", it.id, { status: "signed", signed_at: it.signed_at, signed_name: it.signed_name, ip: it.ip, user_agent: it.user_agent, sig_sha256: it.sig_sha256, sig_path });
+      }
+    }
+    return await attachEsigns();
+  } finally { esignBusy = false; }
 }
 // Pulls online signatures into their handovers. Safe to run any time.
 async function attachEsigns() {

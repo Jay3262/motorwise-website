@@ -1,0 +1,8 @@
+{
+  "name": "motorwise-website",
+  "private": true,
+  "description": "Static site. Dependencies are only for the Netlify functions.",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}
