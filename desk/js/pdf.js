@@ -427,8 +427,49 @@ SECTIONS.tcs = (w, ctx) => {
   doc.setFont(w.f, "normal"); doc.setFontSize(7.5); doc.setTextColor(...LAB); doc.text("Your statutory rights are not affected.", A4W - L - 2, sy + 10.5, { align: "right" });
 };
 
+// Welcome letter: first page of every customer pack. Personal, short, and the practical things a buyer needs.
+SECTIONS.letter = (w, ctx) => {
+  const { doc } = w; const { biz: b, car: c, customer: cu, h } = ctx;
+  kHead(w, "Your new car");
+  const first = (cu.name || "").replace(/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+/i, "").split(" ")[0];
+  const sal = cu.name ? `Dear ${cu.name.match(/^(Mr|Mrs|Ms|Miss|Dr)\b/i) ? cu.name.split(" ").filter((x, i, a) => i === 0 || i === a.length - 1).join(" ") : first},` : "Hello,";
+  doc.setFont(w.f, "normal"); doc.setFontSize(9.5); doc.setTextColor(...INK);
+  let y = w.y + 6; doc.text(sal, L, y); y += 7;
+  const intro = doc.splitTextToSize(`Thank you for buying your ${[c.make, c.model].filter(Boolean).join(" ")} from us. We hope you enjoy it. This pack has everything for your purchase in one place, so please keep it somewhere safe.`, FW);
+  doc.text(intro, L, y, { lineHeightFactor: 1.45 }); y += intro.length * 5 + 4;
+  // key facts
+  const rows = [["Order number", ctx.invoiceNo], ["Vehicle", `${carTitle2(c)} · ${c.reg}`], ["Mileage at sale", `${Number(h.mileage || c.mileage || 0).toLocaleString("en-GB")} miles`], ["Keys supplied", String(h.keys ?? c.keys ?? "")],
+    ["MOT until", c.mot_expiry ? d8(c.mot_expiry) : "See MOT certificate"], [Number(h.delivery_fee) ? "Delivery" : "Collection", h.delivery_date ? d8(h.delivery_date) : "As agreed"],
+    ["Total price", money(ctx.total ?? ((Number(h.price) || 0) + (Number(h.delivery_fee) || 0) - (Number(h.px_value) || 0)))], [ctx.balance > 0 ? "Balance due before handover" : "Payment", ctx.balance > 0 ? money(ctx.balance) : "Paid in full, thank you"]];
+  const rh = 6.4, bx = L, bw = FW; doc.setDrawColor(...BOX); doc.setLineWidth(0.15);
+  rows.forEach(([k, v], i) => { const yy = y + i * rh; if (i % 2 === 0) { doc.setFillColor(...GREYF); doc.rect(bx, yy, bw, rh, "F"); } doc.setFont(w.f, "bold"); doc.setFontSize(8.3); doc.setTextColor(...DK); doc.text(k, bx + 2.5, yy + 4.4); doc.setFont(w.f, "normal"); doc.text(String(v || ""), bx + 58, yy + 4.4); });
+  doc.rect(bx, y, bw, rows.length * rh); y += rows.length * rh + 9;
+  const block = (title, items) => {
+    doc.setFont(w.f, "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(title, L, y); y += 5.5;
+    doc.setFont(w.f, "normal"); doc.setFontSize(8.8); doc.setTextColor(...INK);
+    for (const it of items) { const ls = doc.splitTextToSize(it, FW - 6); doc.setFillColor(...TEAL); doc.circle(L + 1.3, y - 1.2, 0.7, "F"); doc.text(ls, L + 5, y, { lineHeightFactor: 1.4 }); y += ls.length * 4.4 + 1.6; }
+    y += 4;
+  };
+  block("Before you drive away", [
+    "Tax the car before you drive it. Vehicle tax doesn't pass to a new keeper. You can tax it online at gov.uk/vehicle-tax using the 12-digit reference on the green new keeper slip (V5C/2).",
+    "Make sure it's insured in your name from the moment you take it.",
+    "We tell the DVLA you're the new keeper. Your V5C logbook should arrive by post within a few weeks. If it hasn't come after 6 weeks, let us know.",
+  ]);
+  block("Aftercare", [
+    `For ${b.aftercare_days || 14} days after you take the car, if something isn't right, tell us and we'll take a look (terms, clause 16). Please call or message before taking it anywhere else.`,
+    h.warranty === "included" ? "Your warranty details are included in this pack." : "This car is sold without a warranty. Your rights under the Consumer Rights Act 2015 are not affected.",
+    "Any faults we knew about are listed on your order form, which you've signed.",
+  ]);
+  block("What's in this pack", ["This letter", "Your vehicle order form (with the price, payments and the faults we told you about)", "Our terms and conditions of sale"]);
+  doc.setFont(w.f, "normal"); doc.setFontSize(9.5); doc.setTextColor(...INK);
+  const close = doc.splitTextToSize(`Any questions at all, call or WhatsApp us on ${b.phone || ""} or email ${b.email || ""}. And if you're happy with your car, a quick Google review really helps a small local business like ours.`, FW);
+  doc.text(close, L, y + 2, { lineHeightFactor: 1.45 }); y += close.length * 5 + 9;
+  doc.text("Kind regards,", L, y); doc.setFont(w.f, "bold"); doc.text(`The ${b.trading_name} team`, L, y + 6);
+};
+const carTitle2 = c => [c.year, c.make, c.model, c.variant].filter(Boolean).join(" ");
+
 export const DOCS = [
-  { key: "order", name: "Vehicle order form" }, { key: "tcs", name: "Terms and conditions" },
+  { key: "letter", name: "Welcome letter" }, { key: "order", name: "Vehicle order form" }, { key: "tcs", name: "Terms and conditions" },
 ];
 
 export async function buildPdf(ctx, keys) {
@@ -439,7 +480,7 @@ export async function buildPdf(ctx, keys) {
   await loadLogo();
   const w = new Writer(doc, f, ctx);
   for (const k of keys) SECTIONS[k](w, ctx);
-  if (keys.some(k => !["order", "tcs"].includes(k))) w.footer();
+  if (keys.some(k => !["order", "tcs", "letter"].includes(k))) w.footer();
   return doc.output("blob");
 }
 
