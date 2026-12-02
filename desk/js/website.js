@@ -11,19 +11,30 @@ const plateAge = reg => { const m = String(reg || "").replace(/\s/g, "").toUpper
 const regText = c => { const a = plateAge(c.reg); return c.year ? `${c.year}${a ? ` (${a})` : ""}` : (a ? `(${a})` : ""); };
 const num = v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v);
 
-// A plain, honest description built only from what has been entered.
+// A plain, honest write-up built only from what's recorded: the DVLA and MOT details, keys, equipment and known faults.
+const MONTH = d => d ? new Date(d + (String(d).length === 7 ? "-15" : "")).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
+const list = a => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a.slice(-1)[0] : a[0] || "";
 export function writeUp(c) {
   const title = [c.year, c.make, c.model].filter(Boolean).join(" ");
   const bits = [];
+  const cc = num(c.engine_cc); const eng = c.engine || (cc ? `${(cc / 1000).toFixed(1)}${c.fuel ? " " + c.fuel.toLowerCase() : ""}` : (c.fuel || "").toLowerCase());
   const spec = [c.variant, c.colour ? `in ${c.colour.toLowerCase()}` : ""].filter(Boolean).join(" ");
+  bits.push(`A ${title}${spec ? " " + spec : ""}${eng || c.gearbox ? `, ${[eng, c.gearbox ? c.gearbox.toLowerCase() : ""].filter(Boolean).join(" ")}` : ""}.`);
   const miles = num(c.mileage) != null ? `${c.mileage_approx ? "about " : ""}${Number(c.mileage).toLocaleString("en-GB")} miles` : "";
-  const gear = c.gearbox ? `a ${c.gearbox.toLowerCase()} gearbox` : "";
-  bits.push(`A ${title}${spec ? " " + spec : ""}${miles || gear ? ", with " + [miles, gear].filter(Boolean).join(" and ") : ""}.`);
-  const eq = lines(c.equipment);
-  if (eq.length) bits.push(`It comes with ${eq.length > 1 ? eq.slice(0, -1).join(", ").toLowerCase() + " and " + eq.slice(-1)[0].toLowerCase() : eq[0].toLowerCase()}.`);
-  if (c.mot_expiry) bits.push(`MOT until ${longDate(c.mot_expiry)}.`);
+  const reg = c.first_registered ? `first registered in ${MONTH(c.first_registered)}` : "";
+  if (miles || reg) bits.push(`${reg ? reg[0].toUpperCase() + reg.slice(1) : "It has "}${reg && miles ? ", with " : ""}${miles}${c.mileage_checked ? ", and the mileage matches its MOT history" : ""}.`);
+  const k = num(c.keys); if (k) bits.push(k >= 2 ? `It comes with ${k} keys.` : "It comes with 1 key.");
+  const mot = [];
+  if (c.mot_expiry) mot.push(`MOT until ${longDate(c.mot_expiry)}`);
+  const tests = Array.isArray(c.mot_history) ? c.mot_history : [];
+  const lastPass = tests.filter(t => /pass/i.test(t.result || "")).sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+  if (lastPass) { const adv = (lastPass.advisories || (lastPass.defects || []).filter(x => /ADVISORY|MINOR/.test(x.type || ""))).length; mot.push(`last passed ${longDate(lastPass.date)} ${adv ? `with ${adv} advisor${adv === 1 ? "y" : "ies"} (listed below)` : "with no advisories"}`); }
+  if (mot.length) bits.push(mot.join(", ").replace(/^./, x => x.toUpperCase()) + ".");
   if (c.service_history) bits.push(`Service history: ${String(c.service_history).replace(/\.$/, "").toLowerCase()}.`);
-  bits.push(lines(c.known_faults).length ? "Every fault we know about is listed below, so there are no surprises." : "Come and have a look, or ask us anything you'd like checked first.");
+  const eq = lines(c.equipment).map(x => x.toLowerCase());
+  if (eq.length) bits.push(`Features include ${list(eq.slice(0, 8))}.`);
+  const f = lines(c.known_faults);
+  bits.push(f.length ? `We've listed ${f.length === 1 ? "the one fault" : `all ${f.length} faults`} we know about below${f.length ? ", with photos where there's damage" : ""}, so there are no surprises.` : "Come and have a look, or ask us anything you'd like checked first.");
   bits.push("Viewings by appointment on Ramsden Road, Hereford.");
   return bits.join(" ");
 }
@@ -34,7 +45,7 @@ export function siteEntry(c, photoPaths) {
     id: c.stock_id, status, plate: c.reg || undefined, make: c.make, model: c.model, trim: c.variant || "",
     year: num(c.year), reg: regText(c), price: num(c.asking_price), mileage: num(c.mileage), mileageApprox: !!c.mileage_approx,
     fuel: c.fuel || undefined, trans: c.gearbox || undefined, engine: c.engine || undefined, engineCc: num(c.engine_cc) || undefined,
-    colour: c.colour || undefined, body: c.body || undefined, doors: num(c.doors) || undefined,
+    colour: c.colour || undefined, body: c.body || undefined, doors: num(c.doors) || undefined, keys: num(c.keys) || undefined,
     motFull: longDate(c.mot_expiry) || undefined, motNotes: c.mot_notes || undefined,
     desc: c.description || writeUp(c), equip: lines(c.equipment), issues: lines(c.known_faults),
     photos: photoPaths.map(p => "/" + p), featured: !!c.web_featured, valetPreview: !!c.valet_preview || undefined,

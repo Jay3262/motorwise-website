@@ -324,6 +324,12 @@ async function customerPage(id) {
 }
 
 /* ---------------- Cars ---------------- */
+// Adds damage notes to a car's known-faults list without repeating ones already there.
+function mergeFaults(existing, extra) {
+  const have = String(existing || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  for (const n of extra.map(x => String(x || "").trim()).filter(Boolean)) if (!have.some(h => h.toLowerCase() === n.toLowerCase())) have.push(n);
+  return have.join("\n");
+}
 // Orders a car's photos by what they show (exterior, interior, dash, boot, damage, other), keeping the order
 // within each kind, and makes the first exterior shot the cover unless one was chosen.
 async function arrangePhotos(carId) {
@@ -375,6 +381,8 @@ async function carNew() {
       <div class="btns"><label class="f">Year<input class="i" name="year" type="number" inputmode="numeric" min="1980" max="2030"></label><label class="f">Colour<input class="i" name="colour"></label></div>
       <div class="btns"><label class="f">Fuel<select class="i" name="fuel"><option></option><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label><label class="f">Gearbox<select class="i" name="gearbox"><option></option><option>Manual</option><option>Automatic</option></select></label></div>
       <div class="btns"><label class="f">Mileage<input class="i" name="mileage" type="number" inputmode="numeric"></label><label class="f">MOT expiry<input class="i" name="mot_expiry" type="date"></label></div>
+      <div class="btns"><label class="f">Keys<select class="i" name="keys"><option value="2">2 keys</option><option value="1" selected>1 key</option><option value="3">3 keys</option></select></label><label class="f">Service history<select class="i" name="service_history"><option value="">Not known</option><option>Full</option><option>Partial</option><option>None</option></select></label></div>
+      <label class="f">Known faults or damage <span class="hint">one per line, e.g. Scuff on rear bumper</span><textarea class="i" name="known_faults"></textarea></label>
       <label class="row"><input type="checkbox" name="sor" id="sorchk"> Sale or return (selling it for someone else)</label>
       <div id="sorf" hidden style="gap:12px"><div class="btns"><label class="f">Owner's name<input class="i" name="sor_owner"></label><label class="f">Owner's phone<input class="i" name="sor_phone" type="tel"></label></div>
       <div class="btns"><label class="f">Owner gets (£) <span class="hint">when it sells</span><input class="i" name="sor_payout" type="number" inputmode="decimal" step="0.01"></label><label class="f">Agreement ends<input class="i" name="sor_until" type="date"></label></div></div>
@@ -404,7 +412,7 @@ async function carNew() {
         e.preventDefault(); const d = formData(f);
         const lk = f.dataset.lookup ? JSON.parse(f.dataset.lookup) : {};
         const stock_id = nextStockId([], await S.store.list("cars"));
-        const c = await S.store.insert("cars", { stock_id, engine_cc: lk.engineCc || null, mot_history: lk.motTests || null, mot_notes: lk.motSummary || "", first_registered: lk.firstRegistered || null, reg: plateFmt(d.reg), make: d.make, model: d.model, variant: d.variant, year: d.year, colour: d.colour, fuel: d.fuel, gearbox: d.gearbox, mileage: d.mileage, mot_expiry: d.mot_expiry, asking_price: d.asking_price, purchase_date: d.purchase_date, sor: !!d.sor, sor_owner: d.sor_owner || "", sor_phone: d.sor_phone || "", sor_payout: d.sor_payout || null, sor_until: d.sor_until || null, status: "preparing", keys: 1, known_faults: "", condition: "", service_history: "", added_by: S.user.email });
+        const c = await S.store.insert("cars", { stock_id, engine_cc: lk.engineCc || null, mot_history: lk.motTests || null, mot_notes: lk.motSummary || "", first_registered: lk.firstRegistered || null, reg: plateFmt(d.reg), make: d.make, model: d.model, variant: d.variant, year: d.year, colour: d.colour, fuel: d.fuel, gearbox: d.gearbox, mileage: d.mileage, mot_expiry: d.mot_expiry, asking_price: d.asking_price, purchase_date: d.purchase_date, sor: !!d.sor, sor_owner: d.sor_owner || "", sor_phone: d.sor_phone || "", sor_payout: d.sor_payout || null, sor_until: d.sor_until || null, status: "preparing", keys: Number(d.keys) || 1, known_faults: d.known_faults || "", condition: "", service_history: d.service_history || "", mileage_checked: lk.motTests && lk.motTests.length > 1 ? lk.motTests.filter(t => t.mileage).map(t => t.mileage).reverse().every((m, i, a) => !i || m >= a[i - 1]) : null, added_by: S.user.email });
         if (d.purchase && !d.sor) await S.store.insert("transactions", { car_id: c.id, type: "purchase", amount: d.purchase, date: d.purchase_date || todayISO(), method: "bank", note: "Purchase", by: S.user.email });
         await audit("car_added", { car_id: c.id, stock_id });
         toast(`Car added as stock number ${stock_id}`); location.hash = `#car/${c.id}`;
@@ -434,7 +442,7 @@ async function car(id) {
         <div><span class="k">${f.sold ? "Profit" : "Cost so far"}</span><span class="v ${f.sold && f.profit < 0 ? "neg" : ""}">${money(f.sold ? f.profit : f.cashTied)}</span></div>
         <div><span class="k">${f.sold ? "Sold" : "In stock"}</span><span class="v">${f.sold ? fmtDate(c.sold_date) : ageDays(c) + " days"}</span></div>
         <div><span class="k">MOT until</span><span class="v ${c.mot_expiry && c.mot_expiry < todayISO() ? "neg" : ""}">${c.mot_expiry ? fmtDate(c.mot_expiry) : "Not set"}</span></div>
-        <div><span class="k">Mileage</span><span class="v">${c.mileage ? Number(c.mileage).toLocaleString("en-GB") : "Not set"}</span></div>
+        <div><span class="k">Mileage · keys</span><span class="v">${c.mileage ? Number(c.mileage).toLocaleString("en-GB") : "Not set"} · ${c.keys ? `${c.keys} key${c.keys == 1 ? "" : "s"}` : "keys?"}</span></div>
         <div><span class="k">Website</span><span class="v">${c.published ? (c.status === "sold" ? "Shown as SOLD" : c.web_dirty ? "Needs update" : "Live") : "Not listed"}</span></div>
       </div>
       <div class="btns" style="align-items:end"><label class="f" style="flex:1">Stage<select class="i" id="stage">${CAR_STAGES.filter(([k]) => k !== "returned" || c.sor || c.status === "returned").map(([k, l]) => `<option value="${k}" ${c.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -513,6 +521,7 @@ async function car(id) {
           if (d.motExpiry) patch.mot_expiry = d.motExpiry; if (d.motSummary) patch.mot_notes = d.motSummary; if (d.motTests && d.motTests.length) patch.mot_history = d.motTests;
           if (!cur.mileage && d.lastMileage) patch.mileage = d.lastMileage;
           if (cur.published) patch.web_dirty = true;
+          if (d.motTests && d.motTests.length) { const ms = d.motTests.filter(t => t.mileage).sort((a, b) => a.date.localeCompare(b.date)).map(t => t.mileage); patch.mileage_checked = ms.length > 1 && ms.every((m, i) => !i || m >= ms[i - 1]); }
           await S.store.update("cars", id, patch);
           toast(d.motExpiry ? `MOT until ${fmtDate(d.motExpiry)}${d.warnings?.length ? ". " + d.warnings.join(" ") : ""}` : "Details filled"); render();
         } catch (e) { $("#rlmsg").textContent = e.message; b.disabled = false; b.textContent = "Fill from DVLA and MOT records"; }
@@ -538,11 +547,13 @@ async function car(id) {
         const p = photos.find(x => x.id === b.dataset.ph); const i = photos.indexOf(p);
         sheet(`<h2>Photo ${i + 1}</h2><img src="${urls[p.id]}" alt="" style="width:100%;border-radius:8px">
           <label class="f">This photo shows<select class="i" id="ps">${[...SLOTS, ["other", "Other"]].map(([k, l]) => `<option value="${k}" ${p.slot === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          ${p.slot === "damage" ? `<label class="f">What's the damage? <span class="hint">e.g. Scuff on rear bumper. Added to the known faults on the website and the order form</span><input class="i" id="pnote" value="${esc(p.note)}"></label>` : ""}
           <button class="btn primary" data-a="cover">Use as cover photo</button>
           <div class="btns"><button class="btn" data-a="up" ${i === 0 ? "disabled" : ""}>Move earlier</button><button class="btn" data-a="down" ${i === photos.length - 1 ? "disabled" : ""}>Move later</button></div>
           <button class="btn" data-a="orig">Save original</button>
           <button class="btn danger" data-a="del">Delete photo</button><button class="btn" data-close>Close</button>`, (el, close) => {
           $("#ps", el).onchange = async ev => { await S.store.update("photos", p.id, { slot: ev.target.value }); close(); render(); };
+          const pn = $("#pnote", el); if (pn) pn.onchange = async ev => { await S.store.update("photos", p.id, { note: ev.target.value.trim() }); await S.store.update("cars", id, { known_faults: mergeFaults((await S.store.get("cars", id)).known_faults, [ev.target.value]), ...(c.published ? { web_dirty: true } : {}) }); toast("Damage added to known faults"); };
           $$("[data-a]", el).forEach(x => x.onclick = async () => {
             const a = x.dataset.a;
             if (a === "cover") await S.store.update("cars", id, { cover_photo: p.id });
