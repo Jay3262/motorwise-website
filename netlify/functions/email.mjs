@@ -34,6 +34,7 @@ const button = (href, label) => `<table role="presentation" cellpadding="0" cell
 function build(b) {
   const hi = `<p style="margin:0 0 14px">Hi ${esc(firstName(b.name))},</p>`;
   const sign = `<p style="margin:18px 0 0">Kind regards,<br><b>The Motorwise team</b></p>`;
+  if (b.kind === "test" && b.sample === "esign") b = { ...b, kind: "esign", name: "Sample Customer", link: "https://motorwisehereford.co.uk/sign/?sample=1", order_no: "SAMPLE", car: "Renault Megane", reg: "SAMPLE", balance: 895 };
   if (b.kind === "esign") {
     if (!/^https:\/\/motorwisehereford\.co\.uk\/sign\/\?/.test(String(b.link || ""))) throw new Error("Bad signing link");
     return { subject: `Your documents to sign: ${b.order_no} (${b.car})`, html: shell("Sign", `${hi}

@@ -101,7 +101,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
 <footer>Motorwise Hereford · Ramsden Road, Hereford HR2 6RQ · Not VAT registered.</footer>
 <script>
 (() => {
-  const q = new URLSearchParams(location.search), r = q.get("r"), t = q.get("t");
+  const q = new URLSearchParams(location.search), r = q.get("r"), t = q.get("t"), demo = q.has("sample");
   const $ = id => document.getElementById(id);
   const API = "/.netlify/functions/esign";
   const gbp = n => "£" + Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -110,6 +110,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
   let pdfUrl = null, opened = false;
   async function loadPdf() {
     if (pdfUrl) return pdfUrl;
+    if (demo) return pdfUrl = "/sign/sample.pdf";
     const res = await fetch(`${API}?r=${encodeURIComponent(r)}&t=${encodeURIComponent(t)}&pdf=1`); const j = await res.json();
     if (!res.ok || !j.pdf) throw new Error(j.error || "The documents couldn't be loaded.");
     const bin = atob(j.pdf), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -124,8 +125,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
     $("loading").hidden = true; $("app").hidden = true; $("done").hidden = false;
     $("donemsg").textContent = `Signed by ${d.signed_name} on ${new Date(d.signed_at).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" })} for order ${d.order_no}.`;
   }
-  if (!r || !t) return fail("This signing link is incomplete. Please use the full link we sent you.");
-  fetch(`${API}?r=${encodeURIComponent(r)}&t=${encodeURIComponent(t)}`).then(async res => {
+  const SAMPLE = { status: "pending", customer_name: "Sample Customer", order_no: "SAMPLE", car_title: "Renault Megane", reg: "SAMPLE", total: 1395, balance: 895 };
+  if (demo) { const n = document.createElement("div"); n.textContent = "Sample only. This is what customers see. Nothing you sign here is saved."; n.style.cssText = "background:#E8A317;color:#2B1D02;font-weight:bold;text-align:center;padding:10px 14px;font-size:14px"; document.body.prepend(n); }
+  if (!demo && (!r || !t)) return fail("This signing link is incomplete. Please use the full link we sent you.");
+  (demo ? Promise.resolve({ ok: true, json: async () => SAMPLE }) : fetch(`${API}?r=${encodeURIComponent(r)}&t=${encodeURIComponent(t)}`)).then(async res => {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return fail(d.error || "This link couldn't be opened.");
     if (d.status === "signed") return showDone(d);
@@ -163,6 +166,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
     for (let yy = 0; yy < Hh; yy++) for (let xx = 0; xx < W; xx++) if (px[(yy * W + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
     const m = 12; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(Hh, y1 + m);
     const out = document.createElement("canvas"); out.width = Math.max(1, x1 - x0); out.height = Math.max(1, y1 - y0); const o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height); o.drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    if (demo) { showDone({ signed_name: name, signed_at: new Date().toISOString(), order_no: "SAMPLE" }); scrollTo(0, 0); return; }
     try {
       const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ r, t, name, signature: out.toDataURL("image/png"), agree: true }) });
       const d = await res.json().catch(() => ({}));
