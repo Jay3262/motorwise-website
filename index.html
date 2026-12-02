@@ -824,6 +824,8 @@ button.fab{border:0;cursor:pointer;font:inherit;font-weight:800;background:#087C
 body.enq-open .fab{display:none}
 @media (max-width:640px){.enq-card{left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 .wb.nomot{background:#FDECEC;color:#B3261E}
+.chanbar{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:12px;background:#E7F6EE;color:#0B3D24;text-decoration:none;max-width:720px}.chanbar svg{width:22px;flex:none;color:#137a3f}.chanbar span{flex:1;font-size:15px}.chanbar em{font-style:normal;font-weight:800;background:#137a3f;color:#fff;padding:8px 14px;border-radius:999px;white-space:nowrap}
+.enq-ch{display:block;text-align:center;margin:12px 0 0;font-size:14px;font-weight:700;color:#137a3f}
 </style>
 </head>
 <body>
@@ -1046,7 +1048,7 @@ $("#footer").innerHTML=`<div class="wrap"><div class="fg">
   <div class="social" aria-label="Social media"><a href="${CONFIG.facebook}" target="_blank" rel="noopener noreferrer" aria-label="Motorwise Hereford on Facebook (opens in a new tab)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.7c0-.9.3-1.5 1.5-1.5h1.5V4.5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8v3h2.6V21h2.9Z"/></svg></a></div></div>
  <div><h4>Cars</h4><ul><li><a href="#used-cars">All used cars</a></li><li><a href="#used-cars--pmax-1000">Under £1,000</a></li><li><a href="#used-cars--pmax-2000">Under £2,000</a></li><li><a href="#used-cars--pmax-5000">Under £5,000</a></li><li><a href="#used-cars--body-estate">Estates</a></li><li><a href="#part-exchange">Sell or part exchange</a></li></ul></div>
  <div><h4>About</h4><ul><li><a href="#buying-with-confidence">Buying with confidence</a></li><li><a href="#buying-with-confidence">Your 14-day look-over</a></li><li><a href="#about">About us</a></li><li><a href="#reviews">Reviews</a></li><li><a href="#contact">Find us and viewings</a></li><li><a href="${CONFIG.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a></li></ul></div>
- <div><h4>Contact</h4><ul><li>${contactLine("phone")}</li><li>${contactLine("email")}</li><li>${contactLine("address")}</li><li>Viewings by appointment only</li></ul></div>
+ <div><h4>Contact</h4><ul><li>${contactLine("phone")}</li><li>${contactLine("email")}</li><li>${contactLine("address")}</li><li>Viewings by appointment only</li><li><a href="https://whatsapp.com/channel/0029VbDz4f29Bb687SOpeq1y" target="_blank" rel="noopener">New stock first: our WhatsApp channel</a></li></ul></div>
 </div>
 <div class="legal"><div style="display:flex;flex-wrap:wrap;gap:8px 20px"><a href="#privacy">Privacy policy</a><a href="#cookies">Cookie policy</a><a href="#terms">Terms of sale</a><a href="#buying-with-confidence">Your rights</a><a href="#legal">Legal notices</a><a href="/desk/" rel="nofollow">Staff login</a>${CONFIG.features.demoAdmin?`<a href="#stock-admin">Stock admin (demo)</a>`:""}</div>
 <p style="margin:8px 0 0">${esc(CONFIG.legalName)}, ${esc(Object.values(CONFIG.address).join(", "))}. ${CONFIG.companyNumber?`Registered in England and Wales, company number ${esc(CONFIG.companyNumber)}.`:"Company registration details will be shown here once confirmed."} Our cars are sold without a warranty. Your statutory rights under the Consumer Rights Act 2015 are not affected. We do not currently offer or arrange finance.</p>
@@ -1350,7 +1352,7 @@ PAGES.home.after=()=>{
 PAGES["used-cars"]=(h)=>{
  F=parseHash(h);
  setMeta("Used cars for sale in Hereford","Affordable used cars from £500 to £5,000 on Ramsden Road, Hereford. Known faults listed on every car, viewings by appointment.");
- return `<div class="phead"><div class="wrap">${Crumbs([["home","Home"],["used-cars","Used cars"]])}<h1>Used cars</h1><p class="lede" style="margin-top:12px">Every car has real photos, a clear price and the faults we know about. Viewings by appointment on Ramsden Road.</p></div></div>
+ return `<div class="phead"><div class="wrap">${Crumbs([["home","Home"],["used-cars","Used cars"]])}<h1>Used cars</h1><p class="lede" style="margin-top:12px">Every car has real photos, a clear price and the faults we know about. Viewings by appointment on Ramsden Road.</p><a class="chanbar" href="https://whatsapp.com/channel/0029VbDz4f29Bb687SOpeq1y" target="_blank" rel="noopener">${ICON.chat}<span><b>See new cars first.</b> Follow our WhatsApp channel and get every car the moment it comes in.</span><em>Follow</em></a></div></div>
  <div class="wrap inv">
   <aside class="filters" id="filters" aria-label="Search filters" data-open="false">
    <div class="drawer-head"><h2 style="font-size:var(--fs-l)">Filter cars</h2><button class="menu-btn" style="display:inline-flex" id="fclose" aria-label="Close filters">${ICON.x}</button></div>
@@ -1778,6 +1780,7 @@ document.body.insertAdjacentHTML("beforeend",`<button type="button" class="fab" 
  <button type="button" class="enq-x" data-enqx aria-label="Close">&times;</button>
  <h2 id="enq-h">Ask us anything</h2><p class="enq-car" id="enq-car"></p>
  <div class="enq-quick" id="enq-quick"></div>
+ <a class="enq-ch" href="https://whatsapp.com/channel/0029VbDz4f29Bb687SOpeq1y" target="_blank" rel="noopener">See new stock first: follow our WhatsApp channel</a>
  <p class="enq-or">or leave your details and we'll get back to you today</p>
  <div id="enq-body"></div></div></div>`);
 function openEnq(id){
