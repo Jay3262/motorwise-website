@@ -1,6 +1,31 @@
 {
   "cars": [
     {
+      "id": "MW007",
+      "status": "available",
+      "plate": "HX66 WLJ",
+      "make": "DS",
+      "model": "3",
+      "trim": "BlueHDi Prestige",
+      "year": 2016,
+      "reg": "2016 (66)",
+      "price": 2995,
+      "mileage": 88000,
+      "mileageApprox": false,
+      "fuel": "Diesel",
+      "trans": "Manual",
+      "colour": "Blue",
+      "keys": 2,
+      "desc": "A 2016 DS 3 BlueHDi Prestige in blue, diesel manual. It has 88,000 miles. It comes with 2 keys. Service history: partial. Come and have a look, or ask us anything you'd like checked first. Viewings by appointment on Ramsden Road, Hereford.",
+      "equip": [],
+      "issues": [],
+      "photos": [
+        "/images/stock/hx66wlj/5b3bcd4e-116.jpg"
+      ],
+      "featured": true,
+      "added": "2026-12-02"
+    },
+    {
       "id": "MW001",
       "status": "sold",
       "plate": "VK10 ODL",
