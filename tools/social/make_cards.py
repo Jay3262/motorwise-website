@@ -1,0 +1,77 @@
+"""Branded 1080x1350 Facebook/Instagram cards for Motorwise Hereford.
+Usage: python3 tools/social/make_cards.py MW007:new MW005:soon MW004:new   (kinds: new, soon, price, reserved, sold, bump)
+Writes images/social/<id>-<kind>.jpg (public via raw.githubusercontent.com)."""
+import json, sys, os, html, base64, io
+from PIL import Image
+from playwright.sync_api import sync_playwright
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+CARS = {c["id"]: c for c in json.load(open(os.path.join(ROOT, "data/stock.json")))["cars"]}
+TAGS = {"new": ("New in", "#A9E6D8", "#0B2A26"), "soon": ("Coming soon", "#FFFFFF", "#101F32"), "price": ("Just reduced", "#F2B33D", "#2B1D02"),
+        "reserved": ("Reserved", "#F2B33D", "#2B1D02"), "sold": ("Sold", "#E5484D", "#FFFFFF"), "bump": ("Still available", "#A9E6D8", "#0B2A26")}
+e = html.escape
+def photo_b64(c):
+    p = (c.get("photos") or [None])[0]
+    if not p: return ""
+    im = Image.open(os.path.join(ROOT, p.lstrip("/"))).convert("RGB")
+    w, h = im.size
+    if h > w * 1.05:  # our designed "Coming soon" graphics: keep just the car
+        im = im.crop((0, int(h * .12), w, int(h * .585)))
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=92); return base64.b64encode(buf.getvalue()).decode()
+def facts(c):
+    f = []
+    if c.get("mileage"): f.append(("Mileage", f'{int(c["mileage"]):,}'))
+    if c.get("motFull"): f.append(("MOT until", c["motFull"].split(" ", 1)[-1] if c["motFull"][0].isdigit() else c["motFull"]))
+    if c.get("fuel"): f.append(("Fuel", c["fuel"]))
+    if c.get("trans"): f.append(("Gearbox", c["trans"]))
+    if c.get("keys") and len(f) < 4: f.append(("Keys", str(c["keys"])))
+    return f[:4]
+def card_html(c, kind):
+    tag, tbg, tfg = TAGS[kind]
+    title = f'{c["make"]} {c["model"]}'
+    eng = (c.get("engine") or "").split(" (")[0].replace(" litre", "L")
+    tr = c.get("trim") or ""
+    if eng and tr and eng.split("L")[0] in tr: tr = tr.replace(eng.split("L")[0], "").strip()
+    trim = " · ".join(x for x in [tr, eng] if x)
+    price = "Sold" if kind == "sold" else (f'£{int(c["price"]):,}' if c.get("price") else "Call us")
+    sub = f'{c.get("year","")} · {c.get("colour","")}'.strip(" ·")
+    fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
+    fx = "".join(f'<div class="fact"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in facts(c))
+    return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
+*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
+.ph{{position:absolute;inset:0 0 auto 0;height:760px;background:#0d1a2a url(data:image/jpeg;base64,{photo_b64(c)}) center/cover}}
+.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 62%,#101F32 100%)}}
+.tag{{position:absolute;z-index:2;top:44px;left:48px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
+.logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
+.logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
+.logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
+.panel{{position:absolute;left:56px;right:56px;top:690px}}
+.sub{{font-size:30px;color:#A9E6D8;font-weight:700;letter-spacing:.02em}}
+h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-.025em;line-height:1;margin-top:10px}}
+.trim{{font-size:34px;color:#C9D6E2;font-weight:500;margin-top:12px}}
+.prow{{display:flex;align-items:flex-end;gap:22px;margin-top:26px}}
+.price{{font-size:{150 if kind != "sold" else 130}px;font-weight:800;letter-spacing:-.04em;line-height:.85;color:{"#E5484D" if kind=="sold" else "#A9E6D8"}}}
+.nofee{{font-size:26px;font-weight:700;color:#fff;border:2px solid rgba(169,230,216,.55);border-radius:999px;padding:9px 18px;margin-bottom:10px}}
+.facts{{display:grid;grid-template-columns:repeat({max(1,len(facts(c)))},1fr);gap:12px;margin-top:38px}}
+.fact{{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 20px}}
+.fact span{{display:block;font-size:22px;color:#9FB2C4;font-weight:500}} .fact b{{display:block;font-size:31px;font-weight:800;margin-top:4px;white-space:nowrap}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 56px;font-size:31px;font-weight:800}}
+.foot span{{font-weight:500;color:#DDF5EF}}
+</style></head><body>
+<div class="ph"></div><div class="tag">{e(tag)}</div>
+<div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
+<div class="panel"><div class="sub">{e(sub)}</div><h1>{e(title)}</h1>{f'<div class="trim">{e(trim)}</div>' if trim else ""}
+<div class="prow"><div class="price">{e(price)}</div>{'<div class="nofee">No admin fees</div>' if kind!="sold" else ""}</div>
+<div class="facts">{fx}</div></div>
+<div class="foot"><div>WhatsApp 07424 947219</div><span>Ramsden Road, Hereford</span></div>
+</body></html>'''
+def main(args):
+    out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); done = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350})
+        for a in args:
+            sid, kind = a.split(":"); c = CARS[sid]
+            pg.set_content(card_html(c, kind), wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+            path = os.path.join(out, f"{sid.lower()}-{kind}.jpg"); pg.screenshot(path=path, type="jpeg", quality=90); done.append(path)
+        b.close()
+    print("\n".join(done))
+if __name__ == "__main__": main(sys.argv[1:])
