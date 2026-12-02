@@ -807,6 +807,22 @@ body.has-mbar .fab{display:none}
  .fab{animation:pop .5s 1.2s cubic-bezier(.2,1.4,.4,1) both}
  @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 }
+
+.btn.enqbtn{position:relative;z-index:3;width:100%;justify-content:center;background:#087C70;color:#fff;border:0;font-weight:800;min-height:48px;margin-top:auto;cursor:pointer}
+.btn.enqbtn:hover{background:#06655B}.btn.enqbtn.big{min-height:56px;font-size:17px}
+.buy .actions{display:grid!important;grid-template-columns:1fr!important;gap:10px}.buy .actions>.btn{width:100%;justify-content:center}.actions .actrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions .actrow .btn{width:100%;justify-content:center}
+button.fab{border:0;cursor:pointer;font:inherit;font-weight:800;background:#087C70}
+.enq{position:fixed;inset:0;z-index:80}.enq[hidden]{display:none}
+.enq-bg{position:absolute;inset:0;background:rgba(16,31,50,.45)}
+.enq-card{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--paper,#fff);border-radius:16px;padding:22px 20px 18px;box-shadow:0 24px 60px -12px rgba(0,0,0,.45);animation:enqin .22s ease-out}
+@keyframes enqin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.enq-card h2{font-size:22px;margin:0 30px 4px 0}.enq-car{margin:0 0 14px;color:var(--muted);font-size:15px}.enq-car b{color:var(--ink)}
+.enq-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:#EEF2F5;font-size:24px;line-height:1;cursor:pointer;color:#101F32}
+.enq-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.enq-quick .btn{width:100%;justify-content:center}
+.enq-or{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 10px}
+.enq .fgrid{grid-template-columns:1fr!important;gap:10px}.enq textarea{min-height:84px}
+body.enq-open .fab{display:none}
+@media (max-width:640px){.enq-card{left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -899,7 +915,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB");
 const vprice=v=>v.price?gbp(v.price):"Call for price";
 const pnum=v=>v.price||1e9;
-const miles=(n,approx)=>(approx?"Approx. ":"")+Number(n).toLocaleString("en-GB")+" miles";
+const miles=(n,approx)=>n==null||n===""?"":(approx?"Approx. ":"")+Number(n).toLocaleString("en-GB")+" miles";
 const slug=s=>String(s).toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const vSlug=v=>slug(`${v.make} ${v.model} ${v.trim} ${v.id}`);
 const title=v=>`${v.make} ${v.model}`;
@@ -1081,8 +1097,8 @@ function VehicleCard(v){
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
    <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:vprice(v)}</div>${v.status==="sold"?"":MotBadge(v)}</div>
    ${v.trim?`<div class="variant">${esc(v.trim)}</div>`:""}
-   <div class="specs"><span>${esc(v.reg)}</span><span>${miles(v.mileage,v.mileageApprox)}</span>${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
-   <span class="view">View car ${ICON.arrow}</span>
+   <div class="specs"><span>${esc(v.reg)}</span>${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
+   ${v.status==="sold"?`<span class="view">View car ${ICON.arrow}</span>`:`<button type="button" class="btn enqbtn" data-enq="${esc(v.id)}">${ICON.chat} Enquire now</button>`}
   </div></article>`}
 const WishCard=()=>`<article class="card wish"><div class="body"><h3>Looking for something else?</h3><p>New cars arrive regularly. Tell us your budget and what you need, and we'll message you when something suitable comes in.</p><div class="wbtns">${CONFIG.whatsapp?`<a class="btn btn-wa" href="https://wa.me/${CONFIG.whatsapp}">${ICON.chat} WhatsApp us</a>`:""}<a class="btn btn-ghost-light" href="#contact">Send a message</a></div></div></article>`;
 const stars=n=>`<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`;
@@ -1413,16 +1429,15 @@ PAGES.car=(h)=>{
    <div class="about"><h2>About this car</h2><p>${esc(v.desc)}</p><p class="muted small" style="margin:0">Every fault we know about is listed under Known issues. Ask us if there is anything you want checked before you visit.</p></div>
   </div>
   <aside class="buy" aria-label="Price and enquiry">
-   <div class="title"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${v.status==="available"?pill("ok","Available"):v.status==="reserved"?pill("tbc","Reserved"):pill("grey","Sold")}${isNew(v)&&!sold?pill("grey","New arrival"):""}</div>
+   <div class="title">${isNew(v)&&!sold?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pill("grey","New arrival")}</div>`:""}
     <h1>${esc(v.year)} ${esc(title(v))}</h1><p>${esc(v.trim)}</p></div>
    <div class="pricebox"><div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:vprice(v)}</div>${MotBadge(v)}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
-   <dl class="keyspec"><div><dt>Registered</dt><dd>${esc(v.reg)}</dd></div><div><dt>Mileage</dt><dd>${miles(v.mileage,v.mileageApprox)}</dd></div><div><dt>Fuel</dt><dd>${v.fuel?esc(v.fuel):"Ask us"}</dd></div><div><dt>Gearbox</dt><dd>${v.trans?esc(v.trans):"Ask us"}</dd></div><div><dt>Engine</dt><dd>${v.engineCc?litres(v.engineCc):"Ask us"}</dd></div><div><dt>Body</dt><dd>${esc(v.body)}</dd></div><div><dt>Colour</dt><dd>${v.colour?esc(v.colour):"Ask us"}</dd></div><div><dt>Keys</dt><dd>${v.keys?`${v.keys} key${v.keys>1?"s":""}`:"Ask us"}</dd></div><div><dt>MOT until</dt><dd>${v.motFull?esc(v.motFull):"Ask us"}</dd></div></dl>
-   ${sold?`<div class="callout">This car has been sold. Have a look at similar cars below, or tell us what you are looking for.</div>`:`
+   <dl class="keyspec">${[["Registered",v.reg],["Mileage",miles(v.mileage,v.mileageApprox)],["Fuel",v.fuel],["Gearbox",v.trans],["Engine",v.engineCc?litres(v.engineCc):(v.engine||"").replace(/ litre.*/i,"L")],["Body",v.body],["Colour",v.colour],["Keys",v.keys?`${v.keys} key${v.keys>1?"s":""}`:""],["MOT until",v.motFull]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+   ${sold?`<div class="callout">This car has been sold. Tell us what you're after and we'll let you know when something similar comes in.</div><div class="actions"><button type="button" class="btn enqbtn big" data-enq="${esc(v.id)}">${ICON.chat} Find me one like this</button></div>`:`
    <div class="actions">
-    ${waBtn("Arrange a viewing on WhatsApp",viewMsg(v),"btn-wa wide big")}
-    ${callNum("btn-line wide")}
-    <p class="alt">We'll confirm the day and time with you directly. Viewings are by appointment on Ramsden Road.</p>
-    <p class="alt"><a href="#viewing" data-tab="viewing">Request a viewing by form</a> · <a href="#part-exchange" id="pxlink">Part exchange your car</a></p>
+    <button type="button" class="btn enqbtn big" data-enq="${esc(v.id)}">${ICON.chat} Enquire now</button>
+    <div class="actrow">${waBtn("WhatsApp",viewMsg(v),"btn-wa")}${callBtn("btn-line")}</div>
+    <p class="alt">Viewings by appointment on Ramsden Road, Hereford. <a href="#part-exchange" id="pxlink">Part exchanging?</a></p>
    </div>`}
    <div class="issues"><h3>${ICON.doc.replace("<svg",'<svg width="20"')} Known issues</h3>${v.issues&&v.issues.length?`<ul>${v.issues.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:`<p style="margin:0">Ask us anything you want checked before you visit.</p>`}</div>
    <div class="wbox">${ICON.wrench}<div><b>${CONFIG.aftercare.days}-day look-over</b>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. This is a goodwill check, not a warranty. Your legal rights still apply. <a class="link" href="#buying-with-confidence">How it works</a></div></div>
@@ -1439,16 +1454,12 @@ PAGES.car=(h)=>{
 
  <section class="dsec"><h2>Good to know</h2>
   <div class="hist">
-   <div class="hrow"><b>MOT</b><span>${v.mot?`MOT until ${esc(v.motFull||v.mot)}.${v.motNotes?" "+esc(v.motNotes):""}`:"Ask us."}</span></div>
+   ${v.mot?`<div class="hrow"><b>MOT</b><span>MOT until ${esc(v.motFull||v.mot)}.${v.motNotes?" "+esc(v.motNotes):""}</span></div>`:""}
    <div class="hrow"><b>Service history</b><span>${v.serviceHistory?esc(v.serviceHistory):"Ask us what paperwork comes with this car."}</span></div>
    <div class="hrow"><b>After you buy</b><span>${CONFIG.aftercare.days}-day goodwill look-over. Sold without a warranty; your legal rights still apply.</span></div>
   </div></section>
 
- ${sold?"":`<section class="dsec" id="enquiry-sec"><h2>Or send us a message</h2>
-  <div class="panel" style="max-width:760px">
-   <div class="tabs" role="tablist">${[["viewing","Arrange a viewing"],["question","Ask a question"]].map(([k,l],i)=>`<button role="tab" id="t-${k}" aria-controls="p-${k}" aria-selected="${i===0}" data-t="${k}">${l}</button>`).join("")}</div>
-   ${["viewing","question"].map((k,i)=>`<div role="tabpanel" id="p-${k}" aria-labelledby="t-${k}" ${i?"hidden":""}>${EnquiryForm(v,k)}</div>`).join("")}
-  </div></section>`}
+ 
 
  ${sim.length?`<section class="dsec"><div class="shead"><h2 style="margin:0">You might also like</h2><a class="arrow" href="#used-cars">All cars ${ICON.arrow}</a></div><div class="cards">${sim.map(VehicleCard).join("")}</div></section>`:""}
  </div>
@@ -1473,7 +1484,7 @@ PAGES.car.after=(h)=>{
  ["viewing","question"].forEach(k=>wireEnquiry($("#p-"+k)||document,v,k));
  // mobile sticky bar
  if(v.status!=="sold"){
-  const mb=$("#mbar");mb.innerHTML=`<div class="p"><span>${esc(v.year)} ${esc(title(v))}</span><b>${vprice(v)}</b></div>${callBtn("btn-line")}${waBtn("Viewing",viewMsg(v))}`;
+  const mb=$("#mbar");mb.innerHTML=`<div class="p"><span>${esc(v.year)} ${esc(title(v))}</span><b>${vprice(v)}</b></div>${callBtn("btn-line")}<button type="button" class="btn enqbtn" data-enq="${esc(v.id)}">${ICON.chat} Enquire</button>`;
   mb.setAttribute("aria-hidden","false");document.body.classList.add("has-mbar");
   const io=new IntersectionObserver(([en])=>mb.classList.toggle("show",!en.isIntersecting),{threshold:0});io.observe($(".actions"));
   CLEAN.push(()=>{io.disconnect();mb.classList.remove("show");mb.innerHTML="";mb.setAttribute("aria-hidden","true");document.body.classList.remove("has-mbar")});
@@ -1761,7 +1772,37 @@ $("#ld-site").textContent=JSON.stringify({"@context":"https://schema.org","@type
 // Typing filters: only characters that can be valid get through.
 document.addEventListener("input",e=>{const el=e.target;if(!el.dataset||!el.dataset.rule)return;const r=el.dataset.rule,fix={reg:v=>v.toUpperCase().replace(/[^A-Z0-9 ]/g,""),postcode:v=>v.toUpperCase().replace(/[^A-Z0-9 ]/g,""),mileage:v=>v.replace(/[^\d,]/g,""),year:v=>v.replace(/\D/g,""),moneyOpt:v=>v.replace(/[^\d,.£]/g,""),phone:v=>v.replace(/[^\d +()-]/g,""),phoneOpt:v=>v.replace(/[^\d +()-]/g,"")}[r];if(!fix)return;const nv=fix(el.value);if(nv!==el.value){const p=el.selectionStart-(el.value.length-nv.length);el.value=nv;try{el.setSelectionRange(p,p)}catch(_){}}});
 if(CONFIG.forms==="demo")$("#demobar").hidden=false;
-if(CONFIG.whatsapp)document.body.insertAdjacentHTML("beforeend",`<a class="fab" href="${waHref("Hi, I have a question about one of your cars.")}" target="_blank" rel="noopener" aria-label="WhatsApp us">${ICON.chat}<span>WhatsApp us</span></a>`);
+document.body.insertAdjacentHTML("beforeend",`<button type="button" class="fab" data-enq="" aria-label="Message us">${ICON.chat}<span>Message us</span></button>
+<div class="enq" id="enq" hidden><div class="enq-bg" data-enqx></div><div class="enq-card" role="dialog" aria-modal="true" aria-labelledby="enq-h">
+ <button type="button" class="enq-x" data-enqx aria-label="Close">&times;</button>
+ <h2 id="enq-h">Ask us anything</h2><p class="enq-car" id="enq-car"></p>
+ <div class="enq-quick" id="enq-quick"></div>
+ <p class="enq-or">or leave your details and we'll get back to you today</p>
+ <div id="enq-body"></div></div></div>`);
+function openEnq(id){
+ const v=id?STOCK.find(x=>x.id===id):(location.hash.startsWith("#car-")?STOCK.find(x=>"#car-"+vSlug(x)===location.hash):null);
+ const sold=v&&v.status==="sold", name=v?`${v.year} ${title(v)}${v.trim?" "+v.trim:""}`:"";
+ const msg=!v?"":sold?`I saw the ${name} has sold. Could you let me know if something similar comes in?`:`Is the ${name} still available? I'd like to come and see it.`;
+ $("#enq-h").textContent=v?(sold?"Find me one like this":"Enquire about this car"):"Ask us anything";
+ $("#enq-car").innerHTML=v?`<b>${esc(name)}</b>${sold?" · Sold":v.price?" · "+gbp(v.price):""}`:"Questions about a car, part exchange or anything else.";
+ $("#enq-car").hidden=false;
+ $("#enq-quick").innerHTML=(CONFIG.whatsapp?waBtn("WhatsApp us",v?(sold?msg:viewMsg(v)):"Hi, I have a question about one of your cars.","btn-wa"):"")+callBtn("btn-line");
+ $("#enq-body").innerHTML=`<form novalidate id="enq-form" data-name="enquiry" class="fgrid">
+  <input type="hidden" name="vehicle" value="${v?esc(v.id+" "+(v.plate||"")+" "+title(v)):"General"}">
+  ${field("eenquire-name","Your name",{rule:"name",full:true,attrs:'autocomplete="name"'})}
+  ${field("eenquire-phone","Phone",{type:"tel",rule:"phone",full:true,attrs:'autocomplete="tel" inputmode="tel"'})}
+  ${field("eenquire-email","Email",{type:"email",rule:"emailOpt",full:true,hint:"Optional",attrs:'autocomplete="email"'})}
+  ${field("eenquire-msg","Message",{tag:"textarea",rule:"text",full:true})}
+  <label class="check full"><input type="checkbox" id="eenquire-ok" name="eenquire-ok" data-rule="consent" aria-describedby="eenquire-ok-err"><span>OK to use these details to reply to me (<a class="link" href="#privacy" data-enqx>privacy</a>). No marketing.<span class="err" id="eenquire-ok-err" style="display:block"></span></span></label>
+  <div class="full"><button type="submit" class="btn btn-go btn-block">${ICON.chat} Send message</button></div></form>`;
+ $("#eenquire-msg").value=msg;
+ bindForm($("#enq-form"),d=>{$("#enq-body").innerHTML=successBox("Message sent",[`Thanks, ${esc(d["eenquire-name"].split(" ")[0])}. We'll call or message you on ${esc(d["eenquire-phone"])} soon.`]);$(".enq-or").hidden=true});
+ $(".enq-or").hidden=false; $("#enq").hidden=false; document.body.classList.add("enq-open");
+ setTimeout(()=>$("#eenquire-name")?.focus({preventScroll:true}),60);
+}
+const closeEnq=()=>{$("#enq").hidden=true;document.body.classList.remove("enq-open")};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-enq]");if(b){e.preventDefault();e.stopPropagation();openEnq(b.dataset.enq);return}if(e.target.closest("[data-enqx]"))closeEnq()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#enq").hidden)closeEnq()});
 window.addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#mnav").dataset.open==="true"){menu(false);$("#menubtn").focus()}});
 { let cached=null; try{cached=JSON.parse(localStorage.getItem("mw-stock")||"null")}catch{}
