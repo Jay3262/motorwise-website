@@ -823,6 +823,7 @@ button.fab{border:0;cursor:pointer;font:inherit;font-weight:800;background:#087C
 .enq .fgrid{grid-template-columns:1fr!important;gap:10px}.enq textarea{min-height:84px}
 body.enq-open .fab{display:none}
 @media (max-width:640px){.enq-card{left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+.wb.nomot{background:#FDECEC;color:#B3261E}
 </style>
 </head>
 <body>
@@ -1087,7 +1088,7 @@ const PRICES=[500,1000,1500,2000,2500,3000,4000,5000];
 /* ============================================================
    5. COMPONENTS
    ============================================================ */
-const MotBadge=v=>v.mot?`<span class="wb">MOT until ${esc(v.mot)}</span>`:"";
+const MotBadge=v=>v.mot?`<span class="wb">MOT until ${esc(v.mot)}</span>`:/^No current MOT/.test(v.motNotes||"")?`<span class="wb nomot">No current MOT</span>`:"";
 const motLink=v=>CONFIG.motCheckUrl+(v.plate?`?registration=${encodeURIComponent(v.plate.replace(/\s/g,""))}`:"");
 const statusTag=v=>v.status==="reserved"?`<span class="tag res">Reserved</span>`:v.status==="sold"?`<span class="tag sold">Sold</span>`:"";
 function VehicleCard(v){
@@ -1095,7 +1096,7 @@ function VehicleCard(v){
   <div class="ph">${pic(v)}<div class="tags">${["sold","reserved"].includes(v.status)?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband" aria-hidden="true">Reserved</div>`:`<div class="soldband avband" aria-hidden="true">Available</div>`}</div>
   <div class="body">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
-   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:vprice(v)}</div>${v.status==="sold"?"":MotBadge(v)}</div>
+   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:vprice(v)}</div>${MotBadge(v)}</div>
    ${v.trim?`<div class="variant">${esc(v.trim)}</div>`:""}
    <div class="specs"><span>${esc(v.reg)}</span>${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
    ${v.status==="sold"?`<span class="view">View car ${ICON.arrow}</span>`:`<button type="button" class="btn enqbtn" data-enq="${esc(v.id)}">${ICON.chat} Enquire now</button>`}
@@ -1454,7 +1455,7 @@ PAGES.car=(h)=>{
 
  <section class="dsec"><h2>Good to know</h2>
   <div class="hist">
-   ${v.mot?`<div class="hrow"><b>MOT</b><span>MOT until ${esc(v.motFull||v.mot)}.${v.motNotes?" "+esc(v.motNotes):""}</span></div>`:""}
+   ${v.mot||v.motNotes?`<div class="hrow"><b>MOT</b><span>${v.mot?`MOT until ${esc(v.motFull||v.mot)}. `:""}${esc(v.motNotes||"")}</span></div>`:""}
    <div class="hrow"><b>Service history</b><span>${v.serviceHistory?esc(v.serviceHistory):"Ask us what paperwork comes with this car."}</span></div>
    <div class="hrow"><b>After you buy</b><span>${CONFIG.aftercare.days}-day goodwill look-over. Sold without a warranty; your legal rights still apply.</span></div>
   </div></section>
