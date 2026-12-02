@@ -38,7 +38,7 @@ function build(b) {
     if (!/^https:\/\/motorwisehereford\.co\.uk\/sign\/\?/.test(String(b.link || ""))) throw new Error("Bad signing link");
     return { subject: `Your documents to sign: ${b.order_no} (${b.car})`, html: shell("Sign", `${hi}
 <p style="margin:0 0 12px">Thank you for choosing the <b>${esc(b.car)}</b> (${esc(b.reg)}). Your order form and terms of sale are ready.</p>
-<p style="margin:0 0 4px">Please read them and sign online. It takes about two minutes on your phone.</p>
+<p style="margin:0 0 4px">Please read them and sign online by tapping the button below. It takes about two minutes on your phone, and there's nothing to print or send back. A copy is attached for your records.</p>
 ${button(b.link, "Review and sign")}
 <p style="margin:0 0 12px;font-size:13px;color:#5B6675">Order ${esc(b.order_no)}${b.balance > 0 ? ` · balance due £${Number(b.balance).toLocaleString("en-GB", { minimumFractionDigits: 2 })}` : ""}. This link is personal to you, so please don't forward it.</p>
 <p style="margin:0">Any questions, just reply to this email or call us on ${PHONE}.</p>${sign}`),
@@ -46,7 +46,7 @@ ${button(b.link, "Review and sign")}
   }
   if (b.kind === "pack") {
     return { subject: `Your documents: ${b.order_no} (${b.car})`, html: shell("Pack", `${hi}
-<p style="margin:0 0 12px">Thank you for buying your <b>${esc(b.car)}</b> (${esc(b.reg)}) from us. Your documents are attached: a welcome letter, your signed order form and our terms of sale.</p>
+<p style="margin:0 0 12px">Thank you for buying your <b>${esc(b.car)}</b> (${esc(b.reg)}) from us. Your documents are attached: a welcome letter, your ${b.signed ? "signed " : ""}order form and our terms of sale.</p>
 <p style="margin:0 0 12px"><b>Remember to tax the car before you drive it.</b> Tax doesn't pass to a new keeper. Use the reference on your green new keeper slip at gov.uk/vehicle-tax.</p>
 <p style="margin:0">If anything isn't right, reply to this email or call ${PHONE}.</p>${sign}`),
       text: `Hi ${firstName(b.name)},\n\nThank you for buying your ${b.car} (${b.reg}). Your documents are attached.\n\nRemember to tax the car before you drive it: gov.uk/vehicle-tax\n\nThe Motorwise team` };

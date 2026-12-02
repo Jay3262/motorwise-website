@@ -323,7 +323,7 @@ async function customerPage(id) {
         catch (err) { toast(err.message, true); b.disabled = false; b.textContent = "Email signing link from enquiries@"; } });
       $$("[data-signed]").forEach(b => b.onclick = async () => { const h = d.hos.find(x => x.id === b.dataset.signed); const blob = await S.store.fileBlob(h.signed_pack.path); if (!blob) return toast("File not found", true); await saveOrShare(new File([blob], h.signed_pack.name, { type: "application/pdf" }), h.signed_pack.name); });
       $$("[data-signedmail]").forEach(b => b.onclick = async () => { const h = d.hos.find(x => x.id === b.dataset.signedmail); const car = d.carsL.find(x => x.id === h.car_id); b.disabled = true; b.textContent = "Sending…";
-        try { const blob = await S.store.fileBlob(h.signed_pack.path); const r = await S.store.invoke("email", { kind: "pack", to: c.email, name: c.name, order_no: h.invoice_number || "", car: carTitle(car), reg: car.reg, attachments: [{ filename: h.signed_pack.name, content: await b64(blob) }] }); await audit("pack_delivery", { handover_id: h.id, via: "email", status: "sent", detail: `signed copy to ${r.to}` }); toast(`Signed copy emailed to ${r.to}`); }
+        try { const blob = await S.store.fileBlob(h.signed_pack.path); const r = await S.store.invoke("email", { kind: "pack", signed: true, to: c.email, name: c.name, order_no: h.invoice_number || "", car: carTitle(car), reg: car.reg, attachments: [{ filename: h.signed_pack.name, content: await b64(blob) }] }); await audit("pack_delivery", { handover_id: h.id, via: "email", status: "sent", detail: `signed copy to ${r.to}` }); toast(`Signed copy emailed to ${r.to}`); }
         catch (err) { toast(err.message, true); } b.disabled = false; b.textContent = "Email signed copy from enquiries@"; });
       $$("[data-file]").forEach(b => b.onclick = async () => { const [iid, k] = b.dataset.file.split(":"); const fl = d.issues.find(i => i.id === iid).files[k]; const blob = await S.store.fileBlob(fl.path); if (!blob) return toast("File not found", true); await saveOrShare(new File([blob], fl.name, { type: "application/pdf" }), fl.name); });
     },
@@ -1159,7 +1159,7 @@ const HSTEP = {
       ${await esignPanel(h, ctx, blockers)}
       <section class="panel"><h2>Send</h2>
         <p class="small">Sending gives this pack an invoice number, saves an exact copy, marks the car Sold and records the sale. It can't be undone, only corrected with a credit note.</p>
-        <label class="f">Send by<select class="i" id="via">${canEmail ? `<option value="email">Email to ${esc(email)}</option>` : ""}<option value="share">iPhone share sheet (WhatsApp, Mail, Messages, AirDrop)</option></select>${!canEmail ? `<span class="hint">${S.mode === "github" ? "No customer email. Add one on the customer step to email the pack." : "Sample mode: the share sheet opens, nothing goes to a real customer unless you choose them."}</span>` : ""}</label>
+        <label class="f">Send by<select class="i" id="via">${canEmail ? `<option value="email">${h.signatures?.customer ? `Email to ${esc(email)}` : `Email to ${esc(email)} to sign online`}</option>` : ""}<option value="share">iPhone share sheet (WhatsApp, Mail, Messages, AirDrop)</option></select>${!canEmail ? `<span class="hint">${S.mode === "github" ? "No customer email. Add one on the customer step to email the pack." : "Sample mode: the share sheet opens, nothing goes to a real customer unless you choose them."}</span>` : ""}</label>
         <button class="btn primary block" id="send" ${blockers.length ? "disabled" : ""}>Issue and send pack</button>
         ${blockers.length ? `<p class="muted">Fix the red items above to send.</p>` : ""}
       </section>`,
@@ -1184,21 +1184,28 @@ async function esignPanel(h, ctx, blockers) {
   if (e && e.status === "pending") return `<section class="panel"><div class="row between"><h2>Signing online</h2><span class="tag prepared">Waiting</span></div><p class="small">Link made ${fmtDT(e.created_at)}${e.emailed_at ? `, emailed ${fmtDT(e.emailed_at)}` : ""}. Works until ${fmtDT(e.expires_at)}. When ${esc(ctx.customer.name || "the customer")} signs, their signature drops into this pack automatically.</p>${shareBtns(e)}<div class="btns"><button class="btn" id="es-check">Check now</button><button class="btn danger" id="es-cancel">Cancel link</button></div></section>`;
   const noLive = S.mode !== "github";
   const stop = blockers.length ? "Fix the red items above first." : noLive ? "Online signing works when you're signed in live." : "";
-  return `<section class="panel"><h2>Customer not here? Send it to sign online</h2><p class="small">They get a link to read the order form and terms on their phone, then sign with their finger. We record their name, signature, time, IP address and device, and the exact PDF they saw.</p>
-    <button class="btn primary block" id="es-new" ${stop ? "disabled" : ""}>Send for e-signature</button>${stop ? `<p class="muted">${stop}</p>` : ""}</section>`;
+  return `<section class="panel"><h2>Customer not here? Send it to sign online</h2><p class="small">They get an email from enquiries@ with a <b>Review and sign</b> button and a link to read the order form and terms on their phone, then sign with their finger. We record their name, signature, time, IP address and device, and the exact PDF they saw.</p>
+    <button class="btn primary block" id="es-new" ${stop ? "disabled" : ""}>${ctx.customer.email ? `Email it to ${esc(ctx.customer.email)} to sign` : "Make a signing link"}</button>${stop ? `<p class="muted">${stop}</p>` : ""}</section>`;
 }
 function mountEsign(h) {
-  const nb = $("#es-new"); if (nb) nb.onclick = async () => { nb.disabled = true; nb.textContent = "Preparing…"; try { await createEsign(h.id); render(); } catch (e) { console.error(e); toast(e.message || "Couldn't create the link", true); nb.disabled = false; nb.textContent = "Send for e-signature"; } };
+  const nb = $("#es-new"); if (nb) nb.onclick = async () => { nb.disabled = true; nb.textContent = "Sending…"; try { const cu = await S.store.get("customers", h.customer_id); if (cu?.email) toast(`Sent to ${await emailEsign(h.id)} to sign`); else await createEsign(h.id); render(); } catch (e) { console.error(e); toast(e.message || "Couldn't create the link", true); nb.disabled = false; nb.textContent = "Try again"; } };
   const em = $("#es-mail"); if (em) em.onclick = async () => {
     em.disabled = true; em.textContent = "Sending…";
-    try { const e = await esignFor(h.id); const cu = await S.store.get("customers", h.customer_id);
-      const r = await S.store.invoke("email", { kind: "esign", to: cu.email, name: cu.name, link: esignLink(e), order_no: e.order_no, car: e.car_title, reg: e.reg, balance: e.balance });
-      await S.store.update("esign", e.id, { emailed_at: nowIso(), emailed_to: r.to }); await audit("esign_emailed", { esign_id: e.id, to: r.to }); toast(`Emailed to ${r.to} from enquiries@`); render();
+    try { toast(`Emailed to ${await emailEsign(h.id)} from enquiries@`); render();
     } catch (err) { toast(err.message, true); em.disabled = false; em.textContent = "Try emailing again"; }
   };
   const cp = $("#es-copy"); if (cp) cp.onclick = async () => { const e = await esignFor(h.id); try { await navigator.clipboard.writeText(esignLink(e)); toast("Link copied"); } catch { prompt("Copy this link", esignLink(e)); } };
   const ck = $("#es-check"); if (ck) ck.onclick = async () => { ck.disabled = true; try { const n = await esignSync(); if (!n) toast("Not signed yet"); } catch (e) { toast(e.message, true); } render(); };
   const cc = $("#es-cancel"); if (cc) cc.onclick = async () => { if (!confirm("Cancel this signing link? It will stop working straight away.")) return; const e = await esignFor(h.id); await S.store.invoke("esign", { action: "cancel", id: e.id }).catch(() => { }); await S.store.update("esign", e.id, { status: "cancelled", cancelled_by: S.user.email }); await audit("esign_cancelled", { handover_id: h.id, esign_id: e.id }); render(); };
+}
+async function emailEsign(hid) {
+  let e = await esignFor(hid); if (!e || e.status !== "pending") e = await createEsign(hid);
+  const h = await S.store.get("handovers", hid), cu = await S.store.get("customers", h.customer_id);
+  if (!cu?.email) throw new Error("No customer email. Add one first.");
+  const pdf = await S.store.fileBlob(e.pdf_path);
+  const r = await S.store.invoke("email", { kind: "esign", to: cu.email, name: cu.name, link: esignLink(e), order_no: e.order_no, car: e.car_title, reg: e.reg, balance: e.balance, attachments: pdf ? [{ filename: `${e.order_no}-to-sign.pdf`, content: await b64(pdf) }] : [] });
+  await S.store.update("esign", e.id, { emailed_at: nowIso(), emailed_to: r.to }); await audit("esign_emailed", { esign_id: e.id, to: r.to });
+  return r.to;
 }
 async function createEsign(hid) {
   let h = await S.store.get("handovers", hid);
@@ -1252,6 +1259,14 @@ async function makeSignedPack(hid) {
   await S.store.putFile(path, blob); await S.store.update("handovers", hid, { signed_pack: { path, name, at: nowIso(), hash: await sha256(blob) } });
   toast("Signed copy of the pack is ready");
 }
+async function emailSignedCopy(hid) {
+  const h = await S.store.get("handovers", hid); if (!h.signed_pack || h.signed_pack.emailed_at) return;
+  const c = await S.store.get("customers", h.customer_id), car = await S.store.get("cars", h.car_id); if (!c?.email || S.mode !== "github") return;
+  const blob = await S.store.fileBlob(h.signed_pack.path);
+  const r = await S.store.invoke("email", { kind: "pack", signed: true, to: c.email, name: c.name, order_no: h.invoice_number || "", car: carTitle(car), reg: car.reg, attachments: [{ filename: h.signed_pack.name, content: await b64(blob) }] });
+  await S.store.update("handovers", hid, { signed_pack: { ...h.signed_pack, emailed_at: nowIso(), emailed_to: r.to } });
+  await audit("pack_delivery", { handover_id: hid, via: "email", status: "sent", detail: `signed copy to ${r.to} (automatic)` }); toast(`Signed copy emailed to ${r.to}`);
+}
 // Pulls online signatures into their handovers. Safe to run any time.
 async function attachEsigns() {
   const list = (await S.store.list("esign")).filter(e => e.status === "signed" && !e.attached);
@@ -1260,7 +1275,7 @@ async function attachEsigns() {
     const h = await S.store.get("handovers", e.handover_id); if (!h) continue;
     if (!h.signatures?.customer) await S.store.update("handovers", h.id, { signatures: { ...(h.signatures || {}), customer: { name: e.signed_name, at: e.signed_at, path: e.sig_path, doc_version: e.doc_version, method: "esign", ip: e.ip, device: "online e-signature", user_agent: e.user_agent } } });
     await S.store.update("esign", e.id, { attached: true }); await audit("esign_signed", { handover_id: h.id, esign_id: e.id, ip: e.ip }); n++;
-    if (h.issue_id) try { await makeSignedPack(h.id); } catch (err) { console.warn("signed pack", err); }
+    if (h.issue_id) try { await makeSignedPack(h.id); await emailSignedCopy(h.id); } catch (err) { console.warn("signed pack", err); }
     toast(`${e.signed_name} signed ${e.order_no} online`);
   }
   return n;
@@ -1340,6 +1355,9 @@ async function deliver(hid, issueId, via) {
   const log = async (status, detail) => { await S.store.insert("audit", { action: "pack_delivery", issue_id: issueId, via, status, detail: detail || "", by: S.user.email, at: nowIso() }); await S.store.update("handovers", hid, { status }); };
   // Issued records are permanent; delivery status is tracked on the handover and in the audit log.
   try {
+    if (via === "email" && !(await S.store.get("handovers", hid)).signatures?.customer) {
+      const to = await emailEsign(hid); await log("sent", `sent to sign: ${to}`); toast(`Sent to ${to} to sign online. The signed copy goes to them automatically when they sign.`); return;
+    }
     if (via === "email") {
       const h = await S.store.get("handovers", hid), cu = await S.store.get("customers", h.customer_id), car = await S.store.get("cars", h.car_id);
       const f = issue.files.find(x => x.kind === "combined") || issue.files[0]; const blob = await S.store.fileBlob(f.path); if (!blob) throw new Error("The saved pack PDF is missing");
