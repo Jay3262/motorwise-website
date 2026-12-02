@@ -1,6 +1,30 @@
 {
   "cars": [
     {
+      "id": "MW006",
+      "status": "reserved",
+      "plate": "LR10 CFY",
+      "make": "Renault",
+      "model": "Laguna",
+      "trim": "",
+      "year": 2010,
+      "reg": "2010 (10)",
+      "price": 1895,
+      "mileage": null,
+      "mileageApprox": false,
+      "trans": "Manual",
+      "colour": "Black",
+      "keys": 1,
+      "desc": "A 2010 Renault Laguna in black, manual. It comes with 1 key. Come and have a look, or ask us anything you'd like checked first. Viewings by appointment on Ramsden Road, Hereford.",
+      "equip": [],
+      "issues": [],
+      "photos": [
+        "/images/stock/lr10cfy/0d2d3ffc-802.jpg"
+      ],
+      "featured": false,
+      "added": "2026-12-02"
+    },
+    {
       "id": "MW002",
       "status": "sold",
       "plate": "HY59 YMK",
