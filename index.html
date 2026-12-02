@@ -200,8 +200,8 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
 .card{position:relative;display:flex;flex-direction:column;background:var(--paper);border:0;border-radius:var(--r);overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-.main.is-sold img{filter:grayscale(.7) brightness(.95)}.soldband.big{font-size:clamp(34px,6vw,64px);padding:10px 0;z-index:2}.soldword{color:#B3261E;font-weight:800;letter-spacing:.04em}
-.card.is-sold .ph img{filter:grayscale(.85) brightness(.92)}.card.is-sold .price{color:#6b7480}.soldband{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-8deg);background:rgba(16,31,50,.88);color:#fff;text-align:center;font-weight:800;letter-spacing:.06em;font-size:clamp(22px,3vw,30px);padding:6px 0;text-transform:uppercase;pointer-events:none}
+.soldband.big{top:16px;right:16px;font-size:15px;padding:8px 14px 8px 12px}.soldword{color:#B3261E;font-weight:800;font-size:.6em;letter-spacing:.01em}.pricebox .soldword{font-size:.75em}
+.card.is-sold .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.28),rgba(16,31,50,0) 38%);pointer-events:none}.card.is-sold .price{color:var(--ink)}.soldband{position:absolute;top:12px;right:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;background:#C62828;color:#fff;font-weight:800;font-size:13px;letter-spacing:.02em;padding:6px 11px 6px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none}.soldband::before{content:"";width:14px;height:14px;background:no-repeat center/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 .card.wish{background:#101F32;color:#fff;justify-content:center}.card.wish:hover{transform:none;box-shadow:none}.card.wish .body{justify-content:center;gap:14px;padding:clamp(22px,2.4vw,32px)}.card.wish p{color:#d7e3ea;margin:0}.card.wish .wbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .card .ph{position:relative;aspect-ratio:16/10;background:var(--stage);overflow:hidden}
 .card .bay{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);color:#101F32;font:700 var(--fs-s)/1 var(--body);padding:6px 8px;border-radius:4px}
@@ -1079,7 +1079,7 @@ function VehicleCard(v){
   <div class="ph">${pic(v)}<div class="tags">${v.status==="sold"?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:""}</div>
   <div class="body">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
-   <div class="foot"><div class="price${v.price?"":" poa"}">${vprice(v)}</div>${MotBadge(v)}</div>
+   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:vprice(v)}</div>${v.status==="sold"?"":MotBadge(v)}</div>
    ${v.trim?`<div class="variant">${esc(v.trim)}</div>`:""}
    <div class="specs"><span>${esc(v.reg)}</span><span>${miles(v.mileage,v.mileageApprox)}</span>${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
    <span class="view">View car ${ICON.arrow}</span>
