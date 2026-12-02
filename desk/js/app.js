@@ -1126,7 +1126,7 @@ const HSTEP = {
     const blob = await buildPdf(ctx, DOCS.map(d => d.key));
     const url = URL.createObjectURL(blob);
     const blockers = flags.filter(f => f.block);
-    const email = ctx.customer.email; const canEmail = S.live && S.settings.email_enabled && email;
+    const email = ctx.customer.email; const canEmail = S.mode === "github" && email;
     return {
       html: `${flags.map(f => `<div class="flag ${f.block ? "red" : ""}"><div>${f.text}</div>${f.fix || ""}</div>`).join("") || `<div class="flag ok">Everything needed is in place.</div>`}
       <section class="panel"><div class="row between"><h2>Handover pack</h2><a class="small" href="${url}" target="_blank" rel="noopener">Open full screen</a></div>
@@ -1135,7 +1135,7 @@ const HSTEP = {
       ${await esignPanel(h, ctx, blockers)}
       <section class="panel"><h2>Send</h2>
         <p class="small">Sending gives this pack an invoice number, saves an exact copy, marks the car Sold and records the sale. It can't be undone, only corrected with a credit note.</p>
-        <label class="f">Send by<select class="i" id="via">${canEmail ? `<option value="email">Email to ${esc(email)}</option>` : ""}<option value="share">iPhone share sheet (WhatsApp, Mail, Messages, AirDrop)</option></select>${!canEmail ? `<span class="hint">${S.live ? (email ? "Email sending isn't set up yet, see Admin." : "No customer email.") : "Sample mode: the share sheet opens, nothing goes to a real customer unless you choose them."}</span>` : ""}</label>
+        <label class="f">Send by<select class="i" id="via">${canEmail ? `<option value="email">Email to ${esc(email)}</option>` : ""}<option value="share">iPhone share sheet (WhatsApp, Mail, Messages, AirDrop)</option></select>${!canEmail ? `<span class="hint">${S.mode === "github" ? "No customer email. Add one on the customer step to email the pack." : "Sample mode: the share sheet opens, nothing goes to a real customer unless you choose them."}</span>` : ""}</label>
         <button class="btn primary block" id="send" ${blockers.length ? "disabled" : ""}>Issue and send pack</button>
         ${blockers.length ? `<p class="muted">Fix the red items above to send.</p>` : ""}
       </section>`,
@@ -1156,8 +1156,8 @@ async function esignFor(hid) { return (await S.store.list("esign")).filter(e => 
 async function esignPanel(h, ctx, blockers) {
   if (h.signatures?.customer) return "";
   const e = await esignFor(h.id);
-  const shareBtns = e => `<div class="btns">${ctx.customer.phone ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${waNumber(ctx.customer.phone)}?text=${encodeURIComponent(esignMsg(e, ctx.customer))}">WhatsApp</a>` : ""}${ctx.customer.email ? `<a class="btn" href="mailto:${esc(ctx.customer.email)}?subject=${encodeURIComponent(`Your documents to sign: ${e.order_no}`)}&body=${encodeURIComponent(esignMsg(e, ctx.customer))}">Email</a>` : ""}<button class="btn" id="es-copy">Copy link</button></div>`;
-  if (e && e.status === "pending") return `<section class="panel"><div class="row between"><h2>Signing online</h2><span class="tag prepared">Waiting</span></div><p class="small">Sent ${fmtDT(e.created_at)}. Link works until ${fmtDT(e.expires_at)}. When ${esc(ctx.customer.name || "the customer")} signs, their signature drops into this pack automatically.</p>${shareBtns(e)}<div class="btns"><button class="btn" id="es-check">Check now</button><button class="btn danger" id="es-cancel">Cancel link</button></div></section>`;
+  const shareBtns = e => `${ctx.customer.email ? `<button class="btn primary block" id="es-mail">Email it to ${esc(ctx.customer.email)} from enquiries@</button>` : ""}<div class="btns">${ctx.customer.phone ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${waNumber(ctx.customer.phone)}?text=${encodeURIComponent(esignMsg(e, ctx.customer))}">WhatsApp</a>` : ""}${ctx.customer.email && false ? `<a class="btn" href="mailto:${esc(ctx.customer.email)}?subject=${encodeURIComponent(`Your documents to sign: ${e.order_no}`)}&body=${encodeURIComponent(esignMsg(e, ctx.customer))}">Email</a>` : ""}<button class="btn" id="es-copy">Copy link</button></div>`;
+  if (e && e.status === "pending") return `<section class="panel"><div class="row between"><h2>Signing online</h2><span class="tag prepared">Waiting</span></div><p class="small">Link made ${fmtDT(e.created_at)}${e.emailed_at ? `, emailed ${fmtDT(e.emailed_at)}` : ""}. Works until ${fmtDT(e.expires_at)}. When ${esc(ctx.customer.name || "the customer")} signs, their signature drops into this pack automatically.</p>${shareBtns(e)}<div class="btns"><button class="btn" id="es-check">Check now</button><button class="btn danger" id="es-cancel">Cancel link</button></div></section>`;
   const noLive = S.mode !== "github";
   const stop = blockers.length ? "Fix the red items above first." : noLive ? "Online signing works when you're signed in live." : "";
   return `<section class="panel"><h2>Customer not here? Send it to sign online</h2><p class="small">They get a link to read the order form and terms on their phone, then sign with their finger. We record their name, signature, time, IP address and device, and the exact PDF they saw.</p>
@@ -1165,6 +1165,13 @@ async function esignPanel(h, ctx, blockers) {
 }
 function mountEsign(h) {
   const nb = $("#es-new"); if (nb) nb.onclick = async () => { nb.disabled = true; nb.textContent = "Preparing…"; try { await createEsign(h.id); render(); } catch (e) { console.error(e); toast(e.message || "Couldn't create the link", true); nb.disabled = false; nb.textContent = "Send for e-signature"; } };
+  const em = $("#es-mail"); if (em) em.onclick = async () => {
+    em.disabled = true; em.textContent = "Sending…";
+    try { const e = await esignFor(h.id); const cu = await S.store.get("customers", h.customer_id);
+      const r = await S.store.invoke("email", { kind: "esign", to: cu.email, name: cu.name, link: esignLink(e), order_no: e.order_no, car: e.car_title, reg: e.reg, balance: e.balance });
+      await S.store.update("esign", e.id, { emailed_at: nowIso(), emailed_to: r.to }); await audit("esign_emailed", { esign_id: e.id, to: r.to }); toast(`Emailed to ${r.to} from enquiries@`); render();
+    } catch (err) { toast(err.message, true); em.disabled = false; em.textContent = "Try emailing again"; }
+  };
   const cp = $("#es-copy"); if (cp) cp.onclick = async () => { const e = await esignFor(h.id); try { await navigator.clipboard.writeText(esignLink(e)); toast("Link copied"); } catch { prompt("Copy this link", esignLink(e)); } };
   const ck = $("#es-check"); if (ck) ck.onclick = async () => { ck.disabled = true; try { const n = await esignSync(); if (!n) toast("Not signed yet"); } catch (e) { toast(e.message, true); } render(); };
   const cc = $("#es-cancel"); if (cc) cc.onclick = async () => { if (!confirm("Cancel this signing link? It will stop working straight away.")) return; const e = await esignFor(h.id); await S.store.invoke("esign", { action: "cancel", id: e.id }).catch(() => { }); await S.store.update("esign", e.id, { status: "cancelled", cancelled_by: S.user.email }); await audit("esign_cancelled", { handover_id: h.id, esign_id: e.id }); render(); };
@@ -1299,7 +1306,12 @@ async function deliver(hid, issueId, via) {
   const log = async (status, detail) => { await S.store.insert("audit", { action: "pack_delivery", issue_id: issueId, via, status, detail: detail || "", by: S.user.email, at: nowIso() }); await S.store.update("handovers", hid, { status }); };
   // Issued records are permanent; delivery status is tracked on the handover and in the audit log.
   try {
-    if (via === "email") { await S.store.invoke("send-pack", { issue_id: issueId }); await log("sent", "email"); toast("Pack emailed"); return; }
+    if (via === "email") {
+      const h = await S.store.get("handovers", hid), cu = await S.store.get("customers", h.customer_id), car = await S.store.get("cars", h.car_id);
+      const f = issue.files.find(x => x.kind === "combined") || issue.files[0]; const blob = await S.store.fileBlob(f.path); if (!blob) throw new Error("The saved pack PDF is missing");
+      const r = await S.store.invoke("email", { kind: "pack", to: cu.email, name: cu.name, order_no: issue.number, car: carTitle(car), reg: car.reg, attachments: [{ filename: f.name, content: await b64(blob) }] });
+      await log("sent", `email to ${r.to}`); toast(`Pack emailed to ${r.to} from enquiries@`); return;
+    }
     const blobs = []; for (const f of issue.files) { const b = await S.store.fileBlob(f.path); if (b) blobs.push(new File([b], f.name, { type: "application/pdf" })); }
     if (navigator.canShare && navigator.canShare({ files: blobs })) {
       try { await navigator.share({ files: blobs, title: `Your documents: ${issue.number}` }); await log("sent", "share sheet"); toast("Shared"); }
@@ -1318,7 +1330,7 @@ async function handoverDone(h) {
     html: `<section class="panel"><div class="row between"><h1>${esc(cur?.number || "")}</h1><span class="tag ${h.status}">${{ prepared: "Prepared, not sent", sent: "Sent", failed: "Failed", corrected: "Corrected" }[h.status] || h.status}</span></div>
       <p>${esc(cust?.name || "")} · <span class="plate">${esc(car?.reg || "")}</span> ${esc(carTitle(car))}</p>
       <p class="muted">Issued ${fmtDT(cur?.issued_at)} by ${esc(nameOf(cur?.issued_by))} · price ${money2(cur?.price)}</p>
-      ${h.status !== "corrected" ? `<div class="btns"><button class="btn primary" data-via="share">${h.status === "sent" ? "Share again" : "Send now"}</button>${S.live && S.settings.email_enabled && cust?.email ? `<button class="btn" data-via="email">Email</button>` : `<span></span>`}</div>
+      ${h.status !== "corrected" ? `<div class="btns"><button class="btn primary" data-via="share">${h.status === "sent" ? "Share again" : "Send now"}</button>${S.mode === "github" && cust?.email ? `<button class="btn" data-via="email">Email</button>` : `<span></span>`}</div>
       <p class="muted">Sending again uses the exact same saved files. No new invoice is made.</p>` : ""}
     </section>
     ${mine.map(i => `<section class="panel"><div class="row between"><h2>${i.kind === "credit_note" ? "Credit note" : "Invoice"} ${esc(i.number)}</h2><span class="muted">v${i.version}</span></div>
@@ -1412,8 +1424,8 @@ async function admin(section) {
 
     <details class="panel" ${open("services")}><summary><h2 style="display:inline">Connected services</h2></summary>
       <div style="display:grid;gap:8px;margin-top:12px">
-      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Email the pack (Resend + your domain)", S.live && !!b.email_enabled], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
-      ${S.live ? `<label class="row"><input type="checkbox" id="em" ${b.email_enabled ? "checked" : ""}> Email sending is set up</label><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
+      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
+      ${S.mode === "github" ? `<button class="btn" id="testmail" type="button">Send a test email to enquiries@</button><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
       <p class="muted">WhatsApp messages are logged by pasting them into a lead. Automatic import needs the WhatsApp Business Platform (a separate number and a Meta business account).</p></div></details>
     <p class="muted" style="text-align:center">Motorwise Desk · ${S.live ? "Live" : "Sample mode"}</p>`,
     mount() {
@@ -1448,7 +1460,7 @@ async function admin(section) {
       $("#bak").onclick = async () => { const out = { app: "motorwise-desk", exported_at: nowIso(), mode: S.live ? "live" : "sample" }; for (const t of ["cars", "photos", "leads", "viewings", "transactions", "customers", "handovers", "issues", "templates", "settings", "audit"]) out[t] = await S.store.list(t); await downloadText(JSON.stringify(out, null, 1), `motorwise-desk-backup-${todayISO()}.json`, "application/json"); };
       const rs = $("#restore"); if (rs) rs.onchange = async e => { const data = JSON.parse(await e.target.files[0].text()); if (data.app !== "motorwise-desk") return toast("That isn't a Motorwise Desk backup", true); if (!confirm("Replace the sample data on this phone with this backup?")) return; await S.store.wipe(); for (const [t, rows] of Object.entries(data)) if (Array.isArray(rows)) for (const r of rows) await S.store.insert(t, r); toast("Restored"); render(); };
       const rz = $("#reset"); if (rz) rz.onclick = async () => { if (!confirm("Delete all sample data on this phone and start again?")) return; await S.store.wipe(); await seedSample(S.store); toast("Sample data reset"); render(); };
-      const em = $("#em"); if (em) em.onchange = async () => { await S.store.update("settings", b.id, { email_enabled: em.checked }); render(); };
+      const tm = $("#testmail"); if (tm) tm.onclick = async () => { tm.disabled = true; try { await S.store.invoke("email", { kind: "test" }); toast("Test sent. Check the enquiries@ inbox."); } catch (e) { toast(e.message, true); } tm.disabled = false; };
       const lk = $("#lk"); if (lk) lk.onchange = async () => { await S.store.update("settings", b.id, { lookup_enabled: lk.checked }); render(); };
     },
   };
