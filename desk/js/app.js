@@ -222,7 +222,7 @@ async function today() {
       ${kpi("#money", "Sold this month", soldM.length, `${money(revM)} taken`)}
       ${kpi("#money", "Profit this month", money(profM), delta)}
       ${kpi("#cars", "Days in stock", avgAge, "average, current stock")}
-      ${kpi("#money", "Days to sell", avgSell ?? "–", "average, last 6 months")}
+      ${kpi("#money", "Profit in stock", money(stock.reduce((t, c) => t + (Number(c.asking_price) ? Number(c.asking_price) - figs.get(c.id).cost : 0), 0)), "if all sells at asking")}
       ${kpi("#money", "Balances due", money(owed), `${money(deposits)} deposits held`)}
       ${kpi("#customers", "Awaiting signature", toSign, toSign === 1 ? "document pack" : "document packs")}
     </div>
@@ -880,6 +880,18 @@ async function moneyScreen(period = "month") {
       <div class="kpi"><span class="k">Owed to you</span><span class="v">${money(s.owed)}</span><span class="muted">balances on sold cars</span></div>
       <div class="kpi"><span class="k">Owed to SOR owners</span><span class="v">${money(sor.owedOwners)}</span><span class="muted">${sor.owedOwners ? "their money, pay it over" : "nothing outstanding"}</span></div>
     </div>
+    ${(() => { const rows = val.rows; const cnt = rows.filter(r => r.margin != null); const p = cnt.reduce((t, r) => t + r.margin, 0); const p10 = cnt.reduce((t, r) => t + r.margin - r.asking * 0.1, 0); const made = sold.reduce((t, r) => t + (r.f.profit || 0), 0);
+      return `<section class="panel"><div class="row between"><h2>If all your stock sells</h2><span class="muted">${rows.length} car${rows.length === 1 ? "" : "s"} in stock</span></div>
+      <div class="kpis" style="margin:8px 0">
+        <div class="kpi"><span class="k">Takings at asking</span><span class="v">${money(val.asking)}</span><span class="muted">${money(val.cost)} already spent on them</span></div>
+        <div class="kpi"><span class="k">Profit at asking</span><span class="v">${money(p)}</span><span class="muted">${cnt.length ? money(p / cnt.length) + " a car" : ""}</span></div>
+        <div class="kpi"><span class="k">If you take 10% off</span><span class="v">${money(p10)}</span><span class="muted">a safer figure</span></div>
+        <div class="kpi"><span class="k">Made + still to make</span><span class="v">${money(made + p)}</span><span class="muted">${money(made)} made ${M.periodLabel === "All time" ? "so far" : "in " + M.periodLabel.toLowerCase()} + ${money(p)} in stock</span></div>
+      </div>
+      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th class="r">Asking</th><th class="r">Cost so far</th><th class="r">Profit at asking</th><th class="r">Days in stock</th></tr></thead><tbody>
+      ${[...rows].sort((a, b) => (b.margin ?? -1e9) - (a.margin ?? -1e9)).map(r => `<tr><td>${carCell(r.car)} ${r.sor ? sorTag(r.car) : ""}${r.noCost && !r.sor ? `<div class="muted">No purchase price yet</div>` : ""}</td><td class="r">${r.asking ? money(r.asking) : "Not set"}</td><td class="r">${money(r.cost)}</td><td class="r ${r.margin < 0 ? "neg" : ""}"><b>${r.margin != null ? money(r.margin) : "–"}</b></td><td class="r ${r.days > 60 ? "neg" : ""}">${r.days}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No cars in stock.</td></tr>`}
+      </tbody></table></div>
+      <p class="muted">Profit at asking = asking price − what each car has cost so far (purchase + prep). For sale-or-return cars it's your commission less your costs. Prep you haven't spent yet isn't included.</p></section>`; })()}
     ${sec("acc-month", "Profit by month", "last 12 months, after overheads", `${bars(months, "net")}
       <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost of cars sold</th><th class="r">Gross profit</th><th class="r">Overheads</th><th class="r">Net profit</th><th class="r">Cash in</th><th class="r">Cash out</th></tr></thead><tbody>
       ${[...months].reverse().map(m => `<tr><td>${monthLabel(m.key)}</td><td class="r">${m.sold}</td><td class="r">${money(m.revenue)}</td><td class="r">${money(m.costOfSales)}</td><td class="r">${money(m.gross)}</td><td class="r">${money(m.overheads)}</td><td class="r ${m.net < 0 ? "neg" : ""}"><b>${money(m.net)}</b></td><td class="r">${money(m.cashIn)}</td><td class="r ${m.cashOut ? "neg" : ""}">${money(m.cashOut)}</td></tr>`).join("")}
