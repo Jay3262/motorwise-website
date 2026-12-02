@@ -295,7 +295,7 @@ async function customerPage(id) {
         <tr><td>Customer signature</td><td class="r">${h.signatures?.customer ? `Signed ${fmtDT(h.signatures.customer.at)}${h.signatures.customer.method === "esign" ? " online" : " in person"}` : e?.status === "pending" ? `Link sent ${fmtDT(e.created_at)}, not signed yet` : "Not signed"}</td></tr>
       </tbody></table>
       ${iss.length ? `<div class="list" style="margin:8px -16px 0">${iss[0].files.map((fl, k) => `<button data-file="${iss[0].id}:${k}"><div class="grow"><div class="t">${esc(fl.kind === "combined" ? "Full pack (PDF)" : (DOCS.find(x => x.key === fl.kind)?.name || fl.kind))}</div><div class="s">${esc(iss[0].number)} · issued ${fmtDT(iss[0].issued_at)}</div></div><span class="chev">›</span></button>`).join("")}</div>` : ""}
-      <div class="btns" style="margin-top:12px"><a class="btn ${h.status === "draft" ? "primary" : ""}" href="#handover/${h.id}${h.status === "draft" ? "/preview" : ""}">${h.status === "draft" ? "Continue paperwork" : "Open documents"}</a>${e?.status === "pending" ? `<button class="btn" data-copy="${e.id}">Copy signing link</button>` : ""}${tel && e?.status === "pending" ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(esignMsg(e, c))}">Resend on WhatsApp</a>` : ""}</div>
+      <div class="btns" style="margin-top:12px"><a class="btn ${h.status === "draft" ? "primary" : ""}" href="#handover/${h.id}${h.status === "draft" ? "/preview" : ""}">${h.status === "draft" ? "Continue paperwork" : "Open documents"}</a>${e?.status === "pending" && c.email ? `<button class="btn primary" data-esmail="${e.id}">Email signing link from enquiries@</button>` : ""}${e?.status === "pending" ? `<button class="btn" data-copy="${e.id}">Copy signing link</button>` : ""}${h.signed_pack ? `<button class="btn" data-signed="${h.id}">Open signed copy</button>${c.email ? `<button class="btn primary" data-signedmail="${h.id}">Email signed copy from enquiries@</button>` : ""}` : ""}${tel && e?.status === "pending" ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(esignMsg(e, c))}">Resend on WhatsApp</a>` : ""}</div>
     </section>`;
   };
   return {
@@ -318,6 +318,13 @@ async function customerPage(id) {
       $("#f").onsubmit = async ev => { ev.preventDefault(); const dd = formData(ev.target); dd.postcode = (dd.postcode || "").toUpperCase(); await S.store.update("customers", id, dd); toast("Saved"); render(); };
       $("#startsale").onclick = () => { S.nextCustomer = id; location.hash = "#handover/new"; };
       $$("[data-copy]").forEach(b => b.onclick = async () => { const e = d.esL.find(x => x.id === b.dataset.copy); try { await navigator.clipboard.writeText(esignLink(e)); toast("Link copied"); } catch { prompt("Copy this link", esignLink(e)); } });
+      $$("[data-esmail]").forEach(b => b.onclick = async () => { const e = d.esL.find(x => x.id === b.dataset.esmail); b.disabled = true; b.textContent = "Sending…";
+        try { const r = await S.store.invoke("email", { kind: "esign", to: c.email, name: c.name, link: esignLink(e), order_no: e.order_no, car: e.car_title, reg: e.reg, balance: e.balance }); await S.store.update("esign", e.id, { emailed_at: nowIso(), emailed_to: r.to }); await audit("esign_emailed", { esign_id: e.id, to: r.to }); toast(`Signing link emailed to ${r.to}`); render(); }
+        catch (err) { toast(err.message, true); b.disabled = false; b.textContent = "Email signing link from enquiries@"; } });
+      $$("[data-signed]").forEach(b => b.onclick = async () => { const h = d.hos.find(x => x.id === b.dataset.signed); const blob = await S.store.fileBlob(h.signed_pack.path); if (!blob) return toast("File not found", true); await saveOrShare(new File([blob], h.signed_pack.name, { type: "application/pdf" }), h.signed_pack.name); });
+      $$("[data-signedmail]").forEach(b => b.onclick = async () => { const h = d.hos.find(x => x.id === b.dataset.signedmail); const car = d.carsL.find(x => x.id === h.car_id); b.disabled = true; b.textContent = "Sending…";
+        try { const blob = await S.store.fileBlob(h.signed_pack.path); const r = await S.store.invoke("email", { kind: "pack", to: c.email, name: c.name, order_no: h.invoice_number || "", car: carTitle(car), reg: car.reg, attachments: [{ filename: h.signed_pack.name, content: await b64(blob) }] }); await audit("pack_delivery", { handover_id: h.id, via: "email", status: "sent", detail: `signed copy to ${r.to}` }); toast(`Signed copy emailed to ${r.to}`); }
+        catch (err) { toast(err.message, true); } b.disabled = false; b.textContent = "Email signed copy from enquiries@"; });
       $$("[data-file]").forEach(b => b.onclick = async () => { const [iid, k] = b.dataset.file.split(":"); const fl = d.issues.find(i => i.id === iid).files[k]; const blob = await S.store.fileBlob(fl.path); if (!blob) return toast("File not found", true); await saveOrShare(new File([blob], fl.name, { type: "application/pdf" }), fl.name); });
     },
   };
@@ -1231,6 +1238,15 @@ async function esignSync() {
     return await attachEsigns();
   } finally { esignBusy = false; }
 }
+// For a sale whose pack was issued before the customer signed: a signed copy (same order number) once they sign.
+async function makeSignedPack(hid) {
+  const h = await S.store.get("handovers", hid); const issue = await S.store.get("issues", h.issue_id); if (!issue || !h.signatures?.customer) return;
+  const ctx = await packContext(h, { invoiceNo: issue.number, issuedAt: issue.issued_at });
+  const blob = await buildPdf(ctx, ["letter", "order", "tcs"]); const car = await S.store.get("cars", h.car_id);
+  const name = `${issue.number}-${(car?.reg || "").replace(/ /g, "")}-signed.pdf`, path = `handovers/${hid}/signed/${name}`;
+  await S.store.putFile(path, blob); await S.store.update("handovers", hid, { signed_pack: { path, name, at: nowIso(), hash: await sha256(blob) } });
+  toast("Signed copy of the pack is ready");
+}
 // Pulls online signatures into their handovers. Safe to run any time.
 async function attachEsigns() {
   const list = (await S.store.list("esign")).filter(e => e.status === "signed" && !e.attached);
@@ -1239,6 +1255,7 @@ async function attachEsigns() {
     const h = await S.store.get("handovers", e.handover_id); if (!h) continue;
     if (!h.signatures?.customer) await S.store.update("handovers", h.id, { signatures: { ...(h.signatures || {}), customer: { name: e.signed_name, at: e.signed_at, path: e.sig_path, doc_version: e.doc_version, method: "esign", ip: e.ip, device: "online e-signature", user_agent: e.user_agent } } });
     await S.store.update("esign", e.id, { attached: true }); await audit("esign_signed", { handover_id: h.id, esign_id: e.id, ip: e.ip }); n++;
+    if (h.issue_id) try { await makeSignedPack(h.id); } catch (err) { console.warn("signed pack", err); }
     toast(`${e.signed_name} signed ${e.order_no} online`);
   }
   return n;
