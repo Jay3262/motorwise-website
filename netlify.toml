@@ -1,6 +1,13 @@
 # Static site: no build step. Netlify publishes the repository as it is.
 [build]
   publish = "."
+  # Stock changes from the Desk (data/ and images/stock/) are read by the site straight from GitHub,
+  # so they don't need a Netlify deploy. Skipping those deploys saves Netlify credits.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)data/' ':(exclude)images/stock/'"
+
+# Let the image CDN resize stock photos served from GitHub.
+[images]
+  remote_images = ["https://raw\\.githubusercontent\\.com/Jay3262/motorwise-website/.*"]
 
 # Server-side helpers (vehicle lookup for the Desk). Keys are set in Netlify, never in this repo.
 [functions]

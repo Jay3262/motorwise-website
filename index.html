@@ -200,6 +200,7 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
 .card{position:relative;display:flex;flex-direction:column;background:var(--paper);border:0;border-radius:var(--r);overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.main.is-sold img{filter:grayscale(.7) brightness(.95)}.soldband.big{font-size:clamp(34px,6vw,64px);padding:10px 0;z-index:2}.soldword{color:#B3261E;font-weight:800;letter-spacing:.04em}
 .card.is-sold .ph img{filter:grayscale(.85) brightness(.92)}.card.is-sold .price{color:#6b7480}.soldband{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-8deg);background:rgba(16,31,50,.88);color:#fff;text-align:center;font-weight:800;letter-spacing:.06em;font-size:clamp(22px,3vw,30px);padding:6px 0;text-transform:uppercase;pointer-events:none}
 .card.wish{background:#101F32;color:#fff;justify-content:center}.card.wish:hover{transform:none;box-shadow:none}.card.wish .body{justify-content:center;gap:14px;padding:clamp(22px,2.4vw,32px)}.card.wish p{color:#d7e3ea;margin:0}.card.wish .wbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .card .ph{position:relative;aspect-ratio:16/10;background:var(--stage);overflow:hidden}
@@ -981,8 +982,9 @@ function placeholderArt(label){
 function soonArt(v,big){
  return `<svg viewBox="0 0 800 500" role="img" aria-label="Photos of this ${esc(title(v))} coming soon" preserveAspectRatio="xMidYMid slice"><rect width="800" height="500" fill="#F3F6F7"/><path d="M0 488h800" stroke="#A9E6D8" stroke-width="12" stroke-dasharray="56 36"/><circle cx="400" cy="200" r="62" fill="#087C70"/><g transform="translate(364 164) scale(3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g><text x="400" y="325" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="800" font-size="46" fill="#101F32">Photos coming soon</text><text x="400" y="368" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="500" font-size="24" fill="#46566a">Real photos of this car on the way</text></svg>`}
 const CDN=CONFIG.forms==="netlify";
-const isrc=(p,w)=>CDN&&p.startsWith("/")?`/.netlify/images?url=${encodeURIComponent(p)}&w=${w}&q=72`:p;
-const img=(p,w,alt,eager)=>`<img src="${isrc(p,w)}" ${CDN&&p.startsWith("/")?`srcset="${[Math.round(w/2),w].map(x=>`${isrc(p,x)} ${x}w`).join(", ")}" sizes="(max-width:600px) 100vw, ${Math.min(w,720)}px"`:""} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src='${p}'" style="width:100%;height:100%;object-fit:cover;display:block">`;
+const RAW="https://raw.githubusercontent.com/Jay3262/motorwise-website/main";
+const isrc=(p,w)=>CDN&&p.startsWith("/")?`/.netlify/images?url=${encodeURIComponent(RAW+p)}&w=${w}&q=72`:p;
+const img=(p,w,alt,eager)=>`<img src="${isrc(p,w)}" ${CDN&&p.startsWith("/")?`srcset="${[Math.round(w/2),w].map(x=>`${isrc(p,x)} ${x}w`).join(", ")}" sizes="(max-width:600px) 100vw, ${Math.min(w,720)}px"`:""} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src='${p.startsWith("/")?RAW+p:p}'" style="width:100%;height:100%;object-fit:cover;display:block">`;
 const pic=(v,opt)=>v.photos&&v.photos.length?img(v.photos[0],720,`${v.year} ${title(v)}`):soonArt(v);
 const gallery=v=>{
  if(!v.photos||!v.photos.length) return [{label:"Photos coming soon",svg:()=>soonArt(v,true)}];
@@ -1403,7 +1405,7 @@ PAGES.car=(h)=>{
  <div style="padding-top:20px">${Crumbs([["home","Home"],["used-cars","Used cars"],[`used-cars--make-${slug(v.make)}`,v.make],["",`${v.model} ${v.trim}`]])}</div>
  <div class="detail">
   <div class="gal" aria-roledescription="carousel" aria-label="Photos of this car">
-   <div class="main" id="gmain"><div id="gimg"></div>
+   <div class="main${sold?" is-sold":""}" id="gmain"><div id="gimg"></div>${sold?`<div class="soldband big" aria-hidden="true">Sold</div>`:""}
     ${GAL.length>1?`<button class="nav prev" id="gprev" aria-label="Previous photo">${ICON.left}</button><button class="nav next" id="gnext" aria-label="Next photo">${ICON.right}</button>`:""}
     <span class="count" id="gcount" aria-live="polite"></span><button class="fs" id="gfs">${ICON.expand} Full screen</button></div>
    <div class="thumbs" id="gthumbs" ${GAL.length>1?"":"hidden"}>${GAL.map((g,i)=>`<button aria-label="Show photo ${i+1}${g.label?": "+esc(g.label):""}" data-i="${i}">${g.thumb?g.thumb():g.svg()}</button>`).join("")}</div>
@@ -1413,7 +1415,7 @@ PAGES.car=(h)=>{
   <aside class="buy" aria-label="Price and enquiry">
    <div class="title"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${v.status==="available"?pill("ok","Available"):v.status==="reserved"?pill("tbc","Reserved"):pill("grey","Sold")}${isNew(v)&&!sold?pill("grey","New arrival"):""}</div>
     <h1>${esc(v.year)} ${esc(title(v))}</h1><p>${esc(v.trim)}</p></div>
-   <div class="pricebox"><div class="price${v.price?"":" poa"}">${vprice(v)}</div>${MotBadge(v)}<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div></div>
+   <div class="pricebox"><div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:vprice(v)}</div>${MotBadge(v)}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
    <dl class="keyspec"><div><dt>Registered</dt><dd>${esc(v.reg)}</dd></div><div><dt>Mileage</dt><dd>${miles(v.mileage,v.mileageApprox)}</dd></div><div><dt>Fuel</dt><dd>${v.fuel?esc(v.fuel):"Ask us"}</dd></div><div><dt>Gearbox</dt><dd>${v.trans?esc(v.trans):"Ask us"}</dd></div><div><dt>Engine</dt><dd>${v.engineCc?litres(v.engineCc):"Ask us"}</dd></div><div><dt>Body</dt><dd>${esc(v.body)}</dd></div></dl>
    ${sold?`<div class="callout">This car has been sold. Have a look at similar cars below, or tell us what you are looking for.</div>`:`
    <div class="actions">
@@ -1764,7 +1766,7 @@ window.addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#mnav").dataset.open==="true"){menu(false);$("#menubtn").focus()}});
 { let cached=null; try{cached=JSON.parse(localStorage.getItem("mw-stock")||"null")}catch{}
   if(cached&&cached.cars){STOCK=cached.cars.map(normalise);route()}
-  fetch("/data/stock.json",{cache:"no-cache"}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{
+  fetch(`${RAW}/data/stock.json?v=${Math.floor(Date.now()/60000)}`).then(r=>r.ok?r.text():Promise.reject(r.status)).catch(()=>fetch("/data/stock.json",{cache:"no-cache"}).then(r=>r.ok?r.text():Promise.reject(r.status))).then(t=>{
    const fresh=!cached||JSON.stringify(cached)!==JSON.stringify(JSON.parse(t));
    try{localStorage.setItem("mw-stock",t)}catch{}
    STOCK=(JSON.parse(t).cars||[]).map(normalise);STOCK_ERR=false;

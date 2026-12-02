@@ -24,7 +24,7 @@ export function carFigures(car, txs, settings = {}) {
   let vat = null;
   if (sold && settings.vat_treatment === "margin_scheme") { const margin = Math.max(0, salePrice - purchase); vat = r2(margin / 6); }
   if (sold && settings.vat_treatment === "standard") vat = r2(salePrice / 6);
-  return { sor, payout, ownerPaid, ownerOwed, cashTied, purchase, expenses, cost, received, refunds, owed, salePrice, px, profit, sold, vat, lines,
+  return { delivery, sor, payout, ownerPaid, ownerOwed, cashTied, purchase, expenses, cost, received, refunds, owed, salePrice, px, profit, sold, vat, lines,
     working: sold ? `${fmt(salePrice)} sale − ${fmt(purchase)} ${sor ? "to owner" : "purchase"} − ${fmt(expenses)} costs${refunds ? ` − ${fmt(refunds)} refunds` : ""} = ${fmt(profit)}` : sor ? `Sale or return: nothing paid for the car. Cash tied up is just its costs, ${fmt(expenses)}. Owner gets ${fmt(payout)} when it sells.` : `Not sold yet. Cash tied up: ${fmt(purchase)} + ${fmt(expenses)} = ${fmt(cost)}` };
 }
 const fmt = n => (n < 0 ? "−£" : "£") + Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -77,7 +77,7 @@ export function monthly(cars, txs, settings, n = 12) {
   return monthKeys(n).map(k => {
     const sold = real.filter(c => c.status === "sold" && ym(c.sold_date) === k).map(c => ({ c, f: carFigures(c, rtx, settings) }));
     const t = rtx.filter(x => ym(x.date) === k);
-    const revenue = sum(sold, x => x.f.salePrice), costOfSales = sum(sold, x => x.f.cost), gross = sum(sold, x => x.f.profit);
+    const revenue = sum(sold, x => x.f.salePrice + x.f.delivery), costOfSales = sum(sold, x => x.f.cost), gross = sum(sold, x => x.f.profit);
     const overheads = sum(t.filter(x => x.type === "overhead"), x => x.amount);
     const cashIn = sum(t.filter(x => IN_TYPES.includes(x.type)), x => x.amount) - sum(t.filter(x => x.type === "refund"), x => x.amount);
     const cashOut = sum(t.filter(x => ["purchase", "expense", "overhead", "sor_payout"].includes(x.type) && x.method !== "part_exchange"), x => x.amount);
@@ -111,4 +111,21 @@ export function projection(cars, txs, settings, a = {}) {
   let cum = 0;
   const rows = monthKeys(months, months).map(k => { const gross = r2(perMonth * perCar), net = r2(gross - over); cum = r2(cum + net); return { key: k, cars: perMonth, gross, overheads: over, net, cumulative: cum }; });
   return { rows, perMonth, perCar, over, months, basis: { histPerMonth, histProfit, stockMargin }, total: cum };
+}
+
+// Sale or return: cars sold for other people. Our income is the commission (sale price − owner's share);
+// the owner's share is their money, owed to them until it's paid.
+export function sorStatement(cars, txs, settings) {
+  const rows = cars.filter(c => c.sor && !c.sample).map(c => {
+    const f = carFigures(c, txs, settings);
+    return { car: c, owner: c.sor_owner || "Owner", payout: f.payout, sold: f.sold, salePrice: f.salePrice + f.delivery, commission: f.sold ? r2(f.salePrice + f.delivery - f.payout) : null, costs: f.expenses, net: f.sold ? f.profit : null, paidOwner: f.ownerPaid, owedOwner: f.ownerOwed, until: c.sor_until || null, status: c.status, days: ageDays(c) };
+  }).sort((a, b) => (a.sold - b.sold) || b.days - a.days);
+  return { rows, held: rows.filter(r => !r.sold && r.status !== "returned").length, commission: r2(sum(rows.filter(r => r.sold), r => r.commission)), net: r2(sum(rows.filter(r => r.sold), r => r.net)), owedOwners: r2(sum(rows, r => r.owedOwner)), paidOwners: r2(sum(rows, r => r.paidOwner)) };
+}
+// Sold cars with days to sell, newest first.
+export function soldRows(cars, txs, settings, from, to) {
+  return cars.filter(c => c.status === "sold" && !c.sample && (!from || (c.sold_date || "") >= from) && (!to || (c.sold_date || "") <= to)).map(c => {
+    const f = carFigures(c, txs, settings); const start = c.purchase_date || (c.created_at || "").slice(0, 10);
+    return { car: c, f, days: start && c.sold_date ? Math.max(0, Math.round((new Date(c.sold_date) - new Date(start)) / 864e5)) : null };
+  }).sort((a, b) => (b.car.sold_date || "").localeCompare(a.car.sold_date || ""));
 }

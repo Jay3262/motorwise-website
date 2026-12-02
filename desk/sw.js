@@ -1,6 +1,6 @@
 // Motorwise Desk service worker: offline app shell + push notifications.
-const VERSION = "mwdesk-v4";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "js/app.js", "js/ui.js", "js/data.js", "js/calc.js", "js/pdf.js", "js/config.js", "js/github.js", "js/website.js",
+const VERSION = "mwdesk-v5";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "js/app.js", "js/ui.js", "js/data.js", "js/calc.js", "js/pdf.js", "js/config.js", "js/github.js", "js/website.js", "js/report.js",
   "js/vendor/jspdf.umd.min.js", "fonts/AtkinsonHyperlegibleNext-400.ttf", "fonts/AtkinsonHyperlegibleNext-700.ttf", "fonts/AtkinsonHyperlegibleNext-800.ttf",
   "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/favicon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

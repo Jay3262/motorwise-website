@@ -2,7 +2,7 @@ import { CONFIG, BUSINESS_DEFAULTS } from "./config.js";
 import { GitHubStore } from "./github.js";
 import { LocalStore, SupaStore, isLiveConfigured, seedSample, TEMPLATE_DEFAULTS, uid, nowIso } from "./data.js";
 import { esc, money, money2, todayISO, fmtDate, fmtDay, fmtTime, fmtDT, localDT, endOfToday, plateFmt, telHref, waHref, I, toast, sheet, formData, saveOrShare, resizeImage, signaturePad, downloadText, csv } from "./ui.js";
-import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection } from "./calc.js";
+import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection, sorStatement, soldRows } from "./calc.js";
 import { buildPdf, sha256, DOCS } from "./pdf.js";
 import { writeUp, publishCar, importFromSite, longDate, nextStockId } from "./website.js";
 
@@ -324,11 +324,20 @@ async function customerPage(id) {
 }
 
 /* ---------------- Cars ---------------- */
+// Orders a car's photos by what they show (exterior, interior, dash, boot, damage, other), keeping the order
+// within each kind, and makes the first exterior shot the cover unless one was chosen.
+async function arrangePhotos(carId) {
+  const rank = k => { const i = SLOTS.findIndex(s => s[0] === k); return i < 0 ? SLOTS.length : i; };
+  const ps = (await S.store.list("photos")).filter(p => p.car_id === carId).sort((a, b) => rank(a.slot) - rank(b.slot) || a.order - b.order);
+  for (const [i, p] of ps.entries()) if (p.order !== i) await S.store.update("photos", p.id, { order: i });
+  const c = await S.store.get("cars", carId);
+  if (ps.length && (!c.cover_photo || !ps.some(p => p.id === c.cover_photo))) await S.store.update("cars", carId, { cover_photo: ps[0].id });
+}
 async function photoUrl(p, size = "thumb") { if (!p) return ""; if (S.mode === "github" && p.web_path && !S.store.fileCache.has(p.listing_path)) return size === "thumb" ? `/.netlify/images?url=${encodeURIComponent("/" + p.web_path)}&w=480&q=70` : "/" + p.web_path; return S.store.fileUrl(size === "thumb" ? p.thumb_path : size === "listing" ? p.listing_path : p.original_path); }
 
 async function cars(filter) {
   const [list, photos, txAll] = await Promise.all([S.store.list("cars"), S.store.list("photos"), S.store.list("transactions")]);
-  const f = filter || "stock";
+  const f = filter || "all";
   const noCost = list.filter(c => !OUT.includes(c.status) && !c.sor && !c.sample && !txAll.some(t => t.car_id === c.id && t.type === "purchase"));
   const shown = list.filter(c => f === "stock" ? !OUT.includes(c.status) : f === "sor" ? c.sor : f === "all" ? true : c.status === f).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   const thumbs = {}; for (const c of shown) { const p = photos.find(p => p.id === c.cover_photo) || photos.filter(p => p.car_id === c.id).sort((a, b) => a.order - b.order)[0]; thumbs[c.id] = p ? photoUrl(p) : ""; }
@@ -340,7 +349,12 @@ async function cars(filter) {
     <a class="btn primary block" href="#car-new">Add car</a>
     ${noCost.length ? `<div class="flag"><p style="margin:0"><b>${noCost.length} car${noCost.length > 1 ? "s need" : " needs"} a purchase price</b> so the accounts are right: ${noCost.map(c => `<a href="#car/${c.id}">${esc(c.stock_id || c.reg)}</a>`).join(", ")}</p></div>` : ""}
     <div class="chips" role="group" aria-label="Filter">${chips.map(([k, l]) => `<button aria-pressed="${k === f}" data-f="${k}">${l} ${k === "stock" ? `(${list.filter(c => c.status !== "sold").length})` : ""}</button>`).join("")}</div>
-    <div class="panel tight"><div class="list">${shown.length ? shown.map(c => `<a href="#car/${c.id}"><div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div><div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s">${sorTag(c)} ${c.stock_id ? `<b>${esc(c.stock_id)}</b> · ` : ""}<span class="plate">${esc(c.reg)}</span> ${c.asking_price ? money(c.asking_price) : ""}${c.published && c.status !== "sold" ? " · on website" : ""} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div></div><span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span></a>`).join("") : `<div class="empty">No cars here yet.</div>`}</div></div>`,
+    ${(() => { const row = c => `<a href="#car/${c.id}"><div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div><div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s">${sorTag(c)} ${c.stock_id ? `<b>${esc(c.stock_id)}</b> · ` : ""}<span class="plate">${esc(c.reg)}</span> ${c.asking_price ? money(c.asking_price) : ""}${c.published && c.status !== "sold" ? " · on website" : ""} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div></div><span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span></a>`;
+      if (!shown.length) return `<div class="panel tight"><div class="empty">No cars here yet.</div></div>`;
+      const groups = [["available", "For sale"], ["reserved", "Reserved"], ["preparing", "Being prepared"], ["sold", "Sold"], ["returned", "Returned to owner"]];
+      const byStock = (a, b) => (a.stock_id || "zz").localeCompare(b.stock_id || "zz", undefined, { numeric: true });
+      return groups.map(([k, l]) => { const g = shown.filter(c => c.status === k).sort(k === "sold" ? (a, b) => (b.sold_date || "").localeCompare(a.sold_date || "") : byStock); return g.length ? `<div class="panel tight"><div class="ghead"><h2>${l}</h2><span class="muted">${g.length}</span></div><div class="list">${g.map(row).join("")}</div></div>` : ""; }).join("");
+    })()}`,
     mount() {
       $$("[data-f]").forEach(b => b.onclick = () => location.hash = `#cars/${b.dataset.f}`);
       const imp = $("#imp"); if (imp) imp.onclick = async () => { imp.disabled = true; try { const made = await importFromSite(S.store, CONFIG.GITHUB.siteUrl, m => imp.textContent = m); await S.store.flush(); toast(`${made.length} cars imported`); render(); } catch (e) { toast("Import failed: " + e.message, true); imp.disabled = false; imp.textContent = "Import cars from the website"; } };
@@ -374,7 +388,7 @@ async function carNew() {
       $("#sorchk").onchange = e => { $("#sorf").hidden = !e.target.checked; $("#sorf").style.display = e.target.checked ? "grid" : ""; const p = $('[name=purchase]'); if (p) { p.closest("label").hidden = e.target.checked; if (e.target.checked) p.value = ""; } };
       $("#lookup").onclick = async () => {
         const reg = plateFmt(f.reg.value).replace(/ /g, ""); if (!reg) return toast("Type the registration first", true);
-        if (!S.live || !S.settings.lookup_enabled) { $("#lkmsg").textContent = "Vehicle lookup isn't set up yet (it needs free DVLA and DVSA keys). Type the details below."; return; }
+        if (S.mode !== "github") { $("#lkmsg").textContent = "Lookup works when you're signed in to the Desk. Type the details below."; return; }
         const btn = $("#lookup"); btn.disabled = true; btn.textContent = "Looking up…";
         try {
           const d = await S.store.invoke("vehicle-lookup", { reg });
@@ -411,38 +425,52 @@ async function car(id) {
   const txLabel = { purchase: "Purchase", expense: "Cost", deposit: "Deposit in", part_payment: "Part-payment in", balance: "Balance in", refund: "Refund out", sor_payout: "Paid to owner (SOR)" };
   return {
     title: c.reg, back: "#cars", keepScroll: (() => { const k = car.lastId === id; car.lastId = id; return k; })(),
-    html: `<div class="cols"><div class="col">
-    <section class="panel">
+    html: `
+    <section class="panel carhead">
       <div class="row between"><div class="grow"><h1>${esc(carTitle(c))}</h1><p class="muted">${c.stock_id ? `<b>Stock no. ${esc(c.stock_id)}</b>` : `<button class="btn" id="giveid" style="min-height:36px">Give it a stock number</button>`}${c.variant ? " · " + esc(c.variant) : ""}</p></div><span class="plate">${esc(c.reg)}</span></div>
       ${c.sample ? `<p><span class="tag sample-t">Sample record</span></p>` : ""}
-      ${c.sor ? `<div class="flag sorbox"><p style="margin:0"><b>Sale or return</b> for ${esc(c.sor_owner || "the owner")}${c.sor_phone ? ` (<a href="tel:${esc(c.sor_phone)}">${esc(c.sor_phone)}</a>)` : ""}. They get <b>${money(c.sor_payout || 0)}</b> when it sells${c.sor_until ? `; agreement runs to ${fmtDate(c.sor_until)}` : ""}.${f.ownerOwed ? `<br><b>You still owe them ${money(f.ownerOwed)}.</b> <button class="btn" id="payowner" style="min-height:36px;margin-top:6px">Record payment to owner</button>` : ""}</p></div>` : ""}
-      <label class="f">Stage<select class="i" id="stage">${CAR_STAGES.filter(([k]) => k !== "returned" || c.sor || c.status === "returned").map(([k, l]) => `<option value="${k}" ${c.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      <div class="row between"><span class="muted">Asking price</span><span class="big">${c.asking_price ? money(c.asking_price) : "Not set"}</span></div>
+      <div class="facts">
+        <div><span class="k">Asking price</span><span class="v">${c.asking_price ? money(c.asking_price) : "Not set"}</span></div>
+        <div><span class="k">${f.sold ? "Profit" : "Cost so far"}</span><span class="v ${f.sold && f.profit < 0 ? "neg" : ""}">${money(f.sold ? f.profit : f.cashTied)}</span></div>
+        <div><span class="k">${f.sold ? "Sold" : "In stock"}</span><span class="v">${f.sold ? fmtDate(c.sold_date) : ageDays(c) + " days"}</span></div>
+        <div><span class="k">MOT until</span><span class="v ${c.mot_expiry && c.mot_expiry < todayISO() ? "neg" : ""}">${c.mot_expiry ? fmtDate(c.mot_expiry) : "Not set"}</span></div>
+        <div><span class="k">Mileage</span><span class="v">${c.mileage ? Number(c.mileage).toLocaleString("en-GB") : "Not set"}</span></div>
+        <div><span class="k">Website</span><span class="v">${c.published ? (c.status === "sold" ? "Shown as SOLD" : c.web_dirty ? "Needs update" : "Live") : "Not listed"}</span></div>
+      </div>
+      <div class="btns" style="align-items:end"><label class="f" style="flex:1">Stage<select class="i" id="stage">${CAR_STAGES.filter(([k]) => k !== "returned" || c.sor || c.status === "returned").map(([k, l]) => `<option value="${k}" ${c.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : ""}</div>
     </section>
-
-    <section class="panel">
-      <div class="row between"><h2>Photos</h2><span class="muted">${photos.length}</span></div>
+    ${c.sor ? `<details class="panel acc" id="cs-sor" open><summary><h2>Sale or return</h2><span class="muted">${esc(c.sor_owner || "Owner")} gets ${money(c.sor_payout || 0)}${f.ownerOwed ? ` · <b class="neg">you owe ${money(f.ownerOwed)}</b>` : ""}</span></summary>
+      <div class="calc">
+        <div class="l"><span>Owner</span><span>${esc(c.sor_owner || "Not entered")}${c.sor_phone ? ` · <a href="tel:${esc(c.sor_phone)}">${esc(c.sor_phone)}</a>` : ""}</span></div>
+        <div class="l"><span>Owner gets when it sells</span><span class="num">${money2(f.payout)}</span></div>
+        ${c.sor_until ? `<div class="l"><span>Agreement ends</span><span>${fmtDate(c.sor_until)}</span></div>` : ""}
+        ${f.sold ? `<div class="l"><span>Sold for</span><span class="num">${money2(f.salePrice + f.delivery)}</span></div><div class="l"><span>Your commission</span><span class="num">${money2(f.salePrice + f.delivery - f.payout)}</span></div><div class="l"><span>− Your costs</span><span class="num">${money2(f.expenses)}</span></div><div class="l tot"><span>Your profit</span><span class="num">${money2(f.profit)}</span></div><div class="l"><span>Paid to owner so far</span><span class="num">${money2(f.ownerPaid)}</span></div>` : `<div class="l"><span>Your costs so far</span><span class="num">${money2(f.expenses)}</span></div><div class="l tot"><span>Your commission at asking price</span><span class="num">${c.asking_price ? money2(Number(c.asking_price) - f.payout) : "–"}</span></div>`}
+      </div>
+      ${f.ownerOwed ? `<button class="btn primary block" id="payowner">Record ${money(f.ownerOwed)} paid to ${esc(c.sor_owner || "the owner")}</button>` : ""}
+      <p class="muted">The owner's share is their money, not part of your profit. Change the owner, share or end date under Vehicle details.</p></details>` : ""}
+    <details class="panel acc" id="cs-photos" ${secOpen("cs-photos") || (!photos.length) ? "open" : ""}><summary><h2>Photos</h2><span class="muted">${photos.length} photo${photos.length === 1 ? "" : "s"} · ${SLOTS.filter(([k]) => k !== "damage" && have.has(k)).length}/4 checklist</span></summary>
       <div class="check" aria-label="Photo checklist">${SLOTS.map(([k, l]) => `<div class="${have.has(k) ? "ok" : ""}">${have.has(k) ? "✓ " : ""}${l}</div>`).join("")}</div>
       <label class="f">Next photo is of<select class="i" id="slot">${SLOTS.map(([k, l]) => `<option value="${k}" ${!have.has(k) && SLOTS.find(s => !have.has(s[0]))?.[0] === k ? "selected" : ""}>${l}</option>`).join("")}<option value="other">Other</option></select></label>
       <div class="btns">
         <label class="btn primary">Take photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
         <label class="btn">Upload<input type="file" accept="image/*" multiple id="up" hidden></label>
+        ${photos.length > 1 ? `<button class="btn" id="arrange">Auto-arrange</button>` : ""}
       </div>
       ${photos.length ? `<div class="photos">${photos.map((p, i) => `<div class="ph" style="background-image:url('${urls[p.id]}')">${c.cover_photo === p.id || (!c.cover_photo && i === 0) ? '<span class="cover">Cover</span>' : ""}<span class="cap"><span>${esc(stageLabel([...SLOTS, ["other", "Other"]], p.slot))}</span><span>${i + 1}</span></span><button data-ph="${p.id}" aria-label="Photo options"><span>⋯</span></button></div>`).join("")}</div>
-      <button class="btn block" id="sharelist">Share listing photos</button>` : `<p class="muted">Take the five checklist photos first. ${S.mode === "github" ? "Each photo is saved at listing size (1600px) for the website." : "Originals are kept, plus a smaller copy for listings."}</p>`}
-    </section>
-
-    </div><div class="col">
-    ${websitePanel(c, photos)}
-    <section class="panel">
-      <div class="row between"><h2>Costs and money</h2><a class="small" href="#money-car/${c.id}">Full breakdown</a></div>
+      <button class="btn block" id="sharelist">Share listing photos</button>` : `<p class="muted">Take the checklist photos first. Each is saved at listing size for the website.</p>`}
+    </details>
+    <details class="panel acc" id="cs-web" ${secOpen("cs-web") ? "open" : ""}><summary><h2>Website listing</h2><span class="muted">${c.published ? (c.status === "sold" ? "shown as SOLD" : c.web_dirty ? "changed since publishing" : "live") : "not listed"}</span></summary>
+      ${websitePanel(c, photos)}
+    </details>
+    <details class="panel acc" id="cs-money" ${secOpen("cs-money") || (!f.purchase && !c.sor) ? "open" : ""}><summary><h2>Money</h2><span class="muted">${f.sold ? `profit ${money(f.profit)}` : `${money(f.cashTied)} tied up`}${f.owed ? ` · ${money(f.owed)} owed` : ""}</span></summary>
       ${!f.purchase && !c.sor ? `<form class="flag" id="paid" style="display:grid;gap:8px"><b>What did you pay for this car?</b><div class="btns"><label class="f">Amount (£)<input class="i" name="amount" type="number" inputmode="decimal" step="0.01" required></label><label class="f">Date<input class="i" name="date" type="date" value="${esc(c.purchase_date || todayISO())}"></label></div><button class="btn primary">Save purchase price</button></form>` : ""}
-      <div class="calc">${f.lines.map(([k, v]) => `<div class="l"><span>${k}</span><span class="num">${money2(v)}</span></div>`).join("")}<div class="l tot"><span>${f.sold ? "Profit" : "Cash tied up"}</span><span class="num">${money2(f.sold ? f.profit : f.cashTied)}</span></div><div class="muted">${esc(f.working)}</div></div>
+      <div class="calc">${f.sold ? `<div class="l"><span>Sold for</span><span class="num">${money2(f.salePrice)}</span></div>${f.delivery ? `<div class="l"><span>+ Delivery charge</span><span class="num">${money2(f.delivery)}</span></div>` : ""}` : ""}${f.lines.map(([k, v]) => `<div class="l"><span>${f.sold ? "− " : ""}${k}</span><span class="num">${money2(v)}</span></div>`).join("")}<div class="l tot"><span>${f.sold ? "Profit" : "Cash tied up"}</span><span class="num">${money2(f.sold ? f.profit : f.cashTied)}</span></div><div class="muted">${esc(f.working)}</div></div>
       <div class="list" style="margin:0 -16px">${ctx.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${esc(txLabel[t.type] || t.type)}${t.category ? `: ${esc(t.category)}` : ""}</div><div class="s">${fmtDate(t.date)} · ${esc(t.note || "")}${t.receipt_path ? " · receipt" : ""}</div></div><span class="num">${money2(t.amount)}</span></button>`).join("")}</div>
-      <div class="btns"><button class="btn" id="addexp">Add cost</button><button class="btn" id="adddep">Take deposit</button></div>
-    </section>
-    <details class="panel" id="detbox" ${!c.make || !c.model ? "open" : ""}>
-      <summary><h2 style="display:inline">Edit details</h2> <span class="muted">make, mileage, MOT, faults…</span></summary>
+      <div class="btns"><button class="btn" id="addexp">Add cost</button><button class="btn" id="adddep">${f.sold ? "Record payment" : "Take deposit"}</button><a class="btn" href="#money-car/${c.id}">Full breakdown</a></div>
+    </details>
+    <details class="panel acc" id="detbox" ${!c.make || !c.model || secOpen("detbox") ? "open" : ""}><summary><h2>Vehicle details</h2><span class="muted">${[c.fuel, c.gearbox, c.colour].filter(Boolean).join(" · ") || "make, mileage, MOT, faults"}</span></summary>
+      <div class="btns"><button class="btn" id="relook" type="button">Fill from DVLA and MOT records</button></div><p class="muted" id="rlmsg" style="margin-top:0">Fills MOT expiry, MOT history, colour, fuel and engine size. Only empty boxes are filled, and MOT details are always refreshed.</p>
       <form id="det" style="display:grid;gap:12px">
         <div class="btns"><label class="f">Make<input class="i" name="make" value="${esc(c.make)}"></label><label class="f">Model<input class="i" name="model" value="${esc(c.model)}"></label></div>
         <label class="f">Version<input class="i" name="variant" value="${esc(c.variant)}"></label>
@@ -453,20 +481,19 @@ async function car(id) {
         <div class="btns"><label class="f">Body<select class="i" name="body"><option></option>${["Hatchback", "Estate", "Saloon", "SUV", "MPV", "Coupe", "Convertible", "Van"].map(x => `<option ${c.body === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Doors<input class="i" name="doors" type="number" value="${esc(c.doors)}"></label></div>
         <div class="btns"><label class="f">Engine <span class="hint">e.g. 1.6 petrol</span><input class="i" name="engine" value="${esc(c.engine)}"></label><label class="f">Engine size (cc)<input class="i" name="engine_cc" type="number" value="${esc(c.engine_cc)}"></label></div>
         <label class="row"><input type="checkbox" name="mileage_approx" ${c.mileage_approx ? "checked" : ""}> Mileage is approximate</label>
-        <label class="f">VIN <span class="hint">(optional, shown on the invoice)</span><input class="i" name="vin" value="${esc(c.vin)}"></label>
+        <label class="f">VIN <span class="hint">(optional, shown on the order form)</span><input class="i" name="vin" value="${esc(c.vin)}"></label>
         <label class="row"><input type="checkbox" name="sor" ${c.sor ? "checked" : ""}> Sale or return (selling it for someone else)</label>
         <div class="btns"><label class="f">Owner's name<input class="i" name="sor_owner" value="${esc(c.sor_owner)}"></label><label class="f">Owner's phone<input class="i" name="sor_phone" type="tel" value="${esc(c.sor_phone)}"></label></div>
         <div class="btns"><label class="f">Owner gets (£) <span class="hint">when it sells</span><input class="i" name="sor_payout" type="number" step="0.01" value="${esc(c.sor_payout)}"></label><label class="f">Agreement ends<input class="i" name="sor_until" type="date" value="${esc(c.sor_until)}"></label></div>
         <label class="f">Equipment <span class="hint">One per line, e.g. Air conditioning</span><textarea class="i" name="equipment">${esc(c.equipment)}</textarea></label>
         <label class="f">MOT notes <span class="hint">Last test result and any advisories</span><textarea class="i" name="mot_notes">${esc(c.mot_notes)}</textarea></label>
         <label class="f">Service history<input class="i" name="service_history" value="${esc(c.service_history)}"></label>
-        <label class="f">Known faults <span class="hint">One per line. Shown on the website and on the summary the buyer signs</span><textarea class="i" name="known_faults">${esc(c.known_faults)}</textarea></label>
+        <label class="f">Known faults <span class="hint">One per line. Shown on the website and on the order form the buyer signs</span><textarea class="i" name="known_faults">${esc(c.known_faults)}</textarea></label>
         <label class="f">Condition notes<textarea class="i" name="condition">${esc(c.condition)}</textarea></label>
         <button class="btn primary block">Save details</button>
       </form>
     </details>
-    ${c.status !== "sold" ? `<a class="btn navy block" href="#handover/new/${c.id}">Start handover for this car</a>` : ""}
-    <button class="btn danger block" id="del">Delete car</button></div></div>`,
+    <button class="btn danger block" id="del">Delete car</button>`,
     mount() {
       $("#stage").onchange = async e => {
         const to = e.target.value;
@@ -475,6 +502,21 @@ async function car(id) {
         if (S.mode === "github" && c.published) { const off = ["preparing", "returned"].includes(to); try { await syncWebsite(id, { remove: off }); toast(off ? "Taken off the website" : "Website updated"); } catch (err) { toast("Website not updated: " + err.message, true); } render(); }
       };
       mountWebsite(c, photos);
+      $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
+      const ar = $("#arrange"); if (ar) ar.onclick = async () => { await arrangePhotos(id); toast("Photos arranged: exterior first, then interior, dash, boot and damage"); render(); };
+      $("#relook").onclick = async () => {
+        const b = $("#relook"); b.disabled = true; b.textContent = "Looking up…";
+        try {
+          const d = await S.store.invoke("vehicle-lookup", { reg: c.reg.replace(/ /g, "") }); const cur = await S.store.get("cars", id); const patch = {};
+          const fillIf = (k, v) => { if (v != null && v !== "" && (cur[k] == null || cur[k] === "")) patch[k] = v; };
+          fillIf("make", d.make && cap(d.make)); fillIf("model", d.model && cap(d.model)); fillIf("colour", d.colour && cap(d.colour)); fillIf("year", d.year); fillIf("fuel", d.fuel && cap(d.fuel)); fillIf("engine_cc", d.engineCc); fillIf("first_registered", d.firstRegistered);
+          if (d.motExpiry) patch.mot_expiry = d.motExpiry; if (d.motSummary) patch.mot_notes = d.motSummary; if (d.motTests && d.motTests.length) patch.mot_history = d.motTests;
+          if (!cur.mileage && d.lastMileage) patch.mileage = d.lastMileage;
+          if (cur.published) patch.web_dirty = true;
+          await S.store.update("cars", id, patch);
+          toast(d.motExpiry ? `MOT until ${fmtDate(d.motExpiry)}${d.warnings?.length ? ". " + d.warnings.join(" ") : ""}` : "Details filled"); render();
+        } catch (e) { $("#rlmsg").textContent = e.message; b.disabled = false; b.textContent = "Fill from DVLA and MOT records"; }
+      };
       const po = $("#payowner"); if (po) po.onclick = () => txSheet({ car_id: id, type: "sor_payout", amount: f.ownerOwed, note: `Sale or return payout to ${c.sor_owner || "owner"}` });
       const gi = $("#giveid"); if (gi) gi.onclick = async () => { const sid = nextStockId([], await S.store.list("cars")); await S.store.update("cars", id, { stock_id: sid }); toast(`Stock number ${sid} given`); render(); };
       $("#det").onsubmit = async e => { e.preventDefault(); await S.store.update("cars", id, { ...formData(e.target), ...(c.published ? { web_dirty: true } : {}) }); toast(c.published ? "Saved. Tap Update website listing to put it live." : "Saved"); render(); };
@@ -488,7 +530,7 @@ async function car(id) {
           await S.store.putFile(`${base}/listing.jpg`, listing); await S.store.putFile(`${base}/thumb.jpg`, thumb);
           await S.store.insert("photos", { id: pid, car_id: id, slot, order: order++, original_path: origPath, listing_path: `${base}/listing.jpg`, thumb_path: `${base}/thumb.jpg`, by: S.user.email });
         }
-        toast("Photos saved"); render();
+        await arrangePhotos(id); toast("Photos saved"); render();
       };
       $("#cam").onchange = e => e.target.files.length && addPhotos([...e.target.files]);
       $("#up").onchange = e => e.target.files.length && addPhotos([...e.target.files]);
@@ -518,7 +560,7 @@ async function car(id) {
       };
       const pd = $("#paid"); if (pd) pd.onsubmit = async e => { e.preventDefault(); const d = formData(e.target); await S.store.insert("transactions", { car_id: id, type: "purchase", amount: d.amount, date: d.date, method: "bank", note: "Purchase", by: S.user.email }); await S.store.update("cars", id, { purchase_date: d.date }); toast("Purchase price saved"); render(); };
       $("#addexp").onclick = () => txSheet({ car_id: id, type: "expense" });
-      $("#adddep").onclick = () => txSheet({ car_id: id, type: "deposit" });
+      $("#adddep").onclick = () => txSheet({ car_id: id, type: f.sold ? "balance" : "deposit" });
       $$("[data-tx]").forEach(b => b.onclick = () => txSheet(ctx.find(t => t.id === b.dataset.tx)));
       $("#del").onclick = async () => { if (txs.some(t => t.car_id === id && IN_TYPES.includes(t.type))) return toast("This car has payments recorded, so it can't be deleted. Mark it Sold or record a refund instead.", true); if (!confirm(`Delete ${c.reg} and its photos and costs?`)) return; for (const p of photos) await S.store.remove("photos", p.id); for (const t of ctx) await S.store.remove("transactions", t.id); await S.store.remove("cars", id); await audit("car_deleted", { reg: c.reg }); location.hash = "#cars"; };
     },
@@ -526,19 +568,23 @@ async function car(id) {
 }
 
 // Quick "mark as sold" for sales done without the handover flow.
-function soldSheet(c) {
+let RECV = {};
+const recvd = id => RECV[id] || 0;
+async function soldSheet(c) {
+  const txs = await S.store.list("transactions"); RECV = {}; for (const t of txs) if (t.car_id && IN_TYPES.includes(t.type)) RECV[t.car_id] = (RECV[t.car_id] || 0) + Number(t.amount || 0); else if (t.car_id && t.type === "refund") RECV[t.car_id] = (RECV[t.car_id] || 0) - Number(t.amount || 0);
   sheet(`<h2>Mark ${esc(c.reg)} as sold</h2><p class="muted">For the full paperwork (order form, terms, signatures) use <b>Start handover</b> instead.</p>
     <form id="sf" style="display:grid;gap:12px">
       <div class="btns"><label class="f">Sold for (£)<input class="i" name="sold_price" type="number" inputmode="decimal" step="0.01" value="${esc(c.asking_price || "")}" required></label><label class="f">Date sold<input class="i" name="sold_date" type="date" value="${todayISO()}" required></label></div>
-      <label class="f">Part exchange value (£) <span class="hint">Leave blank if none</span><input class="i" name="px_value" type="number" inputmode="decimal"></label>
+      <div class="btns"><label class="f">Part exchange value (£) <span class="hint">blank if none</span><input class="i" name="px_value" type="number" inputmode="decimal"></label><label class="f">Delivery charge (£) <span class="hint">blank if none</span><input class="i" name="delivery_fee" type="number" inputmode="decimal"></label></div>
+      ${(() => { const got = recvd(c.id); return got ? `<p class="muted" style="margin:0">Already received: ${money2(got)} (deposits). Only the rest is recorded as the balance.</p>` : ""; })()}
       <label class="row"><input type="checkbox" name="paid" checked> Customer has paid in full</label>
       ${c.sor ? `<label class="row"><input type="checkbox" name="payowner"> I've paid the owner their ${money(c.sor_payout || 0)} (sale or return)</label>` : ""}
       <label class="f">Paid by<select class="i" name="method"><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="card">Card</option></select></label>
       <button class="btn primary block">Mark sold</button><button type="button" class="btn block" data-close>Cancel</button></form>`, (el, close) => {
     $("#sf", el).onsubmit = async e => {
       e.preventDefault(); const d = formData(e.target);
-      await S.store.update("cars", c.id, { status: "sold", sold_price: d.sold_price, sold_date: d.sold_date, px_value: d.px_value || 0 });
-      if (d.paid) { const due = (Number(d.sold_price) || 0) - (Number(d.px_value) || 0); if (due > 0) await S.store.insert("transactions", { car_id: c.id, type: "balance", amount: due, date: d.sold_date, method: d.method, note: "Paid in full", by: S.user.email }); }
+      await S.store.update("cars", c.id, { status: "sold", sold_price: d.sold_price, sold_date: d.sold_date, px_value: d.px_value || 0, delivery_fee: Number(d.delivery_fee) || 0 });
+      if (d.paid) { const due = Math.round(((Number(d.sold_price) || 0) + (Number(d.delivery_fee) || 0) - (Number(d.px_value) || 0) - recvd(c.id)) * 100) / 100; if (due > 0) await S.store.insert("transactions", { car_id: c.id, type: "balance", amount: due, date: d.sold_date, method: d.method, note: "Paid in full", by: S.user.email }); }
       if (c.sor && d.payowner && Number(c.sor_payout)) await S.store.insert("transactions", { car_id: c.id, type: "sor_payout", amount: c.sor_payout, date: d.sold_date, method: "bank", note: `Sale or return payout to ${c.sor_owner || "owner"}`, by: S.user.email });
       await audit("car_sold_quick", { car_id: c.id, price: d.sold_price }); close();
       toast(`Sold for ${money(d.sold_price)}`);
@@ -563,11 +609,11 @@ function buyersPanel(c, leadsAll, viewingsAll) {
 
 /* ---------------- Website listing ---------------- */
 function websitePanel(c, photos) {
-  if (S.mode !== "github") return `<section class="panel"><h2>Website</h2><p class="muted">Publishing to motorwisehereford.co.uk works when the Desk is opened from the website (motorwisehereford.co.uk/desk).</p></section>`;
+  if (S.mode !== "github") return `<p class="muted">Publishing to motorwisehereford.co.uk works when the Desk is opened from the website (motorwisehereford.co.uk/desk).</p>`;
   const live = c.published && c.status !== "sold";
   const url = `${CONFIG.GITHUB.siteUrl}/#car-${[c.make, c.model, c.variant].filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${(c.stock_id || "").toLowerCase()}`;
-  return `<section class="panel" id="web">
-    <div class="row between"><h2>Website listing</h2><span class="webstate"><span class="dot ${live ? "on" : ""}"></span>${c.published ? (c.status === "sold" ? "Shown as sold (hidden)" : `Live${c.stock_id ? " · " + esc(c.stock_id) : ""}`) : "Not on the website"}</span></div>
+  return `<div id="web">
+    <p class="webstate"><span class="dot ${live ? "on" : ""}"></span>${c.published ? (c.status === "sold" ? "On the website with a SOLD banner" : `Live${c.stock_id ? " · " + esc(c.stock_id) : ""}`) : "Not on the website"}</p>
     ${c.published_at ? `<p class="muted">Last published ${fmtDate(c.published_at)}${c.web_dirty ? " · <b>you've changed things since</b>" : ""}</p>` : ""}
     <label class="f">Description <span class="hint">What buyers read. Only write what you know is true.</span><textarea class="i" id="wdesc" style="min-height:140px">${esc(c.description || "")}</textarea></label>
     <button class="btn" id="wgen" type="button">Write it for me from the details</button>
@@ -577,8 +623,8 @@ function websitePanel(c, photos) {
     ${!c.asking_price ? `<p class="muted">No asking price set, so the website will show "Call for price".</p>` : ""}
     <button class="btn primary block" id="wpub" ${photos.length ? "" : "disabled"}>${c.published ? "Update website listing" : "Publish to website"}</button>
     ${c.published ? `<div class="btns"><a class="btn" href="${url}" target="_blank" rel="noopener">View on website</a><button class="btn danger" id="wrem">Remove from website</button></div>` : ""}
-    <p class="muted">Changes appear on motorwisehereford.co.uk about 30 seconds after publishing.</p>
-  </section>`;
+    <p class="muted">Changes show on motorwisehereford.co.uk within about 5 minutes. Sold cars stay on the site with a SOLD banner.</p>
+  </div>`;
 }
 function mountWebsite(c, photos) {
   if (S.mode !== "github") return;
@@ -593,7 +639,7 @@ function mountWebsite(c, photos) {
       const cur = await S.store.get("cars", c.id);
       if (cur.status === "preparing") { await S.store.update("cars", c.id, { status: "available" }); }
       await syncWebsite(c.id);
-      toast("Published. It'll be live in about 30 seconds."); render();
+      toast("Published. It'll show on the website within about 5 minutes."); render();
     } catch (e) { toast("Couldn't publish: " + e.message, true); b.disabled = false; b.textContent = c.published ? "Update website listing" : "Publish to website"; }
   };
   const rem = $("#wrem"); if (rem) rem.onclick = async () => { if (!confirm("Take this car off the website? Its listing and photos are removed from the site, but stay here in the Desk.")) return; try { await syncWebsite(c.id, { remove: true }); toast("Removed from the website"); render(); } catch (e) { toast(e.message, true); } };
@@ -800,93 +846,100 @@ async function viewing(id) {
 /* ---------------- Money ---------------- */
 async function moneyScreen(period = "month") {
   const [carsL, txs] = await Promise.all([S.store.list("cars"), S.store.list("transactions")]);
-  const now = new Date(); const y = now.getFullYear(), m = now.getMonth();
-  const ranges = { month: [new Date(y, m, 1), new Date(y, m + 1, 0)], last: [new Date(y, m - 1, 1), new Date(y, m, 0)], year: [new Date(y, 0, 1), new Date(y, 11, 31)], all: [null, null] };
-  const [fromD, toD] = ranges[period] || ranges.month; const iso = d => d ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : null;
-  const s = summary(carsL, txs, S.settings, iso(fromD), iso(toD));
-  const a = { days_to_sell: 30, discount_pct: 0, monthly_overheads: 0, horizon_days: 90, ...(S.settings.forecast || {}) };
-  const hist = avgDaysToSell(carsL);
-  const scen = { Base: forecast(carsL, txs, S.settings, a), "Lower price": forecast(carsL, txs, S.settings, { ...a, discount_pct: (a.discount_pct || 0) + 10 }), "Slower sale": forecast(carsL, txs, S.settings, { ...a, days_to_sell: (a.days_to_sell || 30) + 30 }) };
-  const recent = txs.filter(t => (!s || true)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 12);
+  const M = accountsModel(carsL, txs, period);
+  const { s, months, val, sold, sor, proj, pa, a, hist } = M;
   const carById = Object.fromEntries(carsL.map(c => [c.id, c]));
-  const months = monthly(carsL, txs, S.settings, 12);
-  const val = stockValuation(carsL, txs, S.settings);
-  const pa = { months: 6, monthly_overheads: a.monthly_overheads, ...(S.settings.projection || {}) };
-  const proj = projection(carsL, txs, S.settings, pa);
+  const recent = [...txs].sort((x, y) => (y.date || "").localeCompare(x.date || "")).slice(0, 15);
   const bars = (list, key, cls = "") => { const max = Math.max(1, ...list.map(x => Math.abs(x[key]))); return `<div class="bars">${list.map(x => `<div title="${monthLabel(x.key)}: ${money(x[key])}"><b>${x[key] ? money(x[key]) : ""}</b><i class="${cls} ${x[key] < 0 ? "neg" : ""}" style="height:${Math.max(2, Math.round(Math.abs(x[key]) / max * 100))}%"></i><small>${monthLabel(x.key).split(" ")[0]}</small></div>`).join("")}</div>`; };
   const tl = { purchase: "Bought", expense: "Cost", overhead: "Overhead", deposit: "Deposit in", part_payment: "Part-payment in", balance: "Balance in", refund: "Refund out", sor_payout: "Paid to owner (SOR)" };
+  const sec = (id, title, sub, body, open) => `<details class="panel acc" id="${id}" ${open || secOpen(id) ? "open" : ""}><summary><h2>${title}</h2><span class="muted">${sub}</span></summary>${body}</details>`;
+  const carCell = c => `<a href="#money-car/${c.id}">${c.stock_id ? `<b>${esc(c.stock_id)}</b> ` : ""}<span class="plate sm">${esc(c.reg)}</span> ${esc([c.make, c.model].filter(Boolean).join(" "))}</a>`;
   return {
     title: "Accounts",
     html: `
-    <div class="chips" role="group" aria-label="Period">${[["month", "This month"], ["last", "Last month"], ["year", "This year"], ["all", "All time"]].map(([k, l]) => `<button aria-pressed="${k === period}" data-p="${k}">${l}</button>`).join("")}</div>
-    <div class="kpis">
-      <div class="kpi"><span class="k">Received</span><span class="v">${money(s.received)}</span><span class="muted">payments in, less refunds</span></div>
-      <div class="kpi"><span class="k">Owed to you</span><span class="v">${money(s.owed)}</span><span class="muted">sold cars, balance unpaid</span></div>
-      <div class="kpi"><span class="k">Tied up in stock</span><span class="v">${money(s.tied)}</span><span class="muted">cost of unsold cars</span></div>
-      <div class="kpi"><span class="k">Profit</span><span class="v">${money(s.netProfit)}</span><span class="muted">${s.soldCount} sold, after ${money(s.overheads)} overheads</span></div>
+    <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="chips" role="group" aria-label="Period">${[["month", "This month"], ["last", "Last month"], ["year", "This year"], ["all", "All time"]].map(([k, l]) => `<button aria-pressed="${k === period}" data-p="${k}">${l}</button>`).join("")}</div>
+      <div class="btns" style="margin:0"><button class="btn primary" id="pdf">Download accounts PDF</button><button class="btn" id="exp">Spreadsheets for accountant</button></div></div>
+    <div class="kpis k8">
+      <div class="kpi"><span class="k">Sales</span><span class="v">${money(M.salesTotal)}</span><span class="muted">${s.soldCount} car${s.soldCount === 1 ? "" : "s"} sold</span></div>
+      <div class="kpi"><span class="k">Gross profit</span><span class="v">${money(s.grossProfit)}</span><span class="muted">${s.soldCount ? money(s.grossProfit / s.soldCount) + " per car" : "sale − cost − prep"}</span></div>
+      <div class="kpi"><span class="k">Overheads</span><span class="v">${money(s.overheads)}</span><span class="muted">rent, insurance etc.</span></div>
+      <div class="kpi"><span class="k">Net profit</span><span class="v ${s.netProfit < 0 ? "neg" : ""}">${money(s.netProfit)}</span><span class="muted">${M.periodLabel}</span></div>
+      <div class="kpi"><span class="k">Stock at cost</span><span class="v">${money(val.cost)}</span><span class="muted">${val.rows.length} cars, ${money(val.asking)} asking</span></div>
+      <div class="kpi"><span class="k">Days in stock</span><span class="v">${M.avgAge}</span><span class="muted">average, current stock</span></div>
+      <div class="kpi"><span class="k">Owed to you</span><span class="v">${money(s.owed)}</span><span class="muted">balances on sold cars</span></div>
+      <div class="kpi"><span class="k">Owed to SOR owners</span><span class="v">${money(sor.owedOwners)}</span><span class="muted">${sor.owedOwners ? "their money, pay it over" : "nothing outstanding"}</span></div>
     </div>
-    <section class="panel"><div class="row between"><h2>Profit by month</h2><span class="muted">last 12 months, after overheads</span></div>
-      ${bars(months, "net")}
+    ${sec("acc-month", "Profit by month", "last 12 months, after overheads", `${bars(months, "net")}
       <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost of cars sold</th><th class="r">Gross profit</th><th class="r">Overheads</th><th class="r">Net profit</th><th class="r">Cash in</th><th class="r">Cash out</th></tr></thead><tbody>
       ${[...months].reverse().map(m => `<tr><td>${monthLabel(m.key)}</td><td class="r">${m.sold}</td><td class="r">${money(m.revenue)}</td><td class="r">${money(m.costOfSales)}</td><td class="r">${money(m.gross)}</td><td class="r">${money(m.overheads)}</td><td class="r ${m.net < 0 ? "neg" : ""}"><b>${money(m.net)}</b></td><td class="r">${money(m.cashIn)}</td><td class="r ${m.cashOut ? "neg" : ""}">${money(m.cashOut)}</td></tr>`).join("")}
-      <tr><td><b>12 months</b></td><td class="r"><b>${months.reduce((t, m) => t + m.sold, 0)}</b></td><td class="r"><b>${money(months.reduce((t, m) => t + m.revenue, 0))}</b></td><td class="r">${money(months.reduce((t, m) => t + m.costOfSales, 0))}</td><td class="r"><b>${money(months.reduce((t, m) => t + m.gross, 0))}</b></td><td class="r">${money(months.reduce((t, m) => t + m.overheads, 0))}</td><td class="r"><b>${money(months.reduce((t, m) => t + m.net, 0))}</b></td><td class="r">${money(months.reduce((t, m) => t + m.cashIn, 0))}</td><td class="r">${money(months.reduce((t, m) => t + m.cashOut, 0))}</td></tr>
       </tbody></table></div>
-      <p class="muted">A car's profit counts in the month it's marked sold: sale price − what you paid − its costs. Cash shows money actually in and out of the business that month.</p>
-    </section>
-
-    <section class="panel"><div class="row between"><h2>Stock on hand</h2><span class="muted">${val.rows.length} car${val.rows.length === 1 ? "" : "s"}</span></div>
-      <div class="kpis" style="margin:8px 0">
-        <div class="kpi"><span class="k">Cost so far</span><span class="v">${money(val.cost)}</span></div>
-        <div class="kpi"><span class="k">Asking prices</span><span class="v">${money(val.asking)}</span></div>
-        <div class="kpi"><span class="k">Margin if sold at asking</span><span class="v">${money(val.margin)}</span></div>
-      </div>
-      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th class="r">Days</th><th class="r">Cost so far</th><th class="r">Asking</th><th class="r">Margin</th></tr></thead><tbody>
-      ${val.rows.map(r => `<tr><td><a href="#money-car/${r.car.id}">${r.car.stock_id ? `<b>${esc(r.car.stock_id)}</b> ` : ""}<span class="plate">${esc(r.car.reg)}</span> ${esc([r.car.make, r.car.model].filter(Boolean).join(" "))}</a>${r.noCost ? `<div class="muted">No purchase price entered</div>` : ""}</td><td class="r ${r.days > 60 ? "neg" : ""}">${r.days}</td><td class="r">${money(r.cost)}</td><td class="r">${r.asking ? money(r.asking) : "Not set"}</td><td class="r ${r.margin < 0 ? "neg" : ""}">${r.margin != null ? `${money(r.margin)}${r.pct != null ? ` <span class="muted">${r.pct}%</span>` : ""}` : "–"}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No unsold cars.</td></tr>`}
+      <p class="muted">A car's profit counts in the month it's sold: sale price (plus delivery) − what it cost − its preparation costs. Cash shows money actually in and out that month.</p>`, true)}
+    ${sec("acc-stock", "Stock on hand", `${val.rows.length} cars · ${money(val.cost)} at cost · ${M.avgAge} days average`, `
+      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th>Type</th><th class="r">Days</th><th class="r">Cost so far</th><th class="r">Asking</th><th class="r">Margin</th></tr></thead><tbody>
+      ${val.rows.map(r => `<tr><td>${carCell(r.car)}${r.noCost && !r.sor ? `<div class="muted">No purchase price entered</div>` : ""}</td><td>${r.sor ? sorTag(r.car) : "Own"}</td><td class="r ${r.days > 60 ? "neg" : ""}">${r.days}</td><td class="r">${money(r.cost)}</td><td class="r">${r.asking ? money(r.asking) : "Not set"}</td><td class="r ${r.margin < 0 ? "neg" : ""}">${r.margin != null ? `${money(r.margin)}${r.pct != null ? ` <span class="muted">${r.pct}%</span>` : ""}` : "–"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No unsold cars.</td></tr>`}
+      <tr><td colspan="3"><b>Total</b></td><td class="r"><b>${money(val.cost)}</b></td><td class="r"><b>${money(val.asking)}</b></td><td class="r"><b>${money(val.margin)}</b></td></tr>
       </tbody></table></div>
-      <p class="muted">Days in red: in stock over 60 days. Cars with no purchase price entered show a margin that's too high, so add what you paid.</p>
-    </section>
-
-    <section class="panel"><div class="row between"><h2>Projection</h2><span class="tag draft">Estimate, not actual</span></div>
+      <p class="muted">Days in red: in stock over 60 days. Sale-or-return cars show only your own costs, as you haven't paid for the car.</p>`)}
+    ${sec("acc-sold", "Sold cars", `${sold.length} in ${M.periodLabel.toLowerCase()}`, `
+      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Sold</th><th>Car</th><th class="r">Days to sell</th><th class="r">Sale price</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Owed</th></tr></thead><tbody>
+      ${sold.map(r => `<tr><td>${fmtDate(r.car.sold_date)}</td><td>${carCell(r.car)} ${sorTag(r.car)}</td><td class="r">${r.days ?? "–"}</td><td class="r">${money(r.f.salePrice + r.f.delivery)}</td><td class="r">${money(r.f.cost)}</td><td class="r ${r.f.profit < 0 ? "neg" : ""}"><b>${money(r.f.profit)}</b></td><td class="r">${r.f.owed ? money(r.f.owed) : "Paid"}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No cars sold in this period.</td></tr>`}
+      </tbody></table></div>`)}
+    ${sec("acc-sor", "Sale or return", sor.rows.length ? `${sor.held} held · ${money(sor.commission)} commission · ${money(sor.owedOwners)} owed to owners` : "none yet", sor.rows.length ? `
+      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th>Owner</th><th>Status</th><th class="r">Owner's share</th><th class="r">Sold for</th><th class="r">Commission</th><th class="r">Your costs</th><th class="r">Owed to owner</th></tr></thead><tbody>
+      ${sor.rows.map(r => `<tr><td>${carCell(r.car)}</td><td>${esc(r.owner)}${r.car.sor_phone ? `<div class="muted">${esc(r.car.sor_phone)}</div>` : ""}</td><td>${r.sold ? "Sold" : r.status === "returned" ? "Returned" : `In stock ${r.days}d${r.until ? `<div class="muted">to ${fmtDate(r.until)}</div>` : ""}`}</td><td class="r">${money(r.payout)}</td><td class="r">${r.sold ? money(r.salePrice) : "–"}</td><td class="r">${r.sold ? money(r.commission) : "–"}</td><td class="r">${money(r.costs)}</td><td class="r">${r.owedOwner ? `<b>${money(r.owedOwner)}</b>` : r.sold ? "Paid" : "–"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="muted">The owner's share is their money. Once the car sells you owe it to them until you record the payment (open the car and tap <b>Record payment to owner</b>). Your profit on these cars is the commission less your costs.</p>` : `<p class="muted">To sell a car for someone else, tick <b>Sale or return</b> when you add it and enter what the owner gets when it sells.</p>`)}
+    ${sec("acc-proj", "Projection", "estimate, not actual", `
       <form id="pa" class="btns">
         <label class="f">Cars sold per month<input class="i" name="cars_per_month" type="number" step="0.5" value="${proj.perMonth}"><span class="hint">${proj.basis.histPerMonth != null ? `Your last 6 months: ${Math.round(proj.basis.histPerMonth * 10) / 10}` : "Shows your real rate once you've sold some"}</span></label>
         <label class="f">Profit per car (£)<input class="i" name="profit_per_car" type="number" value="${proj.perCar}"><span class="hint">${proj.basis.histProfit != null ? `Your average so far: ${money(proj.basis.histProfit)}` : proj.basis.stockMargin != null ? `Current stock average margin: ${money(proj.basis.stockMargin)}` : ""}</span></label>
         <label class="f">Overheads per month (£)<input class="i" name="monthly_overheads" type="number" value="${proj.over}"></label>
         <label class="f">Months ahead<input class="i" name="months" type="number" min="1" max="24" value="${proj.months}"></label>
+        <label class="f">Days to sell a car<input class="i" name="days_to_sell" type="number" value="${a.days_to_sell}"><span class="hint">${hist ? `Your average so far: ${hist}` : "Your own average shows after 3 sales"}</span></label>
       </form>
       ${bars(proj.rows, "cumulative", "proj")}
       <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Cars</th><th class="r">Gross</th><th class="r">Overheads</th><th class="r">Net</th><th class="r">Running total</th></tr></thead><tbody>
       ${proj.rows.map(r => `<tr><td>${monthLabel(r.key)}</td><td class="r">${r.cars}</td><td class="r">${money(r.gross)}</td><td class="r">${money(r.overheads)}</td><td class="r ${r.net < 0 ? "neg" : ""}">${money(r.net)}</td><td class="r"><b>${money(r.cumulative)}</b></td></tr>`).join("")}
       </tbody></table></div>
-      <p class="muted">Working: each month = cars sold × profit per car − overheads. Running total adds the months up. Change the numbers above to test what-ifs.</p>
-    </section>
-
-    <section class="panel tight"><div style="padding:14px 16px 6px" class="row between"><h2>Profit by car</h2><span class="muted">tap for working</span></div>
-      <div class="list">${s.figs.sort((x, y) => (y.car.sold_date || "9").localeCompare(x.car.sold_date || "9")).map(({ car: c, f }) => `<a href="#money-car/${c.id}"><div class="grow"><div class="t"><span class="plate">${esc(c.reg)}</span> ${esc(carTitle(c))} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div><div class="s">${f.sold ? `Sold ${fmtDate(c.sold_date)} for ${money(f.salePrice)}${f.owed ? ` · ${money(f.owed)} owed` : ""}` : `${stageLabel(CAR_STAGES, c.status)} · cost so far ${money(f.cost)}`}</div></div><span class="num" style="font-weight:800">${f.sold ? money(f.profit) : ""}</span></a>`).join("") || `<div class="empty">No cars yet.</div>`}</div></section>
-    <div class="btns"><button class="btn" id="ovh">Add overhead</button><button class="btn" id="exp">Export for accountant</button></div>
-    <section class="panel"><div class="row between"><h2>Forecast</h2><span class="tag draft">Estimate, not actual</span></div>
-      <p class="muted">Based on the cars in stock now and the assumptions below. Change them to test what-ifs.</p>
-      <form id="fa" class="btns">
-        <label class="f">Days to sell a car<input class="i" name="days_to_sell" type="number" value="${a.days_to_sell}"><span class="hint">${hist ? `Your average so far: ${hist}` : "Your own average shows after 3 real sales"}</span></label>
-        <label class="f">Discount off asking (%)<input class="i" name="discount_pct" type="number" value="${a.discount_pct}"></label>
-        <label class="f">Overheads per month (£)<input class="i" name="monthly_overheads" type="number" value="${a.monthly_overheads}"></label>
-        <label class="f">Look ahead (days)<input class="i" name="horizon_days" type="number" value="${a.horizon_days}"></label>
-      </form>
-      <table class="t"><thead><tr><th>Scenario</th><th class="r">Cash in 30 days</th><th class="r">In 90 days</th><th class="r">Profit after overheads</th></tr></thead><tbody>
-      ${Object.entries(scen).map(([k, r]) => `<tr><td><b>${k}</b><div class="muted">${k === "Base" ? `${r.assumptions.discount_pct}% off, ${r.assumptions.days_to_sell} days` : k === "Lower price" ? `${r.assumptions.discount_pct}% off asking` : `${r.assumptions.days_to_sell} days to sell`}</div></td><td class="r num">${money(r.cashIn30)}</td><td class="r num">${money(r.cashIn90)}</td><td class="r num">${money(r.net)}</td></tr>`).join("")}
-      </tbody></table>
-      <p class="muted">Working: each unsold car sells at asking price less the discount, once it reaches the days-to-sell age. Profit = expected price − costs so far, less overheads for the look-ahead period.</p>
-    </section>
-    ${S.settings.vat_treatment !== "not_registered" ? `<div class="flag">VAT figures are estimates using the ${S.settings.vat_treatment === "margin_scheme" ? "second-hand margin scheme (VAT = margin ÷ 6)" : "standard rate (VAT = price ÷ 6)"}. Your accountant should confirm.</div>` : ""}
-    <section class="panel tight"><div style="padding:14px 16px 6px"><h2>Latest money in and out</h2></div><div class="list">${recent.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${tl[t.type] || t.type}${t.category ? ": " + esc(t.category) : ""}</div><div class="s">${fmtDate(t.date)}${t.car_id && carById[t.car_id] ? " · " + esc(carById[t.car_id].reg) : ""}${t.sample ? " · sample" : ""}</div></div><span class="num">${["deposit", "part_payment", "balance"].includes(t.type) ? "+" : "−"}${money2(t.amount)}</span></button>`).join("") || `<div class="empty">Nothing recorded yet.</div>`}</div></section>`,
+      <p class="muted">Each month = cars sold × profit per car − overheads. Current stock should bring in about <b>${money(M.forecast.cashIn30)}</b> in the next 30 days and <b>${money(M.forecast.cashIn90)}</b> in 90 days if each car sells ${a.days_to_sell} days after it arrived.</p>`)}
+    ${sec("acc-cash", "Money in and out", "latest 15", `<div class="list" style="margin:0 -16px">${recent.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${tl[t.type] || t.type}${t.category ? ": " + esc(t.category) : ""}</div><div class="s">${fmtDate(t.date)}${t.car_id && carById[t.car_id] ? " · " + esc(carById[t.car_id].stock_id || carById[t.car_id].reg) : ""}${t.note ? " · " + esc(t.note) : ""}</div></div><span class="num">${IN_TYPES.includes(t.type) ? "+" : "−"}${money2(t.amount)}</span></button>`).join("") || `<div class="empty">Nothing recorded yet.</div>`}</div>
+      <div class="btns"><button class="btn" id="ovh">Add overhead</button></div>`)}
+    ${S.settings.vat_treatment !== "not_registered" ? `<div class="flag">VAT figures are estimates. Your accountant should confirm.</div>` : ""}`,
     mount() {
       $$("[data-p]").forEach(b => b.onclick = () => location.hash = `#money/${b.dataset.p}`);
+      $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
       $("#ovh").onclick = () => txSheet({ type: "overhead" });
       $$("[data-tx]").forEach(b => b.onclick = () => txSheet(txs.find(t => t.id === b.dataset.tx)));
-      $("#pa").onchange = async e => { await S.store.update("settings", S.settings.id, { projection: { ...pa, ...formData(e.currentTarget) } }); render(); };
-      $("#fa").onchange = async e => { await S.store.update("settings", S.settings.id, { forecast: { ...a, ...formData(e.currentTarget) } }); render(); };
+      $("#pa").onchange = async e => { const d = formData(e.currentTarget); await S.store.update("settings", S.settings.id, { projection: { ...pa, ...d }, forecast: { ...a, days_to_sell: Number(d.days_to_sell) || a.days_to_sell, monthly_overheads: Number(d.monthly_overheads) || 0 } }); render(); };
       $("#exp").onclick = () => exportSheet();
+      $("#pdf").onclick = async () => { const b = $("#pdf"); b.disabled = true; b.textContent = "Making PDF…"; try { const { buildAccountsPdf } = await import("./report.js"); const blob = await buildAccountsPdf({ ...M, biz: S.settings }); await saveOrShare(new File([blob], `Motorwise-accounts-${todayISO()}.pdf`, { type: "application/pdf" }), `Motorwise-accounts-${todayISO()}.pdf`); } catch (e) { console.error(e); toast("Couldn't make the PDF: " + e.message, true); } b.disabled = false; b.textContent = "Download accounts PDF"; };
     },
   };
+}
+const secOpen = id => { try { return localStorage.getItem("mw-sec-" + id) === "1"; } catch { return false; } };
+const secSave = (id, open) => { try { localStorage.setItem("mw-sec-" + id, open ? "1" : "0"); } catch { } };
+function accountsModel(carsL, txs, period) {
+  const now = new Date(); const y = now.getFullYear(), m = now.getMonth();
+  const ranges = { month: [new Date(y, m, 1), new Date(y, m + 1, 0)], last: [new Date(y, m - 1, 1), new Date(y, m, 0)], year: [new Date(y, 0, 1), new Date(y, 11, 31)], all: [null, null] };
+  const labels = { month: now.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), last: new Date(y, m - 1, 15).toLocaleDateString("en-GB", { month: "long", year: "numeric" }), year: `${y}`, all: "All time" };
+  const [fromD, toD] = ranges[period] || ranges.month; const iso = d => d ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : null;
+  const from = iso(fromD), to = iso(toD);
+  const real = carsL.filter(c => !c.sample);
+  const s = summary(real, txs, S.settings, from, to);
+  const a = { days_to_sell: 30, discount_pct: 0, monthly_overheads: 0, horizon_days: 90, ...(S.settings.forecast || {}) };
+  const pa = { months: 6, monthly_overheads: a.monthly_overheads, ...(S.settings.projection || {}) };
+  const val = stockValuation(real, txs, S.settings);
+  const sold = soldRows(real, txs, S.settings, from, to);
+  const sor = sorStatement(real, txs, S.settings);
+  const proj = projection(real, txs, S.settings, pa);
+  const fc = forecast(real.filter(c => !OUT.includes(c.status)), txs, S.settings, a);
+  const avgAge = val.rows.length ? Math.round(val.rows.reduce((t, r) => t + r.days, 0) / val.rows.length) : 0;
+  const salesTotal = sold.reduce((t, r) => t + r.f.salePrice + r.f.delivery, 0);
+  const hist = avgDaysToSell(real);
+  const avgSell = sold.filter(r => r.days != null);
+  const kpis = [["Sales", money(salesTotal), `${s.soldCount} car${s.soldCount === 1 ? "" : "s"} sold`], ["Gross profit", money(s.grossProfit), s.soldCount ? `${money(s.grossProfit / s.soldCount)} per car` : ""], ["Overheads", money(s.overheads), "rent, insurance etc."], ["Net profit", money(s.netProfit), "after overheads", s.netProfit < 0],
+    ["Stock at cost", money(val.cost), `${val.rows.length} cars, ${money(val.asking)} asking`], ["Days in stock", avgAge, "average, current stock"], ["Days to sell", avgSell.length ? Math.round(avgSell.reduce((t, r) => t + r.days, 0) / avgSell.length) : "–", "average, cars sold"], ["Owed to you", money(s.owed), sor.owedOwners ? `${money(sor.owedOwners)} owed to SOR owners` : "balances on sold cars"]];
+  return { s, months: monthly(real, txs, S.settings, 12), val, sold, sor, proj, pa, a, hist, forecast: fc, avgAge, salesTotal, kpis, periodLabel: labels[period] || labels.month, from, to };
 }
 
 async function moneyCar(id) {
