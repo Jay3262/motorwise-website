@@ -136,14 +136,15 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
     $("o-total").textContent = gbp(d.total); $("o-bal").textContent = gbp(d.balance);
     if (d.delivery) { $("o-del-l").hidden = $("o-del").hidden = false; $("o-del").textContent = d.delivery.date ? date(d.delivery.date) : "Date to be agreed"; }
     $("name").value = (d.customer_name || "").replace(/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+/i, "");
+    requestAnimationFrame(fit);
   }).catch(() => fail("We couldn't load your documents. Please check your connection and try again."));
   $("open").onclick = openDocs; $("open2").onclick = openDocs;
 
   // signature pad
   const cv = $("pad"), cx = cv.getContext("2d"); let drawing = false, dirty = false, last = null;
-  const fit = () => { const b = cv.getBoundingClientRect(), k = devicePixelRatio || 1; const img = dirty ? cv.toDataURL() : null; cv.width = b.width * k; cv.height = b.height * k; cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.4; cx.lineCap = cx.lineJoin = "round"; cx.strokeStyle = "#101F32"; if (img) { const i = new Image(); i.onload = () => cx.drawImage(i, 0, 0, b.width, b.height); i.src = img; } };
+  const fit = () => { const b = cv.getBoundingClientRect(), k = devicePixelRatio || 1; if (!b.width) return; const img = dirty ? cv.toDataURL() : null; cv.width = b.width * k; cv.height = b.height * k; cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.4; cx.lineCap = cx.lineJoin = "round"; cx.strokeStyle = "#101F32"; if (img) { const i = new Image(); i.onload = () => cx.drawImage(i, 0, 0, b.width, b.height); i.src = img; } };
   const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  cv.addEventListener("pointerdown", e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.arc(last[0], last[1], 1.1, 0, 7); cx.fillStyle = "#101F32"; cx.fill(); dirty = true; });
+  cv.addEventListener("pointerdown", e => { if (!cv.width || !cv.height) fit(); drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.arc(last[0], last[1], 1.1, 0, 7); cx.fillStyle = "#101F32"; cx.fill(); dirty = true; });
   cv.addEventListener("pointermove", e => { if (!drawing) return; const p = pos(e); cx.beginPath(); cx.moveTo(...last); cx.lineTo(...p); cx.stroke(); last = p; dirty = true; });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => cv.addEventListener(ev, () => drawing = false));
   $("clear").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); dirty = false; };
