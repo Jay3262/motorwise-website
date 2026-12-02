@@ -882,62 +882,35 @@ async function moneyScreen(period = "month") {
     html: `
     <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="chips" role="group" aria-label="Period">${[["month", "This month"], ["last", "Last month"], ["year", "This year"], ["all", "All time"]].map(([k, l]) => `<button aria-pressed="${k === period}" data-p="${k}">${l}</button>`).join("")}</div>
       <div class="btns" style="margin:0"><button class="btn primary" id="pdf">Download accounts PDF</button><button class="btn" id="exp">Spreadsheets for accountant</button></div></div>
-    <div class="kpis k8">
-      <div class="kpi"><span class="k">Sales</span><span class="v">${money(M.salesTotal)}</span><span class="muted">${s.soldCount} car${s.soldCount === 1 ? "" : "s"} sold</span></div>
-      <div class="kpi"><span class="k">Gross profit</span><span class="v">${money(s.grossProfit)}</span><span class="muted">${s.soldCount ? money(s.grossProfit / s.soldCount) + " per car" : "sale − cost − prep"}</span></div>
-      <div class="kpi"><span class="k">Overheads</span><span class="v">${money(s.overheads)}</span><span class="muted">rent, insurance etc.</span></div>
-      <div class="kpi"><span class="k">Net profit</span><span class="v ${s.netProfit < 0 ? "neg" : ""}">${money(s.netProfit)}</span><span class="muted">${M.periodLabel}</span></div>
-      <div class="kpi"><span class="k">Stock at cost</span><span class="v">${money(val.cost)}</span><span class="muted">${val.rows.length} cars, ${money(val.asking)} asking</span></div>
-      <div class="kpi"><span class="k">Days in stock</span><span class="v">${M.avgAge}</span><span class="muted">average, current stock</span></div>
-      <div class="kpi"><span class="k">Owed to you</span><span class="v">${money(s.owed)}</span><span class="muted">balances on sold cars</span></div>
-      <div class="kpi"><span class="k">Owed to SOR owners</span><span class="v">${money(sor.owedOwners)}</span><span class="muted">${sor.owedOwners ? "their money, pay it over" : "nothing outstanding"}</span></div>
+    ${(() => { const rows = val.rows; const cnt = rows.filter(r => r.margin != null); const waiting = cnt.reduce((t, r) => t + r.margin, 0);
+      return `<div class="kpis big4">
+      <div class="kpi hero"><span class="k">Profit · ${esc(M.periodLabel)}</span><span class="v ${s.netProfit < 0 ? "neg" : ""}">${money(s.netProfit)}</span><span class="muted">${s.soldCount} car${s.soldCount === 1 ? "" : "s"} sold${s.soldCount ? ` · ${money(s.grossProfit / s.soldCount)} a car` : ""}${s.overheads ? ` · after ${money(s.overheads)} overheads` : ""}</span></div>
+      <div class="kpi"><span class="k">Owed to you</span><span class="v">${money(s.owed)}</span><span class="muted">${s.owed ? "still to collect" : "all paid"}</span></div>
+      <div class="kpi"><span class="k">Money in stock</span><span class="v">${money(val.cost)}</span><span class="muted">${rows.length} car${rows.length === 1 ? "" : "s"}, spent so far</span></div>
+      <div class="kpi"><span class="k">Profit waiting in stock</span><span class="v">${money(waiting)}</span><span class="muted">if they all sell at asking</span></div>
     </div>
-    ${(() => { const rows = val.rows; const cnt = rows.filter(r => r.margin != null); const p = cnt.reduce((t, r) => t + r.margin, 0); const p10 = cnt.reduce((t, r) => t + r.margin - r.asking * 0.1, 0); const made = sold.reduce((t, r) => t + (r.f.profit || 0), 0);
-      return `<section class="panel"><div class="row between"><h2>If all your stock sells</h2><span class="muted">${rows.length} car${rows.length === 1 ? "" : "s"} in stock</span></div>
-      <div class="kpis" style="margin:8px 0">
-        <div class="kpi"><span class="k">Takings at asking</span><span class="v">${money(val.asking)}</span><span class="muted">${money(val.cost)} already spent on them</span></div>
-        <div class="kpi"><span class="k">Profit at asking</span><span class="v">${money(p)}</span><span class="muted">${cnt.length ? money(p / cnt.length) + " a car" : ""}</span></div>
-        <div class="kpi"><span class="k">If you take 10% off</span><span class="v">${money(p10)}</span><span class="muted">a safer figure</span></div>
-        <div class="kpi"><span class="k">Made + still to make</span><span class="v">${money(made + p)}</span><span class="muted">${money(made)} made ${M.periodLabel === "All time" ? "so far" : "in " + M.periodLabel.toLowerCase()} + ${money(p)} in stock</span></div>
-      </div>
-      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th class="r">Asking</th><th class="r">Cost so far</th><th class="r">Profit at asking</th><th class="r">Days in stock</th></tr></thead><tbody>
+    ${sor.owedOwners ? `<div class="flag red">You owe sale-or-return owners ${money(sor.owedOwners)}. That's their money: pay it over and record it on the car.</div>` : ""}
+    <section class="panel"><div class="row between"><h2>Your stock</h2><span class="muted">${money(val.asking)} if all sold</span></div>
+      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th class="r">Asking</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Days</th></tr></thead><tbody>
       ${[...rows].sort((a, b) => (b.margin ?? -1e9) - (a.margin ?? -1e9)).map(r => `<tr><td>${carCell(r.car)} ${r.sor ? sorTag(r.car) : ""}${r.noCost && !r.sor ? `<div class="muted">No purchase price yet</div>` : ""}</td><td class="r">${r.asking ? money(r.asking) : "Not set"}</td><td class="r">${money(r.cost)}</td><td class="r ${r.margin < 0 ? "neg" : ""}"><b>${r.margin != null ? money(r.margin) : "–"}</b></td><td class="r ${r.days > 60 ? "neg" : ""}">${r.days}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No cars in stock.</td></tr>`}
       </tbody></table></div>
-      <p class="muted">Profit at asking = asking price − what each car has cost so far (purchase + prep). For sale-or-return cars it's your commission less your costs. Prep you haven't spent yet isn't included.</p></section>`; })()}
-    ${sec("acc-month", "Profit by month", "last 12 months, after overheads", `${bars(months, "net")}
-      <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost of cars sold</th><th class="r">Gross profit</th><th class="r">Overheads</th><th class="r">Net profit</th><th class="r">Cash in</th><th class="r">Cash out</th></tr></thead><tbody>
-      ${[...months].reverse().map(m => `<tr><td>${monthLabel(m.key)}</td><td class="r">${m.sold}</td><td class="r">${money(m.revenue)}</td><td class="r">${money(m.costOfSales)}</td><td class="r">${money(m.gross)}</td><td class="r">${money(m.overheads)}</td><td class="r ${m.net < 0 ? "neg" : ""}"><b>${money(m.net)}</b></td><td class="r">${money(m.cashIn)}</td><td class="r ${m.cashOut ? "neg" : ""}">${money(m.cashOut)}</td></tr>`).join("")}
+      <p class="muted">Profit = asking price minus what the car has cost so far (buying it plus prep). Days in red = over 60 days.</p></section>`; })()}
+    ${(() => { const first = months.findIndex(m => m.sold || m.cashIn || m.cashOut || m.overheads); const act = first < 0 ? [] : months.slice(first);
+      return sec("acc-month", "Profit by month", act.length ? `best: ${monthLabel([...act].sort((a, b) => b.net - a.net)[0].key)}` : "nothing yet", act.length ? `${bars(act, "net")}
+      <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Cars sold</th><th class="r">Takings</th><th class="r">Profit</th></tr></thead><tbody>
+      ${[...act].reverse().map(m => `<tr><td>${monthLabel(m.key)}</td><td class="r">${m.sold}</td><td class="r">${money(m.revenue)}</td><td class="r ${m.net < 0 ? "neg" : ""}"><b>${money(m.net)}</b></td></tr>`).join("")}
       </tbody></table></div>
-      <p class="muted">A car's profit counts in the month it's sold: sale price (plus delivery) − what it cost − its preparation costs. Cash shows money actually in and out that month.</p>`, true)}
-    ${sec("acc-stock", "Stock on hand", `${val.rows.length} cars · ${money(val.cost)} at cost · ${M.avgAge} days average`, `
-      <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th>Type</th><th class="r">Days</th><th class="r">Cost so far</th><th class="r">Asking</th><th class="r">Margin</th></tr></thead><tbody>
-      ${val.rows.map(r => `<tr><td>${carCell(r.car)}${r.noCost && !r.sor ? `<div class="muted">No purchase price entered</div>` : ""}</td><td>${r.sor ? sorTag(r.car) : "Own"}</td><td class="r ${r.days > 60 ? "neg" : ""}">${r.days}</td><td class="r">${money(r.cost)}</td><td class="r">${r.asking ? money(r.asking) : "Not set"}</td><td class="r ${r.margin < 0 ? "neg" : ""}">${r.margin != null ? `${money(r.margin)}${r.pct != null ? ` <span class="muted">${r.pct}%</span>` : ""}` : "–"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No unsold cars.</td></tr>`}
-      <tr><td colspan="3"><b>Total</b></td><td class="r"><b>${money(val.cost)}</b></td><td class="r"><b>${money(val.asking)}</b></td><td class="r"><b>${money(val.margin)}</b></td></tr>
-      </tbody></table></div>
-      <p class="muted">Days in red: in stock over 60 days. Sale-or-return cars show only your own costs, as you haven't paid for the car.</p>`)}
+      <p class="muted">Profit counts in the month a car sells, after overheads. The PDF and spreadsheets have the full breakdown for your accountant.</p>` : `<p class="muted">Sell a car and it shows here.</p>`); })()}
     ${sec("acc-sold", "Sold cars", `${sold.length} in ${M.periodLabel.toLowerCase()}`, `
       <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Sold</th><th>Car</th><th class="r">Days to sell</th><th class="r">Sale price</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Owed</th></tr></thead><tbody>
       ${sold.map(r => `<tr><td>${fmtDate(r.car.sold_date)}</td><td>${carCell(r.car)} ${sorTag(r.car)}${r.car.sold_to_trade ? ` <span class="tag sample-t">Trade${r.car.trade_buyer ? ": " + esc(r.car.trade_buyer) : ""}</span>` : ""}</td><td class="r">${r.days ?? "–"}</td><td class="r">${money(r.f.salePrice + r.f.delivery)}</td><td class="r">${money(r.f.cost)}</td><td class="r ${r.f.profit < 0 ? "neg" : ""}"><b>${money(r.f.profit)}</b></td><td class="r">${r.f.owed ? money(r.f.owed) : "Paid"}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No cars sold in this period.</td></tr>`}
       </tbody></table></div>`)}
-    ${sec("acc-sor", "Sale or return", sor.rows.length ? `${sor.held} held · ${money(sor.commission)} commission · ${money(sor.owedOwners)} owed to owners` : "none yet", sor.rows.length ? `
+    ${!sor.rows.length ? "" : sec("acc-sor", "Sale or return", sor.rows.length ? `${sor.held} held · ${money(sor.commission)} commission · ${money(sor.owedOwners)} owed to owners` : "none yet", sor.rows.length ? `
       <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th>Owner</th><th>Status</th><th class="r">Owner's share</th><th class="r">Sold for</th><th class="r">Commission</th><th class="r">Your costs</th><th class="r">Owed to owner</th></tr></thead><tbody>
       ${sor.rows.map(r => `<tr><td>${carCell(r.car)}</td><td>${esc(r.owner)}${r.car.sor_phone ? `<div class="muted">${esc(r.car.sor_phone)}</div>` : ""}</td><td>${r.sold ? "Sold" : r.status === "returned" ? "Returned" : `In stock ${r.days}d${r.until ? `<div class="muted">to ${fmtDate(r.until)}</div>` : ""}`}</td><td class="r">${money(r.payout)}</td><td class="r">${r.sold ? money(r.salePrice) : "–"}</td><td class="r">${r.sold ? money(r.commission) : "–"}</td><td class="r">${money(r.costs)}</td><td class="r">${r.owedOwner ? `<b>${money(r.owedOwner)}</b>` : r.sold ? "Paid" : "–"}</td></tr>`).join("")}
       </tbody></table></div>
       <p class="muted">The owner's share is their money. Once the car sells you owe it to them until you record the payment (open the car and tap <b>Record payment to owner</b>). Your profit on these cars is the commission less your costs.</p>` : `<p class="muted">To sell a car for someone else, tick <b>Sale or return</b> when you add it and enter what the owner gets when it sells.</p>`)}
-    ${sec("acc-proj", "Projection", "estimate, not actual", `
-      <form id="pa" class="btns">
-        <label class="f">Cars sold per month<input class="i" name="cars_per_month" type="number" step="0.5" value="${proj.perMonth}"><span class="hint">${proj.basis.histPerMonth != null ? `Your last 6 months: ${Math.round(proj.basis.histPerMonth * 10) / 10}` : "Shows your real rate once you've sold some"}</span></label>
-        <label class="f">Profit per car (£)<input class="i" name="profit_per_car" type="number" value="${proj.perCar}"><span class="hint">${proj.basis.histProfit != null ? `Your average so far: ${money(proj.basis.histProfit)}` : proj.basis.stockMargin != null ? `Current stock average margin: ${money(proj.basis.stockMargin)}` : ""}</span></label>
-        <label class="f">Overheads per month (£)<input class="i" name="monthly_overheads" type="number" value="${proj.over}"></label>
-        <label class="f">Months ahead<input class="i" name="months" type="number" min="1" max="24" value="${proj.months}"></label>
-        <label class="f">Days to sell a car<input class="i" name="days_to_sell" type="number" value="${a.days_to_sell}"><span class="hint">${hist ? `Your average so far: ${hist}` : "Your own average shows after 3 sales"}</span></label>
-      </form>
-      ${bars(proj.rows, "cumulative", "proj")}
-      <div style="overflow-x:auto;margin:8px -16px 0"><table class="t"><thead><tr><th>Month</th><th class="r">Cars</th><th class="r">Gross</th><th class="r">Overheads</th><th class="r">Net</th><th class="r">Running total</th></tr></thead><tbody>
-      ${proj.rows.map(r => `<tr><td>${monthLabel(r.key)}</td><td class="r">${r.cars}</td><td class="r">${money(r.gross)}</td><td class="r">${money(r.overheads)}</td><td class="r ${r.net < 0 ? "neg" : ""}">${money(r.net)}</td><td class="r"><b>${money(r.cumulative)}</b></td></tr>`).join("")}
-      </tbody></table></div>
-      <p class="muted">Each month = cars sold × profit per car − overheads. Current stock should bring in about <b>${money(M.forecast.cashIn30)}</b> in the next 30 days and <b>${money(M.forecast.cashIn90)}</b> in 90 days if each car sells ${a.days_to_sell} days after it arrived.</p>`)}
-    ${sec("acc-cash", "Money in and out", "latest 15", `<div class="list" style="margin:0 -16px">${recent.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${tl[t.type] || t.type}${t.category ? ": " + esc(t.category) : ""}</div><div class="s">${fmtDate(t.date)}${t.car_id && carById[t.car_id] ? " · " + esc(carById[t.car_id].stock_id || carById[t.car_id].reg) : ""}${t.note ? " · " + esc(t.note) : ""}</div></div><span class="num">${IN_TYPES.includes(t.type) ? "+" : "−"}${money2(t.amount)}</span></button>`).join("") || `<div class="empty">Nothing recorded yet.</div>`}</div>
+    ${sec("acc-cash", "Money in and out", "latest 15 · add overheads here", `<div class="list" style="margin:0 -16px">${recent.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${tl[t.type] || t.type}${t.category ? ": " + esc(t.category) : ""}</div><div class="s">${fmtDate(t.date)}${t.car_id && carById[t.car_id] ? " · " + esc(carById[t.car_id].stock_id || carById[t.car_id].reg) : ""}${t.note ? " · " + esc(t.note) : ""}</div></div><span class="num">${IN_TYPES.includes(t.type) ? "+" : "−"}${money2(t.amount)}</span></button>`).join("") || `<div class="empty">Nothing recorded yet.</div>`}</div>
       <div class="btns"><button class="btn" id="ovh">Add overhead</button></div>`)}
     ${S.settings.vat_treatment !== "not_registered" ? `<div class="flag">VAT figures are estimates. Your accountant should confirm.</div>` : ""}`,
     mount() {
@@ -945,7 +918,7 @@ async function moneyScreen(period = "month") {
       $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
       $("#ovh").onclick = () => txSheet({ type: "overhead" });
       $$("[data-tx]").forEach(b => b.onclick = () => txSheet(txs.find(t => t.id === b.dataset.tx)));
-      $("#pa").onchange = async e => { const d = formData(e.currentTarget); await S.store.update("settings", S.settings.id, { projection: { ...pa, ...d }, forecast: { ...a, days_to_sell: Number(d.days_to_sell) || a.days_to_sell, monthly_overheads: Number(d.monthly_overheads) || 0 } }); render(); };
+      if ($("#pa")) $("#pa").onchange = async e => { const d = formData(e.currentTarget); await S.store.update("settings", S.settings.id, { projection: { ...pa, ...d }, forecast: { ...a, days_to_sell: Number(d.days_to_sell) || a.days_to_sell, monthly_overheads: Number(d.monthly_overheads) || 0 } }); render(); };
       $("#exp").onclick = () => exportSheet();
       $("#pdf").onclick = async () => { const b = $("#pdf"); b.disabled = true; b.textContent = "Making PDF…"; try { const { buildAccountsPdf } = await import("./report.js"); const blob = await buildAccountsPdf({ ...M, biz: S.settings }); await saveOrShare(new File([blob], `Motorwise-accounts-${todayISO()}.pdf`, { type: "application/pdf" }), `Motorwise-accounts-${todayISO()}.pdf`); } catch (e) { console.error(e); toast("Couldn't make the PDF: " + e.message, true); } b.disabled = false; b.textContent = "Download accounts PDF"; };
     },
