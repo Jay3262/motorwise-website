@@ -210,7 +210,7 @@ async function today() {
   const delta = profL ? `${profM >= profL ? "+" : "−"}${money(Math.abs(profM - profL))} vs last month` : "this month";
   const recent = [...sold].sort((a, b) => (b.sold_date || "").localeCompare(a.sold_date || "")).slice(0, 6);
   const oldest = [...stock].sort((a, b) => (a.purchase_date || a.created_at || "").localeCompare(b.purchase_date || b.created_at || "")).slice(0, 6);
-  const docState = c => { const h = hos.filter(x => x.car_id === c.id && x.status !== "corrected").pop(); const e = esL.find(x => x.car_id === c.id && x.status === "pending"); return e ? `<span class="tag prepared">To sign</span>` : h ? `<span class="tag ${h.status === "sent" ? "sent" : "prepared"}">${{ sent: "Sent", prepared: "Ready", draft: "Draft", failed: "Failed" }[h.status] || h.status}</span>` : `<span class="muted">None</span>`; };
+  const docState = c => { if (c.sold_to_trade) return `<span class="tag sample-t">Trade sale</span>`; const h = hos.filter(x => x.car_id === c.id && x.status !== "corrected").pop(); const e = esL.find(x => x.car_id === c.id && x.status === "pending"); return e ? `<span class="tag prepared">To sign</span>` : h ? `<span class="tag ${h.status === "sent" ? "sent" : "prepared"}">${{ sent: "Sent", prepared: "Ready", draft: "Draft", failed: "Failed" }[h.status] || h.status}</span>` : `<span class="muted">None</span>`; };
   const hello = now.getHours() < 12 ? "Morning" : now.getHours() < 18 ? "Afternoon" : "Evening";
   return {
     title: "Today",
@@ -232,7 +232,7 @@ async function today() {
       <div class="list">${items.length ? items.map(i => `<a href="${i.href}"><div class="grow"><div class="t">${i.t}</div><div class="s">${i.s}</div></div>${i.tag ? `<span class="tag ${i.tag[0]}">${i.tag[1]}</span>` : ""}<span class="chev">›</span></a>`).join("") : `<div class="empty">Nothing due.</div>`}</div>
     </section>
     <section class="panel"><div class="row between"><h2>Recent sales</h2><a class="small" href="#money">Accounts</a></div>
-      ${recent.length ? `<table class="t"><thead><tr><th>Date</th><th>Car</th><th>Customer</th><th class="r">Price</th><th class="r">Profit</th><th>Docs</th></tr></thead><tbody>${recent.map(c => { const f = figs.get(c.id); return `<tr><td>${esc(fmtShort(c.sold_date))}</td><td><a href="#car/${c.id}">${esc(c.reg)}</a></td><td>${c.customer_id ? `<a href="#customer/${c.customer_id}">${esc(custName(c.customer_id))}</a>` : ""}</td><td class="r num">${money(f.salePrice)}</td><td class="r num">${money(f.profit)}</td><td>${docState(c)}</td></tr>`; }).join("")}</tbody></table>` : `<p class="muted">No sales yet.</p>`}
+      ${recent.length ? `<table class="t"><thead><tr><th>Date</th><th>Car</th><th>Customer</th><th class="r">Price</th><th class="r">Profit</th><th>Docs</th></tr></thead><tbody>${recent.map(c => { const f = figs.get(c.id); return `<tr><td>${esc(fmtShort(c.sold_date))}</td><td><a href="#car/${c.id}">${esc(c.reg)}</a></td><td>${c.sold_to_trade ? esc(c.trade_buyer || "Trade") : c.customer_id ? `<a href="#customer/${c.customer_id}">${esc(custName(c.customer_id))}</a>` : ""}</td><td class="r num">${money(f.salePrice)}</td><td class="r num">${money(f.profit)}</td><td>${docState(c)}</td></tr>`; }).join("")}</tbody></table>` : `<p class="muted">No sales yet.</p>`}
     </section></div><div class="col">
     <nav class="quick" aria-label="Quick actions">
       <a href="#car-new">${I.addcar}Add car</a>
@@ -453,7 +453,8 @@ async function car(id) {
         <div><span class="k">Website</span><span class="v">${c.published ? (c.status === "sold" ? "Shown as SOLD" : c.web_dirty ? "Needs update" : "Live") : "Not listed"}</span></div>
       </div>
       <div class="btns" style="align-items:end"><label class="f" style="flex:1">Stage<select class="i" id="stage">${CAR_STAGES.filter(([k]) => k !== "returned" || c.sor || c.status === "returned").map(([k, l]) => `<option value="${k}" ${c.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : ""}</div>
+      ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : c.sold_to_trade ? `<button class="btn" id="tradeinv" type="button">Trade invoice (PDF)</button>` : ""}</div>
+      ${c.sold_to_trade ? `<p class="muted" style="margin:0">Sold to the trade${c.trade_buyer ? `: <b>${esc(c.trade_buyer)}</b>` : ""}. No customer paperwork needed.</p>` : ""}
     </section>
     ${c.sor ? `<details class="panel acc" id="cs-sor" open><summary><h2>Sale or return</h2><span class="muted">${esc(c.sor_owner || "Owner")} gets ${money(c.sor_payout || 0)}${f.ownerOwed ? ` · <b class="neg">you owe ${money(f.ownerOwed)}</b>` : ""}</span></summary>
       <div class="calc">
@@ -518,6 +519,7 @@ async function car(id) {
       };
       mountWebsite(c, photos);
       $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
+      const ti = $("#tradeinv"); if (ti) ti.onclick = async () => { const ctx = { biz: S.settings, car: c, buyer: { name: c.trade_buyer, contact: c.trade_contact }, figures: f, invoiceNo: `${c.stock_id || c.reg}-T`, issuedAt: c.sold_date }; const blob = await buildPdf(ctx, ["trade"]); const n = `Trade-invoice-${(c.reg || "").replace(/ /g, "")}.pdf`; await saveOrShare(new File([blob], n, { type: "application/pdf" }), n); };
       const ar = $("#arrange"); if (ar) ar.onclick = async () => { await arrangePhotos(id); toast("Photos arranged: exterior first, then interior, dash, boot and damage"); render(); };
       $("#relook").onclick = async () => {
         const b = $("#relook"); b.disabled = true; b.textContent = "Looking up…";
@@ -592,6 +594,8 @@ async function soldSheet(c) {
   const txs = await S.store.list("transactions"); RECV = {}; for (const t of txs) if (t.car_id && IN_TYPES.includes(t.type)) RECV[t.car_id] = (RECV[t.car_id] || 0) + Number(t.amount || 0); else if (t.car_id && t.type === "refund") RECV[t.car_id] = (RECV[t.car_id] || 0) - Number(t.amount || 0);
   sheet(`<h2>Mark ${esc(c.reg)} as sold</h2><p class="muted">For the full paperwork (order form, terms, signatures) use <b>Start handover</b> instead.</p>
     <form id="sf" style="display:grid;gap:12px">
+      <label class="row" style="background:#F4F7F8;padding:10px;border-radius:8px"><input type="checkbox" name="trade" id="sftrade"> <span><b>Sold to the trade</b> (another dealer or trader). No order form, terms or signatures needed.</span></label>
+      <div class="btns" id="sftradebox" hidden><label class="f">Trade buyer<input class="i" name="trade_buyer" placeholder="e.g. Smith Motors"></label><label class="f">Their phone or email <span class="hint">optional</span><input class="i" name="trade_contact"></label></div>
       <div class="btns"><label class="f">Sold for (£)<input class="i" name="sold_price" type="number" inputmode="decimal" step="0.01" value="${esc(c.asking_price || "")}" required></label><label class="f">Date sold<input class="i" name="sold_date" type="date" value="${todayISO()}" required></label></div>
       <div class="btns"><label class="f">Part exchange value (£) <span class="hint">blank if none</span><input class="i" name="px_value" type="number" inputmode="decimal"></label><label class="f">Delivery charge (£) <span class="hint">blank if none</span><input class="i" name="delivery_fee" type="number" inputmode="decimal"></label></div>
       ${(() => { const got = recvd(c.id); return got ? `<p class="muted" style="margin:0">Already received: ${money2(got)} (deposits). Only the rest is recorded as the balance.</p>` : ""; })()}
@@ -599,12 +603,13 @@ async function soldSheet(c) {
       ${c.sor ? `<label class="row"><input type="checkbox" name="payowner"> I've paid the owner their ${money(c.sor_payout || 0)} (sale or return)</label>` : ""}
       <label class="f">Paid by<select class="i" name="method"><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="card">Card</option></select></label>
       <button class="btn primary block">Mark sold</button><button type="button" class="btn block" data-close>Cancel</button></form>`, (el, close) => {
+    $("#sftrade", el).onchange = ev => { $("#sftradebox", el).hidden = !ev.target.checked; $("[name=trade_buyer]", el).required = ev.target.checked; };
     $("#sf", el).onsubmit = async e => {
       e.preventDefault(); const d = formData(e.target);
-      await S.store.update("cars", c.id, { status: "sold", sold_price: d.sold_price, sold_date: d.sold_date, px_value: d.px_value || 0, delivery_fee: Number(d.delivery_fee) || 0 });
+      await S.store.update("cars", c.id, { status: "sold", sold_price: d.sold_price, sold_date: d.sold_date, px_value: d.px_value || 0, delivery_fee: Number(d.delivery_fee) || 0, sold_to_trade: !!d.trade, trade_buyer: d.trade ? d.trade_buyer || "" : "", trade_contact: d.trade ? d.trade_contact || "" : "" });
       if (d.paid) { const due = Math.round(((Number(d.sold_price) || 0) + (Number(d.delivery_fee) || 0) - (Number(d.px_value) || 0) - recvd(c.id)) * 100) / 100; if (due > 0) await S.store.insert("transactions", { car_id: c.id, type: "balance", amount: due, date: d.sold_date, method: d.method, note: "Paid in full", by: S.user.email }); }
       if (c.sor && d.payowner && Number(c.sor_payout)) await S.store.insert("transactions", { car_id: c.id, type: "sor_payout", amount: c.sor_payout, date: d.sold_date, method: "bank", note: `Sale or return payout to ${c.sor_owner || "owner"}`, by: S.user.email });
-      await audit("car_sold_quick", { car_id: c.id, price: d.sold_price }); close();
+      await audit(d.trade ? "car_sold_trade" : "car_sold_quick", { car_id: c.id, price: d.sold_price, buyer: d.trade_buyer || "" }); close();
       toast(`Sold for ${money(d.sold_price)}`);
       if (S.mode === "github" && c.published) { try { await syncWebsite(c.id); toast("Marked sold on the website"); } catch (err) { toast("Website not updated: " + err.message, true); } }
       render();
@@ -912,7 +917,7 @@ async function moneyScreen(period = "month") {
       <p class="muted">Days in red: in stock over 60 days. Sale-or-return cars show only your own costs, as you haven't paid for the car.</p>`)}
     ${sec("acc-sold", "Sold cars", `${sold.length} in ${M.periodLabel.toLowerCase()}`, `
       <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Sold</th><th>Car</th><th class="r">Days to sell</th><th class="r">Sale price</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Owed</th></tr></thead><tbody>
-      ${sold.map(r => `<tr><td>${fmtDate(r.car.sold_date)}</td><td>${carCell(r.car)} ${sorTag(r.car)}</td><td class="r">${r.days ?? "–"}</td><td class="r">${money(r.f.salePrice + r.f.delivery)}</td><td class="r">${money(r.f.cost)}</td><td class="r ${r.f.profit < 0 ? "neg" : ""}"><b>${money(r.f.profit)}</b></td><td class="r">${r.f.owed ? money(r.f.owed) : "Paid"}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No cars sold in this period.</td></tr>`}
+      ${sold.map(r => `<tr><td>${fmtDate(r.car.sold_date)}</td><td>${carCell(r.car)} ${sorTag(r.car)}${r.car.sold_to_trade ? ` <span class="tag sample-t">Trade${r.car.trade_buyer ? ": " + esc(r.car.trade_buyer) : ""}</span>` : ""}</td><td class="r">${r.days ?? "–"}</td><td class="r">${money(r.f.salePrice + r.f.delivery)}</td><td class="r">${money(r.f.cost)}</td><td class="r ${r.f.profit < 0 ? "neg" : ""}"><b>${money(r.f.profit)}</b></td><td class="r">${r.f.owed ? money(r.f.owed) : "Paid"}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No cars sold in this period.</td></tr>`}
       </tbody></table></div>`)}
     ${sec("acc-sor", "Sale or return", sor.rows.length ? `${sor.held} held · ${money(sor.commission)} commission · ${money(sor.owedOwners)} owed to owners` : "none yet", sor.rows.length ? `
       <div style="overflow-x:auto;margin:0 -16px"><table class="t"><thead><tr><th>Car</th><th>Owner</th><th>Status</th><th class="r">Owner's share</th><th class="r">Sold for</th><th class="r">Commission</th><th class="r">Your costs</th><th class="r">Owed to owner</th></tr></thead><tbody>

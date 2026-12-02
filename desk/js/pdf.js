@@ -427,6 +427,25 @@ SECTIONS.tcs = (w, ctx) => {
   doc.setFont(w.f, "normal"); doc.setFontSize(7.5); doc.setTextColor(...LAB); doc.text("Your statutory rights are not affected.", A4W - L - 2, sy + 10.5, { align: "right" });
 };
 
+// Trade invoice: one page for a car sold to another trader. No consumer terms, no signatures.
+SECTIONS.trade = (w, ctx) => {
+  const { doc } = w; const { biz: b, car: c, buyer, figures: f } = ctx;
+  kHead(w, "Trade Invoice");
+  const third = FW / 3;
+  kc(w, L, w.y, third, 22, "Invoice date", dd(ctx.issuedAt)); kc(w, L + third, w.y, third, 22, "Invoice no.", ctx.invoiceNo); kc(w, L + 2 * third, w.y, third, 22, "Stock no.", c.stock_id || ""); w.y += 7;
+  kSec(w, "Sold to"); kc(w, L, w.y, FW / 2, 22, "Trade buyer", buyer.name || ""); kc(w, L + FW / 2, w.y, FW / 2, 22, "Contact", buyer.contact || ""); w.y += 7;
+  kSec(w, "Vehicle");
+  for (const r of [[["Make", c.make], ["Model", [c.model, c.variant].filter(Boolean).join(" ")], ["Reg No.", c.reg, { b: 1 }]], [["Year", c.year], ["Colour", c.colour], ["Mileage", `${Number(c.mileage || 0).toLocaleString("en-GB")} (unverified)`]], [["Chassis No.", c.vin], ["MOT Expiry", c.mot_expiry ? dd(c.mot_expiry) : ""], ["Keys", String(c.keys ?? "")]]]) { r.forEach(([k, v, o], i) => kc(w, L + i * third, w.y, third, 22, k, v, 5, o || {})); w.y += 5; }
+  w.y += 4; kSec(w, "Price");
+  const lines = [["Vehicle price", money(f.salePrice)], ...(f.px ? [["Less part exchange", `(${money(f.px)})`]] : []), ["VAT", b.vat_treatment === "not_registered" ? "Not VAT registered, no VAT charged" : "Margin scheme, VAT not shown"], ["Total", money(f.salePrice - (f.px || 0))]];
+  for (const [k, v] of lines) { kc(w, L, w.y, FW, 60, k, v, 6, { r: 1, b: k === "Total" }); w.y += 6; }
+  w.y += 6; kSec(w, "Terms");
+  doc.setFont(w.f, "normal"); doc.setFontSize(8.2); doc.setTextColor(...INK);
+  const t = doc.splitTextToSize("Sold to the motor trade, as seen and without warranty. The buyer confirms they are buying in the course of their business, not as a consumer, and that they have inspected the vehicle or had the opportunity to do so. The mileage is not guaranteed. Ownership passes when payment is received in full.", FW - 3);
+  doc.text(t, L + 1.5, w.y + 4, { lineHeightFactor: 1.4 }); w.y += t.length * 4.2 + 10;
+  doc.setFont(w.f, "bold"); doc.text(`Thank you for your business. ${b.trading_name}`, L + 1.5, w.y);
+};
+
 // Welcome letter: first page of every customer pack. Personal, short, and the practical things a buyer needs.
 SECTIONS.letter = (w, ctx) => {
   const { doc } = w; const { biz: b, car: c, customer: cu, h } = ctx;
@@ -480,7 +499,7 @@ export async function buildPdf(ctx, keys) {
   await loadLogo();
   const w = new Writer(doc, f, ctx);
   for (const k of keys) SECTIONS[k](w, ctx);
-  if (keys.some(k => !["order", "tcs", "letter"].includes(k))) w.footer();
+  if (keys.some(k => !["order", "tcs", "letter", "trade"].includes(k))) w.footer();
   return doc.output("blob");
 }
 
