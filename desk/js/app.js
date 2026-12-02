@@ -95,7 +95,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
+  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, marketing: marketingScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -104,8 +104,8 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", handover: "customers", admin: "admin" }[route] || "today";
-  const tabs = [["today", "Today", I.today], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["admin", "Admin", I.admin]];
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", handover: "customers", admin: "admin" }[route] || "today";
+  const tabs = [["today", "Today", I.today], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.viewing], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
   <aside class="brand"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>Motorwise</b><span>Desk</span></div></aside>
@@ -183,6 +183,7 @@ async function today() {
   for (const c of real.filter(c => c.status === "sold")) { const f = carFigures(c, txs, S.settings); if (f.owed > 0) items.push({ pri: 3.5, href: `#money-car/${c.id}`, t: `${money(f.owed)} balance due`, s: `${esc(custName(c.customer_id))} · ${esc(c.reg)}`, tag: ["new", "Owed"] }); }
   for (const c of real.filter(c => c.sor && c.status === "sold")) { const ff = carFigures(c, txs, S.settings); if (ff.ownerOwed > 0) items.push({ pri: 2.2, href: `#car/${c.id}`, t: `Pay ${esc(c.sor_owner || "the owner")} ${money(ff.ownerOwed)}`, s: `Sale or return: ${esc(c.stock_id || c.reg)} has sold`, tag: ["failed", "Owed"] }); }
   for (const c of real.filter(c => c.sor && !OUT.includes(c.status) && c.sor_until && c.sor_until <= tdy)) items.push({ pri: 2.4, href: `#car/${c.id}`, t: `Sale or return agreement ended: ${esc(c.stock_id || c.reg)}`, s: `Agree a new date with ${esc(c.sor_owner || "the owner")} or return the car`, tag: ["prepared", "SOR"] });
+  { const waiting = (await S.store.list("posts")).filter(p => p.status === "draft").length; if (waiting) items.push({ pri: 2.9, href: "#marketing", t: `${waiting} Facebook post${waiting === 1 ? "" : "s"} waiting for your OK`, s: "Read it, edit if you like, tap Approve", tag: ["prepared", "Marketing"] }); }
   for (const c of real.filter(c => !OUT.includes(c.status))) {
     if (!c.sor && !txs.some(t => t.car_id === c.id && t.type === "purchase")) items.push({ pri: 3.8, href: `#car/${c.id}`, t: `Add what you paid: ${esc(c.stock_id || c.reg)}`, s: esc(carTitle(c)), tag: ["preparing", "Accounts"] });
     if (S.mode === "github" && c.published && c.web_dirty) items.push({ pri: 2.8, href: `#car/${c.id}`, t: `Website listing out of date: ${esc(c.stock_id || c.reg)}`, s: "Open it and tap Update website listing", tag: ["prepared", "Website"] });
@@ -647,12 +648,14 @@ function websitePanel(c, photos) {
     <button class="btn primary block" id="wpub" ${photos.length ? "" : "disabled"}>${c.published ? "Update website listing" : "Publish to website"}</button>
     ${c.published ? `<div class="btns"><a class="btn" href="${url}" target="_blank" rel="noopener">View on website</a><button class="btn danger" id="wrem">Remove from website</button></div>` : ""}
     <p class="muted">Changes show on motorwisehereford.co.uk within about 5 minutes. Sold cars stay on the site with a SOLD banner.</p>
+    ${c.status !== "sold" && photos.length ? `<button class="btn block" id="wmkt" type="button">Post on Facebook Marketplace</button>` : ""}
   </div>`;
 }
 function mountWebsite(c, photos) {
   if (S.mode !== "github") return;
   const save = async patch => { await S.store.update("cars", c.id, { ...patch, web_dirty: !!c.published }); };
   $("#wdesc").onchange = e => save({ description: e.target.value });
+  const mk = $("#wmkt"); if (mk) mk.onclick = () => marketplaceSheet(c, photos);
   $("#wfeat").onchange = e => save({ web_featured: e.target.checked });
   $("#wvalet").onchange = e => save({ valet_preview: e.target.checked });
   $("#wgen").onclick = async () => { const cur = await S.store.get("cars", c.id); const t = writeUp(cur); if ($("#wdesc").value.trim() && !confirm("Replace the description with a new one written from the details?")) return; $("#wdesc").value = t; await save({ description: t }); toast("Description written. Check it and edit anything."); };
@@ -1512,3 +1515,59 @@ async function subscribePush() {
 }
 
 boot();
+
+// ---------- Marketing ----------
+const siteCarUrl = c => `${CONFIG.GITHUB.siteUrl}/#car-${[c.make, c.model, c.variant, c.stock_id].filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+function marketplaceText(c) {
+  const bits = [c.year, c.make, c.model, c.variant].filter(Boolean).join(" ");
+  const spec = [c.mileage ? `${Number(c.mileage).toLocaleString("en-GB")} miles` : "", c.fuel, c.gearbox, c.engine, c.colour, c.mot_expiry ? `MOT until ${fmtDate(c.mot_expiry)}` : ""].filter(Boolean).join(" · ");
+  return { title: bits, price: c.asking_price ? String(c.asking_price) : "",
+    body: `${c.description || ""}\n\n${spec}\n\nNo admin fees: the price is the price. Every fault we know about is written down before you visit.\nViewings by appointment at Ramsden Road, Hereford HR2 6RQ.\nMessage us here or WhatsApp ${S.settings.phone || "07424 947219"}.\nMore photos: ${siteCarUrl(c)}` };
+}
+async function marketplaceSheet(c, photos) {
+  const t = marketplaceText(c);
+  sheet(`<h2>Post on Facebook Marketplace</h2>
+    <p class="small">Facebook doesn't let any app post to Marketplace for you, so this does the typing. Open Marketplace, tap <b>Create new listing &gt; Vehicle</b>, and paste each part.</p>
+    <ol class="small" style="padding-left:18px"><li>Tap <b>Save photos</b> and add them to the listing.</li><li>Fill in year, make, model, mileage and price from below.</li><li>Tap <b>Copy description</b> and paste it in.</li></ol>
+    <label class="f">Title<input class="i" readonly value="${esc(t.title)}"></label>
+    <label class="f">Price (£)<input class="i" readonly value="${esc(t.price)}"></label>
+    <label class="f">Description<textarea class="i" id="mk-body" style="min-height:220px">${esc(t.body)}</textarea></label>
+    <div class="btns"><button class="btn primary" id="mk-copy">Copy description</button><button class="btn" id="mk-photos">Save photos (${photos.length})</button></div>
+    <a class="btn block" href="https://www.facebook.com/marketplace/create/vehicle" target="_blank" rel="noopener">Open Marketplace</a>
+    <button class="btn" data-close>Done</button>`, (el) => {
+    $("#mk-copy", el).onclick = async () => { try { await navigator.clipboard.writeText($("#mk-body", el).value); toast("Description copied"); } catch { $("#mk-body", el).select(); toast("Select all and copy", true); } };
+    $("#mk-photos", el).onclick = async () => {
+      const files = []; for (const [i, ph] of photos.entries()) { const b = await S.store.fileBlob(ph.path); if (b) files.push(new File([b], `${c.stock_id || c.reg}-${i + 1}.jpg`, { type: b.type || "image/jpeg" })); }
+      if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); } catch { } } else { for (const f of files) await saveOrShare(f, f.name); }
+    };
+  });
+}
+async function marketingScreen(tab = "waiting") {
+  const [posts, carsL] = await Promise.all([S.store.list("posts"), S.store.list("cars")]);
+  const carById = Object.fromEntries(carsL.map(c => [c.id, c]));
+  const kindL = { new: "New car", price: "Price drop", reserved: "Reserved", sold: "Sold", weekly: "Weekly round-up", bump: "Still available" };
+  const groups = { waiting: posts.filter(p => p.status === "draft"), queued: posts.filter(p => p.status === "approved"), posted: posts.filter(p => p.status === "posted"), other: posts.filter(p => ["skipped", "failed"].includes(p.status)) };
+  const list = (groups[tab] || []).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const card = p => { const c = carById[p.car_id]; return `<section class="panel post" data-id="${p.id}">
+    <div class="row between"><b>${kindL[p.kind] || p.kind}${c ? ` · ${esc(c.stock_id || c.reg)} ${esc(carTitle(c))}` : ""}</b><span class="muted small">${fmtDT(p.created_at)}</span></div>
+    ${(p.images || []).length ? `<div class="pimgs">${p.images.slice(0, 4).map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}${p.images.length > 4 ? `<span>+${p.images.length - 4}</span>` : ""}</div>` : ""}
+    ${p.status === "draft" ? `<textarea class="i ptext" style="min-height:150px">${esc(p.text || "")}</textarea>
+      <div class="btns"><button class="btn primary" data-ok>Approve</button><button class="btn" data-skip>Skip</button></div>`
+      : `<p style="white-space:pre-wrap;margin:8px 0">${esc(p.text || "")}</p>${p.status === "posted" && p.fb_url ? `<a class="small" href="${esc(p.fb_url)}" target="_blank" rel="noopener">View on Facebook</a>` : ""}${p.status === "approved" ? `<p class="muted">Approved. It posts within the hour.</p><div class="btns"><button class="btn" data-undo>Undo</button></div>` : ""}${p.status === "failed" ? `<div class="flag red">Didn't post: ${esc(p.error || "unknown error")}</div><div class="btns"><button class="btn" data-retry>Try again</button></div>` : ""}`}
+  </section>`; };
+  return {
+    title: "Marketing",
+    html: `<div class="chips" role="group">${[["waiting", `Waiting for you (${groups.waiting.length})`], ["queued", `Approved (${groups.queued.length})`], ["posted", `Posted (${groups.posted.length})`], ["other", "Skipped"]].map(([k, l]) => `<button aria-pressed="${k === tab}" data-tab="${k}">${l}</button>`).join("")}</div>
+      ${list.map(card).join("") || `<div class="empty">${tab === "waiting" ? "Nothing waiting. New cars, price drops, reserved and sold cars get a post written for you here automatically." : "Nothing here yet."}</div>`}
+      <p class="muted">Posts go to the Motorwise Facebook Page. For Marketplace, open a car and tap <b>Post on Facebook Marketplace</b>.</p>`,
+    mount() {
+      $$("[data-tab]").forEach(b => b.onclick = () => location.hash = `#marketing/${b.dataset.tab}`);
+      $$(".post").forEach(el => { const id = el.dataset.id;
+        const ok = $("[data-ok]", el); if (ok) ok.onclick = async () => { await S.store.update("posts", id, { text: $(".ptext", el).value, status: "approved", approved_by: S.user.email, approved_at: nowIso() }); await audit("post_approved", { post_id: id }); toast("Approved. It posts within the hour."); render(); };
+        const sk = $("[data-skip]", el); if (sk) sk.onclick = async () => { await S.store.update("posts", id, { status: "skipped" }); render(); };
+        const un = $("[data-undo]", el); if (un) un.onclick = async () => { await S.store.update("posts", id, { status: "draft" }); render(); };
+        const rt = $("[data-retry]", el); if (rt) rt.onclick = async () => { await S.store.update("posts", id, { status: "approved", error: "" }); render(); };
+      });
+    },
+  };
+}
