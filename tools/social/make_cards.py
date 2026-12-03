@@ -17,7 +17,11 @@ def prep_photo(path, crop=False):
         im = im.crop((0, int(h * .12), w, int(h * .585))); w, h = im.size
     if w < 2048:
         im = im.resize((2048, round(h * 2048 / w)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
+    global LAST_RATIO; LAST_RATIO = im.size[0] / im.size[1]
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=95, subsampling=0); return base64.b64encode(buf.getvalue()).decode()
+LAST_RATIO = 1.4
+def fit(area_w, area_h):  # whole car visible: wide photos fit the width instead of being cropped at the sides
+    return "100% auto" if LAST_RATIO > (area_w / area_h) * 1.02 else "cover"
 def photo_b64(c):
     p = (c.get("photos") or [None])[0]
     return prep_photo(p) if p else ""
@@ -31,6 +35,7 @@ def facts(c):
     return f[:4]
 def card_html(c, kind):
     tag, tbg, tfg = TAGS[kind]
+    PH = photo_b64(c); FIT = fit(1080, 760)
     title = f'{c["make"]} {c["model"]}'
     eng = (c.get("engine") or "").split(" (")[0].replace(" litre", "L")
     tr = c.get("trim") or ""
@@ -42,13 +47,13 @@ def card_html(c, kind):
     fx = "".join(f'<div class="fact"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in facts(c))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:760px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{photo_b64(c)}) center/cover}}
+.ph{{position:absolute;inset:0 0 auto 0;height:760px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{PH}) no-repeat center 62%/{FIT}}}
 .ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
-.tag{{position:absolute;z-index:2;top:44px;left:48px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
-.logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
+.tag{{position:absolute;z-index:2;top:64px;left:64px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
+.logo{{position:absolute;z-index:2;top:60px;right:64px;display:flex;align-items:center;gap:14px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:56px;right:56px;top:690px}}
+.panel{{position:absolute;left:72px;right:72px;top:690px}}
 .sub{{font-size:30px;color:#A9E6D8;font-weight:700;letter-spacing:.02em}}
 h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-.025em;line-height:1;margin-top:10px}}
 .trim{{font-size:34px;color:#C9D6E2;font-weight:500;margin-top:12px}}
@@ -58,7 +63,7 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 .facts{{display:grid;grid-template-columns:repeat({max(1,len(facts(c)))},1fr);gap:12px;margin-top:38px}}
 .fact{{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 20px}}
 .fact span{{display:block;font-size:22px;color:#9FB2C4;font-weight:500}} .fact b{{display:block;font-size:31px;font-weight:800;margin-top:4px;white-space:nowrap}}
-.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 56px;font-size:31px;font-weight:800}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
 .foot span{{font-weight:500;color:#DDF5EF}}
 </style></head><body>
 <div class="ph"></div><div class="tag">{e(tag)}</div>
@@ -81,21 +86,21 @@ def main(args):
 
 # ---- brand cards (non-car posts): python3 tools/social/make_cards.py --brand slug "Tag" "Headline" "Sub line" images/path.jpg [crop]
 def brand_html(tag, head, sub, photo, crop=False):
-    b64 = prep_photo(photo, crop)
+    b64 = prep_photo(photo, crop); FIT = fit(1080, 820)
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:820px;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{b64}) center/cover}}
+.ph{{position:absolute;inset:0 0 auto 0;height:820px;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{b64}) no-repeat center 62%/{FIT}}}
 .ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
-.tag{{position:absolute;z-index:2;top:44px;left:48px;background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
-.logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
+.tag{{position:absolute;z-index:2;top:64px;left:64px;background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
+.logo{{position:absolute;z-index:2;top:60px;right:64px;display:flex;align-items:center;gap:14px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:56px;right:56px;bottom:150px}}
+.panel{{position:absolute;left:72px;right:72px;bottom:150px}}
 h1{{font-size:{104 if len(head) < 34 else 86}px;font-weight:800;letter-spacing:-.03em;line-height:1.02}}
 h1 em{{font-style:normal;color:#A9E6D8}}
 p{{font-size:38px;color:#C9D6E2;font-weight:500;margin-top:22px;line-height:1.25}}
-.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 56px;font-size:31px;font-weight:800}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
 .foot span{{font-weight:500;color:#DDF5EF}}
 </style></head><body><div class="ph"></div><div class="tag">{e(tag)}</div>
 <div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
@@ -116,14 +121,14 @@ def showcase(slug, h1, h2, sub, *photos):
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.top{{padding:84px 72px 0}} .brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800}}
+.top{{padding:88px 80px 0}} .brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800}}
 .brand i{{width:74px;height:74px;border-radius:18px;background:#fff;display:grid;place-items:center}}
-h1{{font-size:104px;font-weight:800;letter-spacing:-.035em;line-height:1;margin-top:52px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
+h1{{font-size:94px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:52px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
 p{{font-size:40px;color:#C9D6E2;margin-top:26px;font-weight:500}}
-.strip{{position:absolute;left:0;right:0;top:548px;height:600px;border-top:6px solid #A9E6D8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:330px 1fr;gap:10px;padding:10px;background:#101F32}}
+.strip{{position:absolute;left:0;right:0;top:548px;height:600px;border-top:6px solid #A9E6D8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:330px 1fr;gap:10px;padding:14px 56px;background:#101F32}}
 .t{{background-size:cover;background-position:center 62%;border-radius:12px}} .t0{{grid-column:1/-1;background-position:center 55%}}
-.url{{position:absolute;left:72px;right:72px;top:1170px;height:96px;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
-.foot{{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:27px;color:#C9D6E2}}
+.url{{position:absolute;left:80px;right:80px;top:1170px;height:96px;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
+.foot{{position:absolute;left:60px;right:60px;bottom:26px;text-align:center;font-size:25px;color:#C9D6E2}}
 </style></head><body><div class="top"><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
 <h1>{e(h1)}<span>{e(h2)}</span></h1><p>{e(sub)}</p></div>
 <div class="strip">{tiles}</div><div class="url">motorwisehereford.co.uk</div>
