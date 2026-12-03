@@ -14,7 +14,7 @@ def prep_photo(path, crop=False):
     im = Image.open(os.path.join(ROOT, path.lstrip("/"))).convert("RGB")
     w, h = im.size
     if crop or h > w * 1.05:  # our designed "Coming soon" graphics: keep just the car
-        im = im.crop((0, int(h * .12), w, int(h * .585))); w, h = im.size
+        im = im.crop((0, int(h * .12), w, int(h * .56))); w, h = im.size
     if w < 2048:
         im = im.resize((2048, round(h * 2048 / w)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
     global LAST_RATIO; LAST_RATIO = im.size[0] / im.size[1]
@@ -120,18 +120,20 @@ def showcase(slug, h1, h2, sub, *photos):
     tiles = "".join(f'<div class="t t{i}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:3]))
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
-*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.top{{padding:88px 80px 0}} .brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800}}
-.brand i{{width:74px;height:74px;border-radius:18px;background:#fff;display:grid;place-items:center}}
-h1{{font-size:94px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:52px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
-p{{font-size:40px;color:#C9D6E2;margin-top:26px;font-weight:500}}
-.strip{{position:absolute;left:0;right:0;top:548px;height:600px;border-top:6px solid #A9E6D8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:330px 1fr;gap:10px;padding:14px 56px;background:#101F32}}
-.t{{background-size:cover;background-position:center 62%;border-radius:12px}} .t0{{grid-column:1/-1;background-position:center 55%}}
-.url{{position:absolute;left:80px;right:80px;top:1170px;height:96px;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
-.foot{{position:absolute;left:60px;right:60px;bottom:26px;text-align:center;font-size:25px;color:#C9D6E2}}
-</style></head><body><div class="top"><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
-<h1>{e(h1)}<span>{e(h2)}</span></h1><p>{e(sub)}</p></div>
-<div class="strip">{tiles}</div><div class="url">motorwisehereford.co.uk</div>
+*{{margin:0;box-sizing:border-box}}
+body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;display:flex;flex-direction:column;padding:80px 64px 40px}}
+.brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800;line-height:1}}
+.brand i{{width:72px;height:72px;border-radius:18px;background:#fff;display:grid;place-items:center}}
+h1{{font-size:96px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:46px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
+p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}}
+.rule{{height:6px;background:#A9E6D8;margin:44px -64px 0}}
+.strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr;gap:14px;margin-top:20px}}
+.t{{background-size:cover;background-position:center 62%;border-radius:14px}} .t0{{grid-column:1/-1;background-position:center 55%}}
+.url{{margin-top:32px;height:96px;flex:none;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
+.foot{{margin-top:24px;text-align:center;font-size:25px;color:#C9D6E2}}
+</style></head><body><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
+<h1>{e(h1)}<span>{e(h2)}</span></h1><p>{e(sub)}</p>
+<div class="rule"></div><div class="strip">{tiles}</div><div class="url">motorwisehereford.co.uk</div>
 <div class="foot">Ramsden Road, Hereford · Viewings by appointment · WhatsApp 07424 947219</div></body></html>'''
     out = os.path.join(ROOT, "images/social"); path = os.path.join(out, f"{slug}.jpg")
     with sync_playwright() as p:
