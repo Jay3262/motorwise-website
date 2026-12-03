@@ -2,7 +2,7 @@
   "cars": [
     {
       "id": "MW008",
-      "status": "sold",
+      "status": "available",
       "plate": "RV61 KXD",
       "make": "Vauxhall",
       "model": "Insignia",
