@@ -223,24 +223,18 @@ async function today() {
       ${kpi("#money", "Owed to you", money(owed), owed ? "still to collect" : "all paid")}
       ${kpi("#customers", "Waiting to sign", toSign, toSign === 1 ? "document pack" : "document packs")}
     </div>
-    <div class="cols today"><div class="col">
+    <nav class="quick two" aria-label="Quick actions">
+      <a href="#car-new">${I.addcar}Add car</a>
+      <a href="#handover/new">${I.handover}Start a sale</a>
+    </nav>
+    <div class="cols"><div class="col">
+    ${await (async () => { const its = (await diaryItems()).filter(it => it.day >= tdy && it.day <= new Date(Date.now() + 2 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) && it.type !== "mot" && !it.done); return `<section class="panel"><div class="row between"><h2>Coming up</h2><a class="small" href="#diary">Diary</a></div>${its.length ? its.slice(0, 6).map(it => `<a class="ditem" href="${it.href || "#diary"}"><i style="background:${EV[it.type]?.[1]}"></i><span class="tm">${it.day === tdy ? "Today" : fmtDay(it.day + "T12:00").split(" ")[0]} ${esc(it.time || "")}</span><span class="grow"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span></a>`).join("") : `<p class="muted">Nothing in the next 3 days. <a href="#diary">Add something</a></p>`}</section>`; })()}
+    </div><div class="col">
     <section class="panel tight" aria-label="Needs doing">
       <div style="padding:14px 16px 6px"><h2>Needs doing <span class="muted">${items.length || ""}</span></h2></div>
       <div class="list">${items.length ? items.map(i => `<a href="${i.href}"><div class="grow"><div class="t">${i.t}</div><div class="s">${i.s}</div></div>${i.tag ? `<span class="tag ${i.tag[0]}">${i.tag[1]}</span>` : ""}<span class="chev">›</span></a>`).join("") : `<div class="empty">Nothing due.</div>`}</div>
     </section>
-    <section class="panel"><div class="row between"><h2>Recent sales</h2><a class="small" href="#money">Accounts</a></div>
-      ${recent.length ? `<table class="t"><thead><tr><th>Date</th><th>Car</th><th>Customer</th><th class="r">Price</th><th class="r">Profit</th><th>Docs</th></tr></thead><tbody>${recent.map(c => { const f = figs.get(c.id); return `<tr><td>${esc(fmtShort(c.sold_date))}</td><td><a href="#car/${c.id}">${esc(c.reg)}</a></td><td>${c.sold_to_trade ? esc(c.trade_buyer || "Trade") : c.customer_id ? `<a href="#customer/${c.customer_id}">${esc(custName(c.customer_id))}</a>` : ""}</td><td class="r num">${money(f.salePrice)}</td><td class="r num">${money(f.profit)}</td><td>${docState(c)}</td></tr>`; }).join("")}</tbody></table>` : `<p class="muted">No sales yet.</p>`}
-    </section></div><div class="col">
-    <nav class="quick" aria-label="Quick actions">
-      <a href="#car-new">${I.addcar}Add car</a>
-      <a href="#handover/new">${I.handover}Start a sale</a>
-      <a href="#customers">${I.addlead}Customers</a>
-      <a href="#money">${I.money}Accounts</a>
-    </nav>
-    ${await (async () => { const its = (await diaryItems()).filter(it => it.day >= tdy && it.day <= new Date(Date.now() + 2 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) && it.type !== "mot" && !it.done); return `<section class="panel"><div class="row between"><h2>Coming up</h2><a class="small" href="#diary">Diary</a></div>${its.length ? its.slice(0, 6).map(it => `<a class="ditem" href="${it.href || "#diary"}"><i style="background:${EV[it.type]?.[1]}"></i><span class="tm">${it.day === tdy ? "Today" : fmtDay(it.day + "T12:00").split(" ")[0]} ${esc(it.time || "")}</span><span class="grow"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span></a>`).join("") : `<p class="muted">Nothing in the next 3 days. <a href="#diary">Add something</a></p>`}</section>`; })()}
-    <section class="panel"><div class="row between"><h2>Longest in stock</h2><a class="small" href="#cars">All stock</a></div>
-      ${oldest.length ? `<table class="t"><thead><tr><th>Stock</th><th>Car</th><th class="r">Days</th><th class="r">Asking</th></tr></thead><tbody>${oldest.map(c => `<tr><td><a href="#car/${c.id}">${esc(c.stock_id || c.reg)}</a></td><td>${esc(carTitle(c))}</td><td class="r num">${daysBetween(c.purchase_date || c.created_at || tdy, tdy)}</td><td class="r num">${money(c.asking_price)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No cars in stock.</p>`}
-    </section></div></div>`,
+    </div></div>`,
   };
 }
 const fmtShort = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
