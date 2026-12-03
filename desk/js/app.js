@@ -95,7 +95,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
+  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -104,7 +104,7 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", handover: "customers", admin: "admin" }[route] || "today";
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", handover: "customers", admin: "admin" }[route] || "today";
   const tabs = [["today", "Today", I.today], ["diary", "Diary", I.viewing], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.handover], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
@@ -873,7 +873,7 @@ async function moneyScreen(period = "month") {
   const carCell = c => `<a href="#money-car/${c.id}">${c.stock_id ? `<b>${esc(c.stock_id)}</b> ` : ""}<span class="plate sm">${esc(c.reg)}</span> ${esc([c.make, c.model].filter(Boolean).join(" "))}</a>`;
   return {
     title: "Accounts",
-    html: `
+    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${[["money", "Accounts"], ["planner", "Planner"]].map(([k, l]) => `<a role="tab" href="#${k}" aria-pressed="${k === "money"}">${l}</a>`).join("")}</div>
     <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="chips" role="group" aria-label="Period">${[["month", "This month"], ["last", "Last month"], ["year", "This year"], ["all", "All time"]].map(([k, l]) => `<button aria-pressed="${k === period}" data-p="${k}">${l}</button>`).join("")}</div>
       <div class="btns" style="margin:0"><button class="btn primary" id="pdf">Download accounts PDF</button><button class="btn" id="exp">Spreadsheets for accountant</button></div></div>
     ${(() => { const rows = val.rows; const cnt = rows.filter(r => r.margin != null); const waiting = cnt.reduce((t, r) => t + r.margin, 0);
@@ -1623,6 +1623,106 @@ async function diaryScreen(arg) {
       const wire = () => { $$("[data-ev]").forEach(b => b.onclick = () => eventSheet(evs.find(e => e.id === b.dataset.ev), carsL)); $$("[data-href]").forEach(b => b.onclick = () => location.hash = b.dataset.href); };
       wire();
       $$("[data-day]").forEach(b => b.onclick = () => { const k = b.dataset.day; $$(".cday").forEach(x => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "true"); $("#dhead").innerHTML = `${dayLabel(k)} <button class="btn" id="evaddday" style="float:right;min-height:34px">+ Add</button>`; $("#dlist").innerHTML = (byDay[k] || []).map(row).join("") || `<p class="muted">Nothing on this day.</p>`; $("#evaddday").onclick = () => eventSheet({ date: k }, carsL); wire(); });
+    },
+  };
+}
+
+// ---------- Planner: how much can we spend on stock, and when ----------
+async function plannerScreen() {
+  const [carsL, txs, hos, evs] = await Promise.all(["cars", "transactions", "handovers", "events"].map(t => S.store.list(t)));
+  const P = { cash: 0, cash_date: "", reserve: 1000, people: 2, drawings_each: 3000, overheads: 0, margin: 1000, ...(S.settings.planner || {}) };
+  const real = carsL.filter(c => !c.sample && c.status !== "returned");
+  const DAY = 864e5, today = new Date(todayISO() + "T12:00");
+  const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  // Cash: what they typed, moved on by any car money recorded since that date
+  const since = P.cash_date || "0000";
+  const flowIn = t => IN_TYPES.includes(t.type) ? Number(t.amount) || 0 : 0;
+  const flowOut = t => ["purchase", "expense", "overhead", "refund", "sor_payout"].includes(t.type) ? Number(t.amount) || 0 : 0;
+  const after = txs.filter(t => (t.date || "") > since);
+  const cashNow = Number(P.cash) + after.reduce((a, t) => a + flowIn(t) - flowOut(t), 0);
+  const sold = real.filter(c => c.status === "sold");
+  const realAvg = avgDaysToSell(real); const avgDays = Math.max(14, realAvg || 21);
+  const bought = real.filter(c => !c.sor).map(c => carFigures(c, txs, S.settings).cost).filter(x => x > 0);
+  const avgBuy = bought.length ? Math.round(bought.reduce((a, b) => a + b, 0) / bought.length) : 800;
+  const margins = sold.map(c => carFigures(c, txs, S.settings).profit).filter(x => x != null);
+  const avgMargin = margins.length ? Math.round(margins.reduce((a, b) => a + b, 0) / margins.length) : P.margin;
+  const handoverDate = c => { const h = hos.find(h => h.car_id === c.id && h.delivery_date); const e = evs.find(e => e.car_id === c.id && ["handover", "collection", "delivery"].includes(e.type) && e.date >= todayISO()); return (e && e.date) || (h && h.delivery_date) || null; };
+  // Money in and out, dated
+  const events = [];
+  for (const c of sold) { const f = carFigures(c, txs, S.settings); if (f.owed > 0) events.push({ d: handoverDate(c) || todayISO(), amt: f.owed, what: `Balance due: ${c.stock_id || c.reg} ${carTitle(c)}`, firm: true }); if (f.ownerOwed > 0) events.push({ d: todayISO(), amt: -f.ownerOwed, what: `Pay sale-or-return owner: ${c.stock_id || c.reg}`, firm: true }); }
+  for (const c of real.filter(c => ["available", "reserved", "in_prep", "draft"].includes(c.status) || !["sold"].includes(c.status))) {
+    if (c.status === "sold") continue;
+    const f = carFigures(c, txs, S.settings); const ask = Number(c.asking_price) || 0; if (!ask) continue;
+    const dep = f.received - f.refunds;
+    let d = handoverDate(c); let firm = !!d;
+    if (!d) { const age = ageDays(c); d = iso(new Date(today.getTime() + Math.max(7, avgDays - age) * DAY)); }
+    events.push({ d, amt: ask - dep, what: `${c.status === "reserved" ? "Reserved, balance" : "Expected sale"}: ${c.stock_id || c.reg} ${carTitle(c)} at ${money(ask)}`, firm });
+    if (c.sor) events.push({ d, amt: -(Number(c.sor_payout) || 0), what: `Pay sale-or-return owner: ${c.stock_id || c.reg}`, firm });
+  }
+  const weeks = 8, drawTotal = (Number(P.people) || 0) * (Number(P.drawings_each) || 0), ovh = Number(P.overheads) || 0;
+  for (let m = 0; m < 3; m++) { const d = new Date(today.getFullYear(), today.getMonth() + m + 1, 0); if (drawTotal) events.push({ d: iso(d), amt: -drawTotal, what: `Drawings (${P.people} × ${money(P.drawings_each)})`, firm: true }); if (ovh) events.push({ d: iso(d), amt: -ovh, what: "Overheads", firm: true }); }
+  events.sort((a, b) => a.d.localeCompare(b.d));
+  const rows = []; let run = cashNow;
+  for (let w = 0; w < weeks; w++) {
+    const a = new Date(today.getTime() + w * 7 * DAY), b = new Date(a.getTime() + 6 * DAY);
+    const evw = events.filter(e => e.d >= iso(a) && e.d <= iso(b) || (w === 0 && e.d < iso(a)));
+    const inn = evw.filter(e => e.amt > 0).reduce((x, e) => x + e.amt, 0), out = evw.filter(e => e.amt < 0).reduce((x, e) => x - e.amt, 0);
+    run += inn - out; rows.push({ a, b, inn, out, end: run, ev: evw });
+  }
+  // Safe to spend at each point = lowest future balance from there on, minus the reserve
+  for (let i = 0; i < rows.length; i++) rows[i].free = Math.max(0, Math.min(...rows.slice(i).map(r => r.end)) - Number(P.reserve));
+  // today: only money already in the bank, and never so much that a later week dips below the reserve
+  const spendNow = Math.max(0, Math.min(cashNow - Number(P.reserve), rows.length ? Math.min(...rows.map(r => r.end)) - Number(P.reserve) : Infinity));
+  const firstBig = rows.findIndex(r => r.free > spendNow + 300);
+  const need = Math.ceil((drawTotal + ovh) / Math.max(1, Number(P.margin)));
+  const last30 = sold.filter(c => c.sold_date && (today - new Date(c.sold_date + "T12:00")) / DAY <= 30).length;
+  const fmtW = r => `${r.a.getDate()} ${r.a.toLocaleDateString("en-GB", { month: "short" })}`;
+  const maxAbs = Math.max(1, ...rows.map(r => Math.abs(r.end)));
+  const set = P.cash_date;
+  return {
+    title: "Planner",
+    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${[["money", "Accounts"], ["planner", "Planner"]].map(([k, l]) => `<a role="tab" href="#${k}" aria-pressed="${k === "planner"}">${l}</a>`).join("")}</div>
+    ${!set ? `<div class="flag amber"><b>Start here:</b> put in how much cash the business has right now (bank plus cash in hand). Everything below works from that number.</div>` : ""}
+    <div class="kpis big4">
+      <div class="kpi hero"><span class="k">You can spend on stock today</span><span class="v">${money(spendNow)}</span><span class="muted">${spendNow ? `about ${Math.max(0, Math.floor(spendNow / avgBuy))} car${Math.floor(spendNow / avgBuy) === 1 ? "" : "s"} at your average ${money(avgBuy)} bought and prepped` : "hold off buying until money comes in"}</span></div>
+      <div class="kpi"><span class="k">Cash now</span><span class="v ${cashNow < 0 ? "neg" : ""}">${money(cashNow)}</span><span class="muted">${set ? `from ${fmtDay(P.cash_date + "T12:00")}, plus car money since` : "not set yet"}</span></div>
+      <div class="kpi"><span class="k">Coming in, 8 weeks</span><span class="v">${money(events.filter(e => e.amt > 0 && e.d <= iso(rows[rows.length - 1].b)).reduce((x, e) => x + e.amt, 0))}</span><span class="muted">balances owed + stock selling</span></div>
+      <div class="kpi"><span class="k">Cars a month you need</span><span class="v">${need}</span><span class="muted">to cover ${money(drawTotal + ovh)}/month at ${money(P.margin)} a car · ${last30} sold in the last 30 days</span></div>
+    </div>
+    ${firstBig > 0 ? `<div class="flag green">From the week of <b>${fmtW(rows[firstBig])}</b> you can spend up to <b>${money(rows[firstBig].free)}</b>, once ${rows.slice(0, firstBig + 1).flatMap(r => r.ev).filter(e => e.amt > 0).slice(0, 2).map(e => esc(e.what.split(":")[1]?.trim().split(" at ")[0] || e.what)).join(" and ")} pay${""}.</div>` : ""}
+    <section class="panel"><h2>Next 8 weeks</h2>
+      <div class="cashbars">${rows.map(r => `<div><i style="height:${Math.max(4, Math.round(Math.abs(r.end) / maxAbs * 100))}%" class="${r.end < Number(P.reserve) ? "low" : ""}"></i><small>${fmtW(r)}</small></div>`).join("")}</div>
+      <div style="overflow-x:auto;margin:10px -16px 0"><table class="t"><thead><tr><th>Week</th><th class="r">In</th><th class="r">Out</th><th class="r">Cash at end</th><th class="r">Free to spend</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${fmtW(r)}</td><td class="r">${r.inn ? money(r.inn) : "–"}</td><td class="r">${r.out ? money(r.out) : "–"}</td><td class="r ${r.end < 0 ? "neg" : ""}"><b>${money(r.end)}</b></td><td class="r">${money(r.free)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="muted">"Free to spend" keeps your ${money(P.reserve)} reserve and makes sure you can still pay drawings and bills later in the 8 weeks. Unsold cars are assumed to sell at asking after ${avgDays} days in stock${realAvg && realAvg < 14 ? ` (your average so far is ${realAvg}, but planning on 14 keeps it safe)` : realAvg ? " (your average)" : ""}. Booked handovers in the Diary use their real dates.</p>
+    </section>
+    <details class="panel acc" ${secOpen("pl-ev") ? "open" : ""} id="pl-ev"><summary><h2>What's coming in and out</h2><span class="muted">${events.filter(e => e.d <= iso(rows[rows.length - 1].b)).length} items</span></summary>
+      ${events.filter(e => e.d <= iso(rows[rows.length - 1].b)).map(e => `<div class="ditem"><i style="background:${e.amt > 0 ? "#087C70" : "#C62828"}"></i><span class="tm">${fmtDay(e.d + "T12:00").split(" ").slice(0, 2).join(" ")}</span><span class="grow"><b>${e.amt > 0 ? "+" : "−"}${money(Math.abs(e.amt))}</b><small>${esc(e.what)}${e.firm ? "" : " · estimate"}</small></span></div>`).join("") || `<p class="muted">Nothing yet.</p>`}
+    </details>
+    <section class="panel"><h2>Buying guide</h2>
+      <div class="grid2">
+        <div><span class="muted">Max to pay for a car you'll sell at £2,000</span><b class="big">${money(Math.max(0, 2000 - P.margin))}</b></div>
+        <div><span class="muted">Max to pay for a car you'll sell at £3,000</span><b class="big">${money(Math.max(0, 3000 - P.margin))}</b></div>
+        <div><span class="muted">Your average profit a car so far</span><b class="big">${money(avgMargin)}</b></div>
+        <div><span class="muted">Average days to sell so far</span><b class="big">${realAvg ?? "–"}</b></div>
+      </div>
+      <p class="muted">Max to pay includes prep. It keeps your ${money(P.margin)} target profit on every car.</p>
+    </section>
+    <details class="panel acc" ${!set || secOpen("pl-set") ? "open" : ""} id="pl-set"><summary><h2>Your numbers</h2><span class="muted">change any time</span></summary>
+      <form id="plf" class="grid">
+        <div class="btns"><label class="f">Cash in the business now (£)<input class="i" name="cash" inputmode="decimal" value="${esc(P.cash || "")}" placeholder="bank + cash in hand"></label><label class="f">As of<input class="i" type="date" name="cash_date" value="${esc(P.cash_date || todayISO())}"></label></div>
+        <div class="btns"><label class="f">Always keep in reserve (£)<input class="i" name="reserve" inputmode="decimal" value="${esc(P.reserve)}"></label><label class="f">Overheads a month (£) <span class="hint">rent, insurance, fuel, ads</span><input class="i" name="overheads" inputmode="decimal" value="${esc(P.overheads)}"></label></div>
+        <div class="btns"><label class="f">People taking drawings<input class="i" name="people" inputmode="numeric" value="${esc(P.people)}"></label><label class="f">Each, a month (£)<input class="i" name="drawings_each" inputmode="decimal" value="${esc(P.drawings_each)}"></label></div>
+        <label class="f">Target profit a car (£)<input class="i" name="margin" inputmode="decimal" value="${esc(P.margin)}"></label>
+        <button class="btn primary block">Save</button>
+      </form>
+    </details>`,
+    mount() {
+      $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
+      $("#plf").onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const n = k => Number(String(d[k] || "").replace(/[£,\s]/g, "")) || 0;
+        const planner = { cash: n("cash"), cash_date: d.cash_date || todayISO(), reserve: n("reserve"), overheads: n("overheads"), people: n("people"), drawings_each: n("drawings_each"), margin: n("margin") || 1000 };
+        await S.store.update("settings", S.settings.id, { planner }); S.settings.planner = planner; await audit("planner_updated", planner); toast("Saved"); render(); };
     },
   };
 }
