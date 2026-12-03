@@ -540,7 +540,7 @@ async function car(id) {
         const slot = $("#slot").value; let order = photos.length; toast(`Saving ${files.length} photo${files.length > 1 ? "s" : ""}…`);
         for (const file of files) {
           const pid = uid(); const base = `cars/${id}/${pid}`;
-          const listing = await resizeImage(file, 1600, 0.82), thumb = await resizeImage(file, 480, 0.75);
+          const listing = await resizeImage(file, 2560, 0.9), thumb = await resizeImage(file, 640, 0.8);
           const origPath = S.mode === "github" ? `${base}/listing.jpg` : `${base}/original-${(file.name || "photo.jpg").replace(/[^\w.-]/g, "_")}`;
           if (S.mode !== "github") await S.store.putFile(origPath, file);
           await S.store.putFile(`${base}/listing.jpg`, listing); await S.store.putFile(`${base}/thumb.jpg`, thumb);

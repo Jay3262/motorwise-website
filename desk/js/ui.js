@@ -61,7 +61,7 @@ export async function resizeImage(file, max, q = 0.82) {
   const bmp = await (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null) : null) || await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
   const w = bmp.width, h = bmp.height, s = Math.min(1, max / Math.max(w, h));
   const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise(res => c.toBlob(res, "image/jpeg", q));
 }
 

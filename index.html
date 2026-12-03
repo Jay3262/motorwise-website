@@ -1002,12 +1002,12 @@ function soonArt(v,big){
  return `<svg viewBox="0 0 800 500" role="img" aria-label="Photos of this ${esc(title(v))} coming soon" preserveAspectRatio="xMidYMid slice"><rect width="800" height="500" fill="#F3F6F7"/><path d="M0 488h800" stroke="#A9E6D8" stroke-width="12" stroke-dasharray="56 36"/><circle cx="400" cy="200" r="62" fill="#087C70"/><g transform="translate(364 164) scale(3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g><text x="400" y="325" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="800" font-size="46" fill="#101F32">Photos coming soon</text><text x="400" y="368" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="500" font-size="24" fill="#46566a">Real photos of this car on the way</text></svg>`}
 const CDN=CONFIG.forms==="netlify";
 const RAW="https://raw.githubusercontent.com/Jay3262/motorwise-website/main";
-const isrc=(p,w)=>CDN&&p.startsWith("/")?`/.netlify/images?url=${encodeURIComponent(RAW+p)}&w=${w}&q=72`:p;
-const img=(p,w,alt,eager)=>`<img src="${isrc(p,w)}" ${CDN&&p.startsWith("/")?`srcset="${[Math.round(w/2),w].map(x=>`${isrc(p,x)} ${x}w`).join(", ")}" sizes="(max-width:600px) 100vw, ${Math.min(w,720)}px"`:""} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src='${p.startsWith("/")?RAW+p:p}'" style="width:100%;height:100%;object-fit:cover;display:block">`;
+const isrc=(p,w)=>CDN&&p.startsWith("/")?`/.netlify/images?url=${encodeURIComponent(RAW+p)}&w=${w}&q=85`:p;
+const img=(p,w,alt,eager)=>`<img src="${isrc(p,w)}" ${CDN&&p.startsWith("/")?`srcset="${[...new Set([Math.round(w/2),w,Math.round(w*1.5),w*2].map(x=>Math.min(x,2560)))].map(x=>`${isrc(p,x)} ${x}w`).join(", ")}" sizes="${w<=240?"120px":w<=720?"(max-width:600px) 100vw, (max-width:1100px) 50vw, 360px":"(max-width:900px) 100vw, 760px"}"`:""} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src='${p.startsWith("/")?RAW+p:p}'" style="width:100%;height:100%;object-fit:cover;display:block">`;
 const pic=(v,opt)=>v.photos&&v.photos.length?img(v.photos[0],720,`${v.year} ${title(v)}`):soonArt(v);
 const gallery=v=>{
  if(!v.photos||!v.photos.length) return [{label:"Photos coming soon",svg:()=>soonArt(v,true)}];
- if(v.photos&&v.photos.length) return v.photos.map((src,i)=>({label:"",src,svg:()=>img(src,1400,`${title(v)}, photo ${i+1}`,true),thumb:()=>img(src,200,"")}));
+ if(v.photos&&v.photos.length) return v.photos.map((src,i)=>({label:"",src,svg:()=>img(src,1400,`${title(v)}, photo ${i+1}`,true),thumb:()=>img(src,240,"")}));
  return [
   {label:"Offside profile",svg:()=>carArt(v,{})},
   {label:"Nearside profile",svg:()=>carArt(v,{mirror:true,bg:"dark",label:`Illustration of the nearside of a ${v.colour} ${title(v)}`})},

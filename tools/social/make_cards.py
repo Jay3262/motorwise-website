@@ -2,21 +2,25 @@
 Usage: python3 tools/social/make_cards.py MW007:new MW005:soon MW004:new   (kinds: new, soon, price, reserved, sold, bump)
 Writes images/social/<id>-<kind>.jpg (public via raw.githubusercontent.com)."""
 import json, sys, os, html, base64, io
-from PIL import Image
+from PIL import Image, ImageFilter
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CARS = {c["id"]: c for c in json.load(open(os.path.join(ROOT, "data/stock.json")))["cars"]}
 TAGS = {"new": ("New in", "#A9E6D8", "#0B2A26"), "soon": ("Coming soon", "#FFFFFF", "#101F32"), "price": ("Just reduced", "#F2B33D", "#2B1D02"),
         "reserved": ("Reserved", "#F2B33D", "#2B1D02"), "sold": ("Sold", "#E5484D", "#FFFFFF"), "bump": ("Still available", "#A9E6D8", "#0B2A26")}
 e = html.escape
+SCALE = 2048 / 1080  # output 2048x2560: the largest size Facebook keeps without re-compressing
+def prep_photo(path, crop=False):
+    im = Image.open(os.path.join(ROOT, path.lstrip("/"))).convert("RGB")
+    w, h = im.size
+    if crop or h > w * 1.05:  # our designed "Coming soon" graphics: keep just the car
+        im = im.crop((0, int(h * .12), w, int(h * .585))); w, h = im.size
+    if w < 2048:
+        im = im.resize((2048, round(h * 2048 / w)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=95, subsampling=0); return base64.b64encode(buf.getvalue()).decode()
 def photo_b64(c):
     p = (c.get("photos") or [None])[0]
-    if not p: return ""
-    im = Image.open(os.path.join(ROOT, p.lstrip("/"))).convert("RGB")
-    w, h = im.size
-    if h > w * 1.05:  # our designed "Coming soon" graphics: keep just the car
-        im = im.crop((0, int(h * .12), w, int(h * .585)))
-    buf = io.BytesIO(); im.save(buf, "JPEG", quality=92); return base64.b64encode(buf.getvalue()).decode()
+    return prep_photo(p) if p else ""
 def facts(c):
     f = []
     if c.get("mileage"): f.append(("Mileage", f'{int(c["mileage"]):,}'))
@@ -38,8 +42,8 @@ def card_html(c, kind):
     fx = "".join(f'<div class="fact"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in facts(c))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:760px;background:#0d1a2a url(data:image/jpeg;base64,{photo_b64(c)}) center/cover}}
-.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 62%,#101F32 100%)}}
+.ph{{position:absolute;inset:0 0 auto 0;height:760px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{photo_b64(c)}) center/cover}}
+.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
 .tag{{position:absolute;z-index:2;top:44px;left:48px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
 .logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
@@ -67,24 +71,22 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 def main(args):
     out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); done = []
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350})
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=SCALE)
         for a in args:
             sid, kind = a.split(":"); c = CARS[sid]
             pg.set_content(card_html(c, kind), wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
-            path = os.path.join(out, f"{sid.lower()}-{kind}.jpg"); pg.screenshot(path=path, type="jpeg", quality=90); done.append(path)
+            path = os.path.join(out, f"{sid.lower()}-{kind}.jpg"); pg.screenshot(path=path, type="jpeg", quality=93); done.append(path)
         b.close()
     print("\n".join(done))
 
 # ---- brand cards (non-car posts): python3 tools/social/make_cards.py --brand slug "Tag" "Headline" "Sub line" images/path.jpg [crop]
 def brand_html(tag, head, sub, photo, crop=False):
-    im = Image.open(os.path.join(ROOT, photo.lstrip("/"))).convert("RGB"); w, h = im.size
-    if crop or h > w * 1.05: im = im.crop((0, int(h * .12), w, int(h * .585)))
-    buf = io.BytesIO(); im.save(buf, "JPEG", quality=92); b64 = base64.b64encode(buf.getvalue()).decode()
+    b64 = prep_photo(photo, crop)
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:820px;background:url(data:image/jpeg;base64,{b64}) center/cover}}
-.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,.1) 55%,#101F32 100%)}}
+.ph{{position:absolute;inset:0 0 auto 0;height:820px;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{b64}) center/cover}}
+.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
 .tag{{position:absolute;z-index:2;top:44px;left:48px;background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
 .logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
@@ -102,9 +104,9 @@ p{{font-size:38px;color:#C9D6E2;font-weight:500;margin-top:22px;line-height:1.25
 def brand(slug, tag, head, sub, photo, crop=""):
     out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); path = os.path.join(out, f"{slug}.jpg")
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350})
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=SCALE)
         pg.set_content(brand_html(tag, head, sub, photo, bool(crop)), wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
-        pg.screenshot(path=path, type="jpeg", quality=90); b.close()
+        pg.screenshot(path=path, type="jpeg", quality=93); b.close()
     print(path)
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--brand": brand(*sys.argv[2:])   # headline may use <em>..</em> for the mint highlight
