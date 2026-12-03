@@ -1,6 +1,35 @@
 {
   "cars": [
     {
+      "id": "MW006",
+      "status": "sold",
+      "plate": "LR10 CFY",
+      "make": "Renault",
+      "model": "Laguna",
+      "trim": "Dynamique dCi 110",
+      "year": 2010,
+      "reg": "2010 (10)",
+      "price": 1895,
+      "mileage": null,
+      "mileageApprox": false,
+      "fuel": "Diesel",
+      "trans": "Manual",
+      "engine": "1.5 litre diesel (1461cc), 109bhp",
+      "engineCc": 1461,
+      "colour": "Black",
+      "body": "Estate",
+      "keys": 1,
+      "motNotes": "Sold with a fresh MOT, valid until December 2027.",
+      "desc": "A 2010 Renault Laguna Dynamique dCi 110 estate in black: a 1.5 litre diesel with a manual gearbox, first registered in March 2010. A roomy, comfortable estate that's economical on longer runs. MOT until December 2027. It comes with 1 key. Every fault we know about is listed below.",
+      "equip": [],
+      "issues": [],
+      "photos": [
+        "/images/stock/lr10cfy/0d2d3ffc-802.jpg"
+      ],
+      "featured": false,
+      "added": "2026-12-02"
+    },
+    {
       "id": "MW003",
       "status": "sold",
       "plate": "GD08 TEV",
@@ -63,36 +92,6 @@
       "engineCc": 1896,
       "motFull": "13 July 2027",
       "motNotes": "Passed 18 June 2026 at 102,414 miles. Advisory: general surface corrosion on the suspension components."
-    },
-    {
-      "id": "MW006",
-      "status": "reserved",
-      "plate": "LR10 CFY",
-      "make": "Renault",
-      "model": "Laguna",
-      "trim": "Dynamique dCi 110",
-      "year": 2010,
-      "reg": "2010 (10)",
-      "price": 1895,
-      "mileage": null,
-      "mileageApprox": false,
-      "trans": "Manual",
-      "colour": "Black",
-      "keys": 1,
-      "desc": "A 2010 Renault Laguna Dynamique dCi 110 estate in black: a 1.5 litre diesel with a manual gearbox, first registered in March 2010. A roomy, comfortable estate that's economical on longer runs. MOT until December 2027. It comes with 1 key. Every fault we know about is listed below.",
-      "equip": [],
-      "issues": [],
-      "photos": [
-        "/images/stock/lr10cfy/0d2d3ffc-802.jpg"
-      ],
-      "featured": false,
-      "added": "2026-12-02",
-      "fuel": "Diesel",
-      "engine": "1.5 litre diesel (1461cc), 109bhp",
-      "engineCc": 1461,
-      "body": "Estate",
-      "motNotes": "Sold with a fresh MOT, valid until December 2027.",
-      "motFull": "December 2027"
     },
     {
       "id": "MW002",
