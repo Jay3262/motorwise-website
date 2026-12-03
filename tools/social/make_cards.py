@@ -74,4 +74,38 @@ def main(args):
             path = os.path.join(out, f"{sid.lower()}-{kind}.jpg"); pg.screenshot(path=path, type="jpeg", quality=90); done.append(path)
         b.close()
     print("\n".join(done))
-if __name__ == "__main__": main(sys.argv[1:])
+
+# ---- brand cards (non-car posts): python3 tools/social/make_cards.py --brand slug "Tag" "Headline" "Sub line" images/path.jpg [crop]
+def brand_html(tag, head, sub, photo, crop=False):
+    im = Image.open(os.path.join(ROOT, photo.lstrip("/"))).convert("RGB"); w, h = im.size
+    if crop or h > w * 1.05: im = im.crop((0, int(h * .12), w, int(h * .585)))
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=92); b64 = base64.b64encode(buf.getvalue()).decode()
+    fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
+    return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
+*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
+.ph{{position:absolute;inset:0 0 auto 0;height:820px;background:url(data:image/jpeg;base64,{b64}) center/cover}}
+.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,.1) 55%,#101F32 100%)}}
+.tag{{position:absolute;z-index:2;top:44px;left:48px;background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
+.logo{{position:absolute;z-index:2;top:40px;right:48px;display:flex;align-items:center;gap:14px}}
+.logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
+.logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
+.panel{{position:absolute;left:56px;right:56px;bottom:150px}}
+h1{{font-size:{104 if len(head) < 34 else 86}px;font-weight:800;letter-spacing:-.03em;line-height:1.02}}
+h1 em{{font-style:normal;color:#A9E6D8}}
+p{{font-size:38px;color:#C9D6E2;font-weight:500;margin-top:22px;line-height:1.25}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 56px;font-size:31px;font-weight:800}}
+.foot span{{font-weight:500;color:#DDF5EF}}
+</style></head><body><div class="ph"></div><div class="tag">{e(tag)}</div>
+<div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
+<div class="panel"><h1>{head}</h1><p>{e(sub)}</p></div>
+<div class="foot"><div>WhatsApp 07424 947219</div><span>Ramsden Road, Hereford</span></div></body></html>'''
+def brand(slug, tag, head, sub, photo, crop=""):
+    out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); path = os.path.join(out, f"{slug}.jpg")
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350})
+        pg.set_content(brand_html(tag, head, sub, photo, bool(crop)), wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+        pg.screenshot(path=path, type="jpeg", quality=90); b.close()
+    print(path)
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--brand": brand(*sys.argv[2:])   # headline may use <em>..</em> for the mint highlight
+    else: main(sys.argv[1:])
