@@ -108,6 +108,33 @@ def brand(slug, tag, head, sub, photo, crop=""):
         pg.set_content(brand_html(tag, head, sub, photo, bool(crop)), wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
         pg.screenshot(path=path, type="jpeg", quality=93); b.close()
     print(path)
+
+
+# ---- showcase: python3 tools/social/make_cards.py --showcase slug "Head line 1" "Head line 2 (mint)" "sub" photo1 photo2 photo3
+def showcase(slug, h1, h2, sub, *photos):
+    tiles = "".join(f'<div class="t t{i}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:3]))
+    fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
+    doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
+*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
+.top{{padding:84px 72px 0}} .brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800}}
+.brand i{{width:74px;height:74px;border-radius:18px;background:#fff;display:grid;place-items:center}}
+h1{{font-size:104px;font-weight:800;letter-spacing:-.035em;line-height:1;margin-top:52px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
+p{{font-size:40px;color:#C9D6E2;margin-top:26px;font-weight:500}}
+.strip{{position:absolute;left:0;right:0;top:548px;height:600px;border-top:6px solid #A9E6D8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:330px 1fr;gap:10px;padding:10px;background:#101F32}}
+.t{{background-size:cover;background-position:center 62%;border-radius:12px}} .t0{{grid-column:1/-1;background-position:center 55%}}
+.url{{position:absolute;left:72px;right:72px;top:1170px;height:96px;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
+.foot{{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:27px;color:#C9D6E2}}
+</style></head><body><div class="top"><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
+<h1>{e(h1)}<span>{e(h2)}</span></h1><p>{e(sub)}</p></div>
+<div class="strip">{tiles}</div><div class="url">motorwisehereford.co.uk</div>
+<div class="foot">Ramsden Road, Hereford · Viewings by appointment · WhatsApp 07424 947219</div></body></html>'''
+    out = os.path.join(ROOT, "images/social"); path = os.path.join(out, f"{slug}.jpg")
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=SCALE)
+        pg.set_content(doc, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+        pg.screenshot(path=path, type="jpeg", quality=93); b.close()
+    print(path)
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--brand": brand(*sys.argv[2:])   # headline may use <em>..</em> for the mint highlight
+    elif len(sys.argv) > 1 and sys.argv[1] == "--showcase": showcase(*sys.argv[2:])
     else: main(sys.argv[1:])
