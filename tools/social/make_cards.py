@@ -121,7 +121,8 @@ def brand(slug, tag, head, sub, photo, crop=""):
 
 # ---- showcase: python3 tools/social/make_cards.py --showcase slug "Head line 1" "Head line 2 (mint)" "sub" photo1 photo2 photo3
 def showcase(slug, h1, h2, sub, *photos):
-    tiles = "".join(f'<div class="t t{i}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:3]))
+    grid4 = len(photos) >= 4
+    tiles = "".join(f'<div class="t{"" if grid4 else f" t{i}"}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:4]))
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}}
@@ -131,7 +132,7 @@ body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;ove
 h1{{font-size:96px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:46px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
 p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}}
 .rule{{height:6px;background:#A9E6D8;margin:44px -64px 0}}
-.strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr;gap:14px;margin-top:20px}}
+.strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:{"1fr 1fr" if grid4 else "1.3fr 1fr"};gap:14px;margin-top:20px}}
 .t{{background-size:cover;background-position:center center;border-radius:14px}} .t0{{grid-column:1/-1;background-position:center 55%}}
 .url{{margin-top:32px;height:96px;flex:none;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
 .foot{{margin-top:24px;text-align:center;font-size:25px;color:#C9D6E2}}
