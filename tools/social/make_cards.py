@@ -165,8 +165,43 @@ def story(card_path):
         pg.set_content(doc, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
         pg.screenshot(path=path, type="jpeg", quality=92); b.close()
     print(path)
+
+# ---- versus: python3 tools/social/make_cards.py --versus slug "Tag" "Headline (may use <em>)" ID1 ID2
+# Two available cars side by side with name and price, for "Which would you pick?" posts.
+def versus(slug, tag, head, id1, id2):
+    fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
+    def tile(c, letter):
+        b = photo_b64(c); sz = fit(560, 380)
+        return f'''<div class="car"><div class="ph" style="background-image:url(data:image/jpeg;base64,{b});background-size:{sz}"><i>{letter}</i></div>
+<div><div class="nm">{e(c["make"])} {e(c["model"])}</div><div class="tr">{e(" · ".join(x for x in [str(c.get("year","")), c.get("fuel") or "", c.get("trans") or ""] if x))}</div><div class="pr">£{int(c["price"]):,}</div></div></div>'''
+    doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
+*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative;padding:64px 64px 0}}
+.top{{display:flex;justify-content:space-between;align-items:center}}
+.tag{{background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
+.logo{{display:flex;align-items:center;gap:14px}} .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
+.logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
+h1{{font-size:{96 if len(head) < 30 else 82}px;font-weight:800;letter-spacing:-.03em;line-height:1.02;margin-top:56px}} h1 em{{font-style:normal;color:#A9E6D8}}
+.row{{display:grid;grid-template-rows:1fr 1fr;gap:30px;margin-top:48px;position:relative}} .car{{display:grid;grid-template-columns:560px 1fr;gap:36px;align-items:center}}
+.vs{{position:absolute;left:50%;top:50%;left:280px;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;background:#087C70;border:6px solid #101F32;display:grid;place-items:center;font-size:36px;font-weight:800;z-index:2}}
+.ph{{height:380px;border-radius:22px;background:#0c1828 no-repeat center 60%/cover;position:relative}}
+.ph i{{position:absolute;top:18px;left:18px;width:62px;height:62px;border-radius:50%;background:#A9E6D8;color:#101F32;font-style:normal;font-weight:800;font-size:34px;display:grid;place-items:center}}
+.nm{{font-size:50px;font-weight:800;margin-top:0;letter-spacing:-.02em}} .tr{{font-size:27px;color:#9FB2C4;margin-top:6px;font-weight:500}}
+.pr{{font-size:96px;font-weight:800;color:#A9E6D8;letter-spacing:-.04em;margin-top:14px;line-height:1}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
+.foot span{{font-weight:500;color:#DDF5EF}}
+</style></head><body><div class="top"><div class="tag">{e(tag)}</div>
+<div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div></div>
+<h1>{head}</h1><div class="row">{tile(CARS[id1], "A")}<div class="vs">or</div>{tile(CARS[id2], "B")}</div>
+<div class="foot"><div>WhatsApp 07424 947219</div><span>No admin fees</span></div></body></html>'''
+    out = os.path.join(ROOT, "images/social"); path = os.path.join(out, f"{slug}.jpg")
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=SCALE)
+        pg.set_content(doc, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+        pg.screenshot(path=path, type="jpeg", quality=93); b.close()
+    print(path)
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--brand": brand(*sys.argv[2:])   # headline may use <em>..</em> for the mint highlight
     elif len(sys.argv) > 1 and sys.argv[1] == "--showcase": showcase(*sys.argv[2:])
+    elif len(sys.argv) > 1 and sys.argv[1] == "--versus": versus(*sys.argv[2:])
     elif len(sys.argv) > 1 and sys.argv[1] == "--story": [story(x) for x in sys.argv[2:]]
     else: main(sys.argv[1:])
