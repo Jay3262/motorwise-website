@@ -1536,25 +1536,31 @@ async function marketplaceSheet(c, photos) {
 async function marketingScreen(tab = "waiting") {
   const [posts, carsL] = await Promise.all([S.store.list("posts"), S.store.list("cars")]);
   const carById = Object.fromEntries(carsL.map(c => [c.id, c]));
-  const kindL = { new: "New car", price: "Price drop", reserved: "Reserved", sold: "Sold", weekly: "Weekly round-up", bump: "Still available" };
+  const kindL = { new: "New car", price: "Price drop", reserved: "Reserved", sold: "Sold", weekly: "Weekly round-up", bump: "Still available", brand: "Brand post", engagement: "Your shout", roundup: "Stock round-up", going_out: "Off to its new home", sold_roundup: "Recently sold", showcase: "Showcase" };
+  const when = p => p.post_after ? new Date(p.post_after).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(":00", "") : "";
+  const later = p => p.post_after && new Date(p.post_after) > new Date();
+  const localDT = iso => { const x = new Date(iso); return new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
   const groups = { waiting: posts.filter(p => p.status === "draft"), queued: posts.filter(p => p.status === "approved"), posted: posts.filter(p => p.status === "posted"), other: posts.filter(p => ["skipped", "failed"].includes(p.status)) };
-  const list = (groups[tab] || []).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const list = (groups[tab] || []).sort((a, b) => ["waiting", "queued"].includes(tab) ? (a.post_after || "").localeCompare(b.post_after || "") : (b.posted_at || b.created_at || "").localeCompare(a.posted_at || a.created_at || ""));
   const card = p => { const c = carById[p.car_id]; return `<section class="panel post" data-id="${p.id}">
-    <div class="row between"><b>${kindL[p.kind] || p.kind}${c ? ` · ${esc(c.stock_id || c.reg)} ${esc(carTitle(c))}` : ""}</b><span class="muted small">${fmtDT(p.created_at)}</span></div>
+    <div class="row between"><b>${kindL[p.kind] || p.kind}${c ? ` · ${esc(c.stock_id || c.reg)} ${esc(carTitle(c))}` : ""}</b><span class="muted small">${p.status === "posted" ? fmtDT(p.posted_at || p.created_at) : p.post_after ? `Goes out ${esc(when(p))}` : "Goes out as soon as approved"}</span></div>
     ${(p.images || []).length ? `<div class="pimgs">${p.images.slice(0, 4).map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}${p.images.length > 4 ? `<span>+${p.images.length - 4}</span>` : ""}</div>` : ""}
     ${p.status === "draft" ? `<textarea class="i ptext" style="min-height:150px">${esc(p.text || "")}</textarea>
+      ${p.post_after ? `<label class="muted small" style="display:block;margin-top:8px">Goes out <input class="i pwhen" type="datetime-local" value="${localDT(p.post_after)}" style="width:auto;display:inline-block;margin-left:6px"></label>` : ""}
       <div class="btns"><button class="btn primary" data-ok>Approve</button><button class="btn" data-skip>Skip</button></div>`
-      : `<p style="white-space:pre-wrap;margin:8px 0">${esc(p.text || "")}</p>${p.status === "posted" && p.fb_url ? `<a class="small" href="${esc(p.fb_url)}" target="_blank" rel="noopener">View on Facebook</a>` : ""}${p.status === "approved" ? `<p class="muted">Approved. It posts within the hour.</p><div class="btns"><button class="btn" data-undo>Undo</button></div>` : ""}${p.status === "failed" ? `<div class="flag red">Didn't post: ${esc(p.error || "unknown error")}</div><div class="btns"><button class="btn" data-retry>Try again</button></div>` : ""}`}
+      : `<p style="white-space:pre-wrap;margin:8px 0">${esc(p.text || "")}</p>${p.status === "posted" && p.fb_url ? `<a class="small" href="${esc(p.fb_url)}" target="_blank" rel="noopener">View on Facebook</a>` : ""}${p.status === "approved" ? `<p class="muted">Approved. ${later(p) ? `Goes out ${esc(when(p))}.` : "It posts within the hour."}</p><div class="btns"><button class="btn" data-undo>Undo</button></div>` : ""}${p.status === "failed" ? `<div class="flag red">Didn't post: ${esc(p.error || "unknown error")}</div><div class="btns"><button class="btn" data-retry>Try again</button></div>` : ""}`}
   </section>`; };
   return {
     title: "Marketing",
     html: `<div class="chips" role="group">${[["waiting", `Waiting for you (${groups.waiting.length})`], ["queued", `Approved (${groups.queued.length})`], ["posted", `Posted (${groups.posted.length})`], ["other", "Skipped"]].map(([k, l]) => `<button aria-pressed="${k === tab}" data-tab="${k}">${l}</button>`).join("")}</div>
+      ${tab === "waiting" && list.length > 1 ? `<div class="btns" style="margin:0 0 12px"><button class="btn primary" id="okall">Approve all ${list.length}</button><span class="muted small" style="align-self:center">Each one still goes out on its own date.</span></div>` : ""}
       ${list.map(card).join("") || `<div class="empty">${tab === "waiting" ? "Nothing waiting. New cars, price drops, reserved and sold cars get a post written for you here automatically." : "Nothing here yet."}</div>`}
       <p class="muted">Posts go to the Motorwise Facebook Page. For Marketplace, open a car and tap <b>Post on Facebook Marketplace</b>.</p>`,
     mount() {
       $$("[data-tab]").forEach(b => b.onclick = () => location.hash = `#marketing/${b.dataset.tab}`);
+      const all = $("#okall"); if (all) all.onclick = async () => { all.disabled = true; for (const el of $$(".post")) { const w = $(".pwhen", el); const patch = { text: $(".ptext", el).value, status: "approved", approved_by: S.user.email, approved_at: nowIso() }; if (w && w.value) patch.post_after = new Date(w.value).toISOString(); await S.store.update("posts", el.dataset.id, patch); await audit("post_approved", { post_id: el.dataset.id }); } toast("All approved. Each goes out on its date."); render(); };
       $$(".post").forEach(el => { const id = el.dataset.id;
-        const ok = $("[data-ok]", el); if (ok) ok.onclick = async () => { await S.store.update("posts", id, { text: $(".ptext", el).value, status: "approved", approved_by: S.user.email, approved_at: nowIso() }); await audit("post_approved", { post_id: id }); toast("Approved. It posts within the hour."); render(); };
+        const ok = $("[data-ok]", el); if (ok) ok.onclick = async () => { const w = $(".pwhen", el); const patch = { text: $(".ptext", el).value, status: "approved", approved_by: S.user.email, approved_at: nowIso() }; if (w && w.value) patch.post_after = new Date(w.value).toISOString(); await S.store.update("posts", id, patch); await audit("post_approved", { post_id: id }); toast(patch.post_after && new Date(patch.post_after) > new Date() ? "Approved. It goes out on its date." : "Approved. It posts within the hour."); render(); };
         const sk = $("[data-skip]", el); if (sk) sk.onclick = async () => { await S.store.update("posts", id, { status: "skipped" }); render(); };
         const un = $("[data-undo]", el); if (un) un.onclick = async () => { await S.store.update("posts", id, { status: "draft" }); render(); };
         const rt = $("[data-retry]", el); if (rt) rt.onclick = async () => { await S.store.update("posts", id, { status: "approved", error: "" }); render(); };
