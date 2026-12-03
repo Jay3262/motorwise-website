@@ -117,7 +117,7 @@ function shell(view, route) {
   </header>
   ${S.live ? "" : `<div class="sample">SAMPLE MODE: practice data on this phone only. Nothing is sent to customers.</div>`}
   <main>${view.html}</main>
-  <nav class="tabs" aria-label="Main">${tabs.map(([k, l, ic]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ""}>${ic}<span>${l}</span></a>`).join("")}</nav>`;
+  <nav class="tabs" aria-label="Main">${tabs.map(([k, l, ic]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ""} aria-label="${l}">${ic}<span class="l">${l}</span><span class="s">${{ customers: "People", money: "Money", marketing: "Posts" }[k] || l}</span></a>`).join("")}</nav>`;
   view.mount && view.mount(APP);
   paintSave();
   if (!view.keepScroll) window.scrollTo(0, 0);

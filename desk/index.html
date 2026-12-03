@@ -132,8 +132,9 @@ td.num,.num{font-variant-numeric:tabular-nums}
 .steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .steps i.on{background:var(--teal)}
 .sig{width:100%;height:160px;border:1px dashed #9AAAB5;border-radius:var(--r-s);background:#fff;touch-action:none;display:block}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--sab)}
-.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;font-size:12px;font-weight:700;color:var(--ink-2);text-decoration:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding-bottom:var(--sab)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;font-size:11px;font-weight:700;color:var(--ink-2);text-decoration:none;min-width:0}
+.tabs a .s{display:block}.tabs a .l{display:none}
 .tabs a svg{width:24px;height:24px;stroke:currentColor}
 .tabs a[aria-current=page]{color:var(--teal-d)}
 .tabs a[aria-current=page] svg{stroke:var(--teal)}
@@ -158,7 +159,7 @@ table.t td.r,table.t th.r{text-align:right}
 
 /* ===== desktop: sidebar app ===== */
 .brand{display:none}
-.cols{display:grid;gap:16px;align-content:start}.col{display:grid;gap:16px;align-content:start;min-width:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}.col{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-width:0}
 .syncbar{position:fixed;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:70;background:var(--teal);color:#fff;font-weight:700;padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:92vw;text-align:center}
 @media (min-width:1024px){
  body{padding-bottom:0;padding-left:248px}
@@ -167,6 +168,7 @@ table.t td.r,table.t th.r{text-align:right}
  .tabs{left:0;top:0;bottom:0;right:auto;width:248px;border-top:0;background:var(--navy);display:flex;flex-direction:column;gap:4px;padding:92px 14px 20px}
  .tabs a{flex-direction:row;justify-content:flex-start;gap:14px;min-height:48px;padding:0 14px;border-radius:10px;font-size:15px;color:#c9d4e2}
  .tabs a svg{stroke:#8fa3bb}
+ .tabs a .s{display:none} .tabs a .l{display:inline}
  .tabs a:hover{background:rgba(255,255,255,.07);color:#fff}
  .tabs a[aria-current=page]{background:var(--teal);color:#fff}.tabs a[aria-current=page] svg{stroke:#fff}
  .top{position:sticky;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:0 32px;min-height:76px}
