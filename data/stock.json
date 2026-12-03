@@ -139,8 +139,14 @@
       "trans": "Manual",
       "colour": "Blue",
       "keys": 2,
-      "desc": "A 2016 DS 3 Prestige BlueHDi 120 in blue: a 1.6 litre diesel with a manual gearbox, first registered in September 2016. Prestige is a well-equipped version of the DS 3, and the BlueHDi engine is economical with low road tax (band A, 94g/km CO2). MOT until December 2027. It comes with 2 keys and part service history. Every fault we know about is listed below.",
-      "equip": [],
+      "desc": "A 2016 DS 3 Prestige BlueHDi 120 in blue: a 1.6 litre diesel with a manual gearbox, first registered in September 2016. It's just been serviced, comes with lots of service history and a fresh 12-month MOT, and it's very economical, with road tax of just £20 a year. Equipment includes Apple CarPlay, front and rear parking sensors, cruise control, Bluetooth and automatic lights. It comes with 2 keys. Every fault we know about is listed below.",
+      "equip": [
+        "Apple CarPlay",
+        "Front and rear parking sensors",
+        "Cruise control",
+        "Bluetooth",
+        "Automatic lights"
+      ],
       "issues": [],
       "photos": [
         "/images/stock/hx66wlj/5b3bcd4e-116.jpg"
@@ -152,7 +158,8 @@
       "engineCc": 1560,
       "body": "Hatchback",
       "motFull": "December 2027",
-      "motNotes": "Sold with a fresh MOT, valid until December 2027."
+      "motNotes": "Sold with a fresh MOT, valid until December 2027.",
+      "serviceHistory": "Lots of service history, and just serviced."
     },
     {
       "id": "MW001",
