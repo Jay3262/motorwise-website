@@ -146,7 +146,27 @@ p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}
         pg.set_content(doc, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
         pg.screenshot(path=path, type="jpeg", quality=93); b.close()
     print(path)
+
+
+# ---- story version (1080x1920, 9:16) of any finished card: python3 tools/social/make_cards.py --story images/social/<card>.jpg
+def story(card_path):
+    card = Image.open(os.path.join(ROOT, card_path.lstrip("/"))).convert("RGB").resize((1080, 1350), Image.LANCZOS)
+    buf = io.BytesIO(); card.save(buf, "JPEG", quality=95); b64 = base64.b64encode(buf.getvalue()).decode()
+    fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (500, 800))
+    doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
+*{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1920px;font-family:A;background:#101F32;color:#fff;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;padding-top:40px}}
+.top{{font-size:40px;font-weight:800;color:#A9E6D8}} img{{width:1000px;border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}}
+.cta{{background:#A9E6D8;color:#101F32;font-weight:800;font-size:44px;padding:24px 44px;border-radius:999px}} .sub{{font-size:32px;color:#C9D6E2;margin-top:-28px}}
+</style></head><body><img src="data:image/jpeg;base64,{b64}"><div class="cta">💬 WhatsApp 07424 947219</div></body></html>'''
+    out = os.path.join(ROOT, "images/social/story"); os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, os.path.basename(card_path))
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        pg.set_content(doc, wait_until="load"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+        pg.screenshot(path=path, type="jpeg", quality=92); b.close()
+    print(path)
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--brand": brand(*sys.argv[2:])   # headline may use <em>..</em> for the mint highlight
     elif len(sys.argv) > 1 and sys.argv[1] == "--showcase": showcase(*sys.argv[2:])
+    elif len(sys.argv) > 1 and sys.argv[1] == "--story": [story(x) for x in sys.argv[2:]]
     else: main(sys.argv[1:])
