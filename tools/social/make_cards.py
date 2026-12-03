@@ -11,9 +11,13 @@ TAGS = {"new": ("New in", "#A9E6D8", "#0B2A26"), "soon": ("Coming soon", "#FFFFF
 e = html.escape
 SCALE = 2048 / 1080  # output 2048x2560: the largest size Facebook keeps without re-compressing
 def prep_photo(path, crop=False):
+    box = None
+    if "@" in path:  # path@x0,y0,x1,y1 = exact pixel crop so cars sit at the same scale
+        path, b = path.split("@"); box = tuple(int(v) for v in b.split(","))
     im = Image.open(os.path.join(ROOT, path.lstrip("/"))).convert("RGB")
+    if box: im = im.crop(box)
     w, h = im.size
-    if crop or h > w * 1.05:  # our designed "Coming soon" graphics: keep just the car
+    if not box and (crop or h > w * 1.05):  # our designed "Coming soon" graphics: keep just the car
         im = im.crop((0, int(h * .12), w, int(h * .56))); w, h = im.size
     if w < 2048:
         im = im.resize((2048, round(h * 2048 / w)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
@@ -128,7 +132,7 @@ h1{{font-size:96px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margi
 p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}}
 .rule{{height:6px;background:#A9E6D8;margin:44px -64px 0}}
 .strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr;gap:14px;margin-top:20px}}
-.t{{background-size:cover;background-position:center 62%;border-radius:14px}} .t0{{grid-column:1/-1;background-position:center 55%}}
+.t{{background-size:cover;background-position:center center;border-radius:14px}} .t0{{grid-column:1/-1;background-position:center 55%}}
 .url{{margin-top:32px;height:96px;flex:none;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
 .foot{{margin-top:24px;text-align:center;font-size:25px;color:#C9D6E2}}
 </style></head><body><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
