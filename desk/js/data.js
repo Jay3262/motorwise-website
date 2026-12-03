@@ -3,7 +3,7 @@
 //   SupaStore   - Supabase (Postgres + Auth + Storage + Realtime). Used for LIVE MODE.
 import { CONFIG, BUSINESS_DEFAULTS } from "./config.js";
 
-export const TABLES = ["cars","photos","leads","viewings","transactions","customers","handovers","issues","templates","settings","notes","audit","push_subscriptions","esign","posts"];
+export const TABLES = ["cars","photos","leads","viewings","transactions","customers","handovers","issues","templates","settings","notes","audit","push_subscriptions","esign","posts","events"];
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now().toString(36) + Math.random().toString(36).slice(2));
 export const nowIso = () => new Date().toISOString();
 

@@ -95,7 +95,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, marketing: marketingScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
+  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -104,8 +104,8 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", handover: "customers", admin: "admin" }[route] || "today";
-  const tabs = [["today", "Today", I.today], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.viewing], ["admin", "Admin", I.admin]];
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", handover: "customers", admin: "admin" }[route] || "today";
+  const tabs = [["today", "Today", I.today], ["diary", "Diary", I.viewing], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.handover], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
   <aside class="brand"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>Motorwise</b><span>Desk</span></div></aside>
@@ -217,15 +217,11 @@ async function today() {
     title: "Today",
     html: `
     <div class="row between"><h2>${hello}, ${esc(S.user.name)}</h2><span class="muted">${fmtDay(nowIso())}</span></div>
-    <div class="kpis k8">
+    <div class="kpis">
+      ${kpi("#money", "Profit this month", money(profM), `${soldM.length} sold · ${delta}`)}
       ${kpi("#cars", "In stock", stock.length, `${money(stockVal)} at asking`)}
-      ${kpi("#money", "Cash in stock", money(tied), "what the stock cost you")}
-      ${kpi("#money", "Sold this month", soldM.length, `${money(revM)} taken`)}
-      ${kpi("#money", "Profit this month", money(profM), delta)}
-      ${kpi("#cars", "Days in stock", avgAge, "average, current stock")}
-      ${kpi("#money", "Profit in stock", money(stock.reduce((t, c) => t + (Number(c.asking_price) ? Number(c.asking_price) - figs.get(c.id).cost : 0), 0)), "if all sells at asking")}
-      ${kpi("#money", "Balances due", money(owed), `${money(deposits)} deposits held`)}
-      ${kpi("#customers", "Awaiting signature", toSign, toSign === 1 ? "document pack" : "document packs")}
+      ${kpi("#money", "Owed to you", money(owed), owed ? "still to collect" : "all paid")}
+      ${kpi("#customers", "Waiting to sign", toSign, toSign === 1 ? "document pack" : "document packs")}
     </div>
     <div class="cols today"><div class="col">
     <section class="panel tight" aria-label="Needs doing">
@@ -241,6 +237,7 @@ async function today() {
       <a href="#customers">${I.addlead}Customers</a>
       <a href="#money">${I.money}Accounts</a>
     </nav>
+    ${await (async () => { const its = (await diaryItems()).filter(it => it.day >= tdy && it.day <= new Date(Date.now() + 2 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) && it.type !== "mot" && !it.done); return `<section class="panel"><div class="row between"><h2>Coming up</h2><a class="small" href="#diary">Diary</a></div>${its.length ? its.slice(0, 6).map(it => `<a class="ditem" href="${it.href || "#diary"}"><i style="background:${EV[it.type]?.[1]}"></i><span class="tm">${it.day === tdy ? "Today" : fmtDay(it.day + "T12:00").split(" ")[0]} ${esc(it.time || "")}</span><span class="grow"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span></a>`).join("") : `<p class="muted">Nothing in the next 3 days. <a href="#diary">Add something</a></p>`}</section>`; })()}
     <section class="panel"><div class="row between"><h2>Longest in stock</h2><a class="small" href="#cars">All stock</a></div>
       ${oldest.length ? `<table class="t"><thead><tr><th>Stock</th><th>Car</th><th class="r">Days</th><th class="r">Asking</th></tr></thead><tbody>${oldest.map(c => `<tr><td><a href="#car/${c.id}">${esc(c.stock_id || c.reg)}</a></td><td>${esc(carTitle(c))}</td><td class="r num">${daysBetween(c.purchase_date || c.created_at || tdy, tdy)}</td><td class="r num">${money(c.asking_price)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No cars in stock.</p>`}
     </section></div></div>`,
@@ -1065,7 +1062,7 @@ const HSTEP = {
       html: `<form class="panel" id="f">
         <label class="f">Agreed price (£)<input class="i" name="price" type="number" inputmode="decimal" step="0.01" required value="${esc(h.price)}"></label>
         <div class="btns"><label class="f">Mileage at handover<input class="i" name="mileage" type="number" value="${esc(h.mileage)}"></label><label class="f">Keys<input class="i" name="keys" type="number" value="${esc(h.keys)}"></label></div>
-        <div class="btns"><label class="f">Delivery charge (£) <span class="hint">blank if collecting</span><input class="i" name="delivery_fee" type="number" inputmode="decimal" step="0.01" value="${esc(h.delivery_fee)}"></label><label class="f">Delivery date<input class="i" name="delivery_date" type="date" value="${esc(h.delivery_date)}"></label></div>
+        <div class="btns"><label class="f">Delivery charge (£) <span class="hint">blank if collecting</span><input class="i" name="delivery_fee" type="number" inputmode="decimal" step="0.01" value="${esc(h.delivery_fee)}"></label><label class="f">Handover date <span class="hint">collection or delivery</span><input class="i" name="delivery_date" type="date" value="${esc(h.delivery_date)}"></label></div>
         <label class="f">Delivery address <span class="hint">blank = customer's address</span><input class="i" name="delivery_address" value="${esc(h.delivery_address)}"></label>
         <label class="f">How was the sale agreed?<select class="i" name="sale_type">
           <option value="on_premises" ${h.sale_type === "on_premises" ? "selected" : ""}>In person at Ramsden Road</option>
@@ -1568,6 +1565,70 @@ async function marketingScreen(tab = "waiting") {
         const un = $("[data-undo]", el); if (un) un.onclick = async () => { await S.store.update("posts", id, { status: "draft" }); render(); };
         const rt = $("[data-retry]", el); if (rt) rt.onclick = async () => { await S.store.update("posts", id, { status: "approved", error: "" }); render(); };
       });
+    },
+  };
+}
+
+// ---------- Diary ----------
+const EV = { handover: ["Handover", "#087C70"], collection: ["Collection", "#087C70"], delivery: ["Delivery", "#2563EB"], viewing: ["Viewing", "#7C3AED"], prep: ["Prep / MOT / valet", "#E8A317"], mot: ["MOT due", "#C62828"], sor: ["SOR ends", "#C62828"], other: ["Other", "#5B6675"] };
+const isoDay = d => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+async function diaryItems() {
+  const [evs, hos, vws, carsL, custs] = await Promise.all(["events", "handovers", "viewings", "cars", "customers"].map(t => S.store.list(t)));
+  const car = id => carsL.find(c => c.id === id), cust = id => custs.find(c => c.id === id);
+  const carTxt = c => c ? `${c.reg || ""} ${carTitle(c)}`.trim() : "";
+  const out = [];
+  for (const e of evs) out.push({ id: e.id, own: true, day: e.date, time: e.time || "", type: e.type || "other", title: e.title || EV[e.type]?.[0] || "Event", sub: [carTxt(car(e.car_id)), e.who, e.note].filter(Boolean).join(" · "), done: !!e.done });
+  for (const h of hos) if (h.delivery_date && h.status !== "corrected") { const c = car(h.car_id); out.push({ href: `#handover/${h.id}`, day: h.delivery_date, time: "", type: Number(h.delivery_fee) ? "delivery" : "handover", title: `${Number(h.delivery_fee) ? "Delivery" : "Handover"}: ${cust(h.customer_id)?.name || "customer"}`, sub: carTxt(c) + (h.delivery_address ? ` · ${h.delivery_address}` : "") }); }
+  for (const v of vws) if (v.at) out.push({ href: `#viewing/${v.id}`, day: isoDay(v.at), time: fmtTime(v.at), type: "viewing", title: "Viewing", sub: carTxt(car(v.car_id)) });
+  for (const c of carsL.filter(c => !c.sample && !["sold", "returned"].includes(c.status))) {
+    if (c.mot_expiry) out.push({ href: `#car/${c.id}`, day: c.mot_expiry, time: "", type: "mot", title: "MOT runs out", sub: carTxt(c) });
+    if (c.sor && c.sor_until) out.push({ href: `#car/${c.id}`, day: c.sor_until, time: "", type: "sor", title: "Sale-or-return period ends", sub: carTxt(c) });
+  }
+  return out.sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
+}
+function eventSheet(e = {}, carsL = []) {
+  sheet(`<h2>${e.id ? "Edit" : "Add to diary"}</h2>
+    <form id="evf" class="grid">
+      <label class="f">What<select class="i" name="type">${Object.entries(EV).filter(([k]) => !["mot", "sor"].includes(k)).map(([k, [l]]) => `<option value="${k}" ${e.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <div class="btns"><label class="f">Day<input class="i" type="date" name="date" required value="${esc(e.date || todayISO())}"></label><label class="f">Time <span class="hint">optional</span><input class="i" type="time" name="time" value="${esc(e.time || "")}"></label></div>
+      <label class="f">Car <span class="hint">optional</span><select class="i" name="car_id"><option value="">None</option>${carsL.filter(c => !c.sample && c.status !== "returned").map(c => `<option value="${c.id}" ${e.car_id === c.id ? "selected" : ""}>${esc(c.stock_id || "")} ${esc(c.reg || "")} ${esc(carTitle(c))}${c.status === "sold" ? " (sold)" : ""}</option>`).join("")}</select></label>
+      <label class="f">Who <span class="hint">optional</span><input class="i" name="who" value="${esc(e.who || "")}" placeholder="e.g. Madison, or Tom"></label>
+      <label class="f">Note <span class="hint">optional</span><input class="i" name="note" value="${esc(e.note || "")}"></label>
+      <button class="btn primary block">Save</button>
+      ${e.id ? `<div class="btns"><button type="button" class="btn" id="evdone">${e.done ? "Mark not done" : "Mark done"}</button><button type="button" class="btn danger" id="evdel">Delete</button></div>` : ""}
+    </form>`, (el, close) => {
+    $("#evf", el).onsubmit = async ev => { ev.preventDefault(); const d = formData(ev.target); const c = carsL.find(x => x.id === d.car_id); d.title = `${EV[d.type][0]}${d.who ? ": " + d.who : ""}`; if (e.id) await S.store.update("events", e.id, d); else await S.store.insert("events", { ...d, by: S.user.email }); close(); toast("Saved in the diary"); render(); };
+    const dn = $("#evdone", el); if (dn) dn.onclick = async () => { await S.store.update("events", e.id, { done: !e.done }); close(); render(); };
+    const dl = $("#evdel", el); if (dl) dl.onclick = async () => { if (!confirm("Delete this from the diary?")) return; await S.store.remove("events", e.id); close(); render(); };
+  });
+}
+async function diaryScreen(arg) {
+  const [items, carsL, evs] = await Promise.all([diaryItems(), S.store.list("cars"), S.store.list("events")]);
+  const tdy = todayISO();
+  const base = /^\d{4}-\d{2}$/.test(arg || "") ? new Date(arg + "-01T12:00") : new Date();
+  const y = base.getFullYear(), m = base.getMonth();
+  const ym = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+  const byDay = {}; for (const it of items) (byDay[it.day] ||= []).push(it);
+  const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
+  const dayLabel = d => d === tdy ? "Today" : d === isoDay(Date.now() + 864e5) ? "Tomorrow" : fmtDay(d + "T12:00");
+  const row = it => `<button class="ditem ${it.done ? "done" : ""}" ${it.own ? `data-ev="${it.id}"` : `data-href="${it.href}"`}><i style="background:${EV[it.type]?.[1] || "#5B6675"}"></i><span class="tm">${esc(it.time || "")}</span><span class="grow"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span></button>`;
+  const upcoming = items.filter(it => it.day >= tdy && it.day <= isoDay(Date.now() + 13 * 864e5) && !(it.type === "mot" && it.day > isoDay(Date.now() + 30 * 864e5)));
+  const groups = {}; for (const it of upcoming) (groups[it.day] ||= []).push(it);
+  return {
+    title: "Diary",
+    html: `<div class="row between"><div class="chips"><button data-m="${ym(new Date(y, m - 1, 1))}" aria-label="Previous month">‹</button><button aria-pressed="true">${first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</button><button data-m="${ym(new Date(y, m + 1, 1))}" aria-label="Next month">›</button></div><button class="btn primary" id="evadd">+ Add</button></div>
+    <div class="diary">
+      <section class="panel cal"><div class="cgrid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<b>${d}</b>`).join("")}${cells.map(d => { const k = isoDay(d); const its = byDay[k] || []; return `<button class="cday ${d.getMonth() !== m ? "out" : ""} ${k === tdy ? "today" : ""}" data-day="${k}"><span>${d.getDate()}</span><em>${its.slice(0, 4).map(it => `<i style="background:${EV[it.type]?.[1]}"></i>`).join("")}</em></button>`; }).join("")}</div>
+        <div class="legend">${Object.entries(EV).filter(([k]) => k !== "collection").map(([, [l, c]]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</div></section>
+      <section class="panel"><h2 id="dhead">Next 2 weeks</h2><div id="dlist">${Object.keys(groups).map(d => `<h3 class="dday">${dayLabel(d)}</h3>${groups[d].map(row).join("")}`).join("") || `<p class="muted">Nothing booked. Tap <b>+ Add</b> for a handover, collection, viewing or prep job.</p>`}</div></section>
+    </div>`,
+    mount() {
+      $$("[data-m]").forEach(b => b.onclick = () => location.hash = `#diary/${b.dataset.m}`);
+      $("#evadd").onclick = () => eventSheet({}, carsL);
+      const wire = () => { $$("[data-ev]").forEach(b => b.onclick = () => eventSheet(evs.find(e => e.id === b.dataset.ev), carsL)); $$("[data-href]").forEach(b => b.onclick = () => location.hash = b.dataset.href); };
+      wire();
+      $$("[data-day]").forEach(b => b.onclick = () => { const k = b.dataset.day; $$(".cday").forEach(x => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "true"); $("#dhead").innerHTML = `${dayLabel(k)} <button class="btn" id="evaddday" style="float:right;min-height:34px">+ Add</button>`; $("#dlist").innerHTML = (byDay[k] || []).map(row).join("") || `<p class="muted">Nothing on this day.</p>`; $("#evaddday").onclick = () => eventSheet({ date: k }, carsL); wire(); });
     },
   };
 }
