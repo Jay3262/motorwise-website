@@ -1,6 +1,36 @@
 {
   "cars": [
     {
+      "id": "MW009",
+      "status": "available",
+      "plate": "KV59 MVP",
+      "make": "Vauxhall",
+      "model": "Astra",
+      "trim": "1.8 VVT SRI",
+      "year": 2009,
+      "reg": "2009 (59)",
+      "price": 1395,
+      "mileage": 95963,
+      "mileageApprox": false,
+      "fuel": "Petrol",
+      "trans": "Manual",
+      "engineCc": 1800,
+      "colour": "Blue",
+      "body": "Estate",
+      "keys": 2,
+      "motFull": "5 December 2027",
+      "desc": "A 2009 Vauxhall Astra 1.8 VVT SRI in blue, petrol manual. It has 95,963 miles. It comes with 1 key. MOT until 5 December 2027. We've listed the one fault we know about below, with photos where there's damage, so there are no surprises. Viewings by appointment on Ramsden Road, Hereford.",
+      "equip": [],
+      "issues": [
+        "Various bodywork dents, scratches, paint chips and bumper damage. Corrosion to both sills, front wings and driver's side rear quarter panel. Damaged passenger-side wing mirror, scratched driver's mirror and alloy wheels. Torn driver's seat upholstery and rear door trim, interior scuffs and missing front passenger and passenger-side rear headrests"
+      ],
+      "photos": [
+        "/images/stock/kv59mvp/bf14649d-65e.jpg"
+      ],
+      "featured": false,
+      "added": "2026-12-05"
+    },
+    {
       "id": "MW010",
       "status": "available",
       "plate": "CV12 NRN",
