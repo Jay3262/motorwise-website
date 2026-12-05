@@ -95,7 +95,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
+  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -104,7 +104,7 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", handover: "customers", admin: "admin" }[route] || "today";
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", cash: "money", handover: "customers", admin: "admin" }[route] || "today";
   const tabs = [["today", "Today", I.today], ["diary", "Diary", I.viewing], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.handover], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
@@ -861,6 +861,43 @@ async function viewing(id) {
 }
 
 /* ---------------- Money ---------------- */
+const moneyTabs = cur => [["money", "Accounts"], ["cash", "Cash in & out"], ["planner", "Planner"]].map(([k, l]) => `<a role="tab" href="#${k}" aria-pressed="${k === cur}">${l}</a>`).join("");
+
+// Cash in & out: every payment recorded, money in vs money out, by month and all time.
+const OUT_TYPES = ["purchase", "expense", "overhead", "refund", "sor_payout"];
+const CASH_LABEL = { purchase: "Cars bought", expense: "Car costs", overhead: "Overheads", refund: "Refunds", sor_payout: "Paid to SOR owners", deposit: "Deposits", part_payment: "Part-payments", balance: "Balances" };
+async function cashScreen() {
+  const [txs, carsL] = await Promise.all([S.store.list("transactions"), S.store.list("cars")]);
+  const carById = Object.fromEntries(carsL.map(c => [c.id, c]));
+  const rows = txs.filter(t => IN_TYPES.includes(t.type) || OUT_TYPES.includes(t.type)).map(t => ({ ...t, amt: Number(t.amount) || 0, inn: IN_TYPES.includes(t.type), m: (t.date || t.created_at || "").slice(0, 7) }));
+  const tot = list => { const i = list.filter(r => r.inn).reduce((a, r) => a + r.amt, 0), o = list.filter(r => !r.inn).reduce((a, r) => a + r.amt, 0); return { i, o, n: i - o }; };
+  const thisM = todayISO().slice(0, 7);
+  const all = tot(rows), mon = tot(rows.filter(r => r.m === thisM));
+  const months = [...new Set(rows.map(r => r.m).filter(Boolean))].sort().reverse();
+  const box = (title, t) => `<div class="panel cashbox"><h2>${title}</h2>
+    <div class="cashrow"><div><span class="k">Money in</span><b class="in">${money(t.i)}</b></div><div><span class="k">Money out</span><b class="out">${money(t.o)}</b></div></div>
+    <div class="cashnet ${t.n < 0 ? "neg" : ""}"><span>Net</span><b>${t.n < 0 ? "−" : "+"}${money(Math.abs(t.n))}</b></div></div>`;
+  const split = list => { const g = {}; list.forEach(r => { const k = r.type === "expense" && r.category ? r.category : CASH_LABEL[r.type] || r.type; g[k] = (g[k] || 0) + r.amt; }); return Object.entries(g).sort((a, b) => b[1] - a[1]); };
+  const mRows = rows.filter(r => r.m === thisM);
+  const list = (items, cls) => items.length ? items.map(([k, v]) => `<div class="row between"><span>${esc(k)}</span><b class="${cls}">${money(v)}</b></div>`).join("") : `<p class="muted">Nothing yet this month.</p>`;
+  const maxM = Math.max(1, ...months.map(m => { const t = tot(rows.filter(r => r.m === m)); return Math.max(t.i, t.o); }));
+  const carTxt = r => { const c = carById[r.car_id]; return c ? `${c.stock_id ? c.stock_id + " " : ""}${[c.make, c.model].filter(Boolean).join(" ")}` : ""; };
+  const recent = [...mRows].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  return {
+    title: "Cash in & out",
+    html: `<div class="cashpage"><div class="chips seg" role="tablist" style="margin-bottom:12px">${moneyTabs("cash")}</div>
+    <div class="grid2 cashgrid">${box(new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" }), mon)}${box("All time", all)}</div>
+    <div class="panel"><h2>Month by month</h2>${months.length ? `<div class="mbars">${months.map(m => { const t = tot(rows.filter(r => r.m === m)); return `<div class="mrow"><span class="ml">${monthLabel(m)}</span>
+      <div class="mb"><i class="in" style="width:${(t.i / maxM) * 100}%"></i><i class="out" style="width:${(t.o / maxM) * 100}%"></i></div>
+      <span class="mv"><span class="in">+${money(t.i)}</span> <span class="out">−${money(t.o)}</span> <b class="${t.n < 0 ? "out" : "in"}">${t.n < 0 ? "−" : "+"}${money(Math.abs(t.n))}</b></span></div>`; }).join("")}</div>
+      <table class="t"><thead><tr><th>Month</th><th class="r">In</th><th class="r">Out</th><th class="r">Net</th></tr></thead><tbody>${months.map(m => { const t = tot(rows.filter(r => r.m === m)); return `<tr><td>${monthLabel(m)}</td><td class="r">${money(t.i)}</td><td class="r">${money(t.o)}</td><td class="r ${t.n < 0 ? "out" : "in"}"><b>${t.n < 0 ? "−" : ""}${money(Math.abs(t.n))}</b></td></tr>`; }).join("")}
+      <tr class="tot"><td><b>All time</b></td><td class="r"><b>${money(all.i)}</b></td><td class="r"><b>${money(all.o)}</b></td><td class="r ${all.n < 0 ? "out" : "in"}"><b>${all.n < 0 ? "−" : ""}${money(Math.abs(all.n))}</b></td></tr></tbody></table>` : `<p class="muted">No payments recorded yet.</p>`}</div>
+    <div class="grid2"><div class="panel"><h2>In this month</h2>${list(split(mRows.filter(r => r.inn)), "in")}</div><div class="panel"><h2>Out this month</h2>${list(split(mRows.filter(r => !r.inn)), "out")}</div></div>
+    <div class="panel"><h2>Every payment this month</h2>${recent.length ? `<table class="t"><tbody>${recent.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.type === "expense" && r.category ? r.category : CASH_LABEL[r.type] || r.type)}${carTxt(r) ? `<div class="muted small">${esc(carTxt(r))}</div>` : ""}</td><td class="r ${r.inn ? "in" : "out"}"><b>${r.inn ? "+" : "−"}${money(r.amt)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing yet this month.</p>`}</div>
+    <p class="muted small">Money in is deposits, part-payments and balances taken. Money out is cars bought, car costs, overheads, refunds and payments to sale-or-return owners. This is cash moved, not profit: profit is on the Accounts tab.</p></div>`,
+  };
+}
+
 async function moneyScreen(period = "month") {
   const [carsL, txs] = await Promise.all([S.store.list("cars"), S.store.list("transactions")]);
   const M = accountsModel(carsL, txs, period);
@@ -873,7 +910,7 @@ async function moneyScreen(period = "month") {
   const carCell = c => `<a href="#money-car/${c.id}">${c.stock_id ? `<b>${esc(c.stock_id)}</b> ` : ""}<span class="plate sm">${esc(c.reg)}</span> ${esc([c.make, c.model].filter(Boolean).join(" "))}</a>`;
   return {
     title: "Accounts",
-    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${[["money", "Accounts"], ["planner", "Planner"]].map(([k, l]) => `<a role="tab" href="#${k}" aria-pressed="${k === "money"}">${l}</a>`).join("")}</div>
+    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${moneyTabs("money")}</div>
     <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="chips" role="group" aria-label="Period">${[["month", "This month"], ["last", "Last month"], ["year", "This year"], ["all", "All time"]].map(([k, l]) => `<button aria-pressed="${k === period}" data-p="${k}">${l}</button>`).join("")}</div>
       <div class="btns" style="margin:0"><button class="btn primary" id="pdf">Download accounts PDF</button><button class="btn" id="exp">Spreadsheets for accountant</button></div></div>
     ${(() => { const rows = val.rows; const cnt = rows.filter(r => r.margin != null); const waiting = cnt.reduce((t, r) => t + r.margin, 0);
@@ -1687,7 +1724,7 @@ async function plannerScreen() {
   const set = P.cash_date;
   return {
     title: "Planner",
-    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${[["money", "Accounts"], ["planner", "Planner"]].map(([k, l]) => `<a role="tab" href="#${k}" aria-pressed="${k === "planner"}">${l}</a>`).join("")}</div>
+    html: `<div class="chips seg" role="tablist" style="margin-bottom:12px">${moneyTabs("planner")}</div>
     ${!set ? `<div class="flag amber"><b>Start here:</b> put in how much cash the business has right now (bank plus cash in hand). Everything below works from that number.</div>` : ""}
     <div class="kpis big4">
       <div class="kpi hero"><span class="k">You can spend on stock today</span><span class="v">${money(spendNow)}</span><span class="muted">${spendNow ? `about ${Math.max(0, Math.floor(spendNow / avgBuy))} car${Math.floor(spendNow / avgBuy) === 1 ? "" : "s"} at your average ${money(avgBuy)} bought and prepped` : "hold off buying until money comes in"}</span></div>
