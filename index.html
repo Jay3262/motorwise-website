@@ -826,6 +826,24 @@ body.enq-open .fab{display:none}
 .wb.nomot{background:#FDECEC;color:#B3261E}
 .chanbar{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:12px;background:#E7F6EE;color:#0B3D24;text-decoration:none;max-width:720px}.chanbar svg{width:22px;flex:none;color:#137a3f}.chanbar span{flex:1;font-size:15px}.chanbar em{font-style:normal;font-weight:800;background:#137a3f;color:#fff;padding:8px 14px;border-radius:999px;white-space:nowrap}
 .enq-ch{display:block;text-align:center;margin:12px 0 0;font-size:14px;font-weight:700;color:#137a3f}
+.xstrip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;padding:10px 16px;background:#B3122E;color:#fff;text-decoration:none;font:600 15px/1.3 var(--head);text-align:center}
+.xstrip .xs-t{font-weight:800}.xstrip .xs-c b{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:6px;margin-left:4px}
+.xstrip:hover .xs-l{text-decoration:underline}
+@media (max-width:640px){.xstrip .xs-l{display:none}.xstrip{font-size:14px}}
+.xsale{background:linear-gradient(180deg,#7E0C22,#5A0818);color:#fff;padding:48px 0 52px}
+.xsale .xtop{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.xsale .xkick{font:800 15px/1 var(--head);letter-spacing:.02em;color:#FFD9A8;margin:0 0 10px}
+.xsale h2{color:#fff;font-size:clamp(34px,5vw,56px);line-height:1.02;letter-spacing:-.03em;margin:0;max-width:16ch}
+.xsale .xsub{color:#FBE3E7;font-size:18px;margin:12px 0 0;max-width:52ch}
+.xcdw p{margin:0 0 8px;color:#FFD9A8;font-weight:700;font-size:15px}
+.xcd{display:flex;gap:10px}.xcd div{background:#fff;color:#7E0C22;border-radius:14px;min-width:78px;padding:12px 10px 10px;text-align:center}
+.xcd b{display:block;font:800 40px/1 var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.xcd span{font-size:13px;font-weight:700;color:#5b2430}
+@media (max-width:640px){.xcdw{width:100%}.xcd div{min-width:0;flex:1;padding:10px 4px}.xcd b{font-size:30px}}
+.xsale .card{color:var(--ink)}
+.xfoot{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:26px}.xfoot span{color:#FBE3E7;font-size:14px}
+s.was{font-size:.5em;font-weight:600;color:#8a96a3;text-decoration-thickness:2px;margin-right:4px;vertical-align:middle;letter-spacing:0}
+.savetag{display:inline-block;margin-top:10px;background:#B3122E;color:#fff;font:800 13px/1 var(--head);padding:7px 10px;border-radius:999px}
+.pricebox .savetag{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -899,7 +917,7 @@ const REVIEWS = [];
 let SEED=[]; // stock now lives in data/stock.json (edit it at /admin)
 function normalise(v){
  v={equip:[],issues:[],photos:[],status:"available",featured:false,added:"2026-01-01",mileageApprox:false,trim:"",...v};
- ["price","mileage","year","engineCc","doors","seats"].forEach(k=>{const raw=v[k],n=Number(raw);v[k]=(raw===""||raw==null||!isFinite(n)||(n===0&&k!=="mileage"))?null:n});
+ ["price","was","mileage","year","engineCc","doors","seats"].forEach(k=>{const raw=v[k],n=Number(raw);v[k]=(raw===""||raw==null||!isFinite(n)||(n===0&&k!=="mileage"))?null:n});
  if(v.motFull&&!v.mot){const m=String(v.motFull).trim().match(/([A-Za-z]+)\s+(\d{4})$/);v.mot=m?m[1]+" "+m[2]:v.motFull}
  v.photos=(v.photos||[]).map(x=>typeof x==="string"?x:(x&&(x.src||x.image))).filter(Boolean);
  v.equip=(v.equip||[]).filter(Boolean);v.issues=(v.issues||[]).filter(Boolean);
@@ -917,6 +935,22 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB");
 const vprice=v=>v.price?gbp(v.price):"Call for price";
+let EVENT=null;
+const eventLive=()=>!!(EVENT&&EVENT.ends&&new Date(EVENT.ends)>new Date()&&(!EVENT.starts||new Date(EVENT.starts)<=new Date()));
+const cut=v=>v.status!=="sold"&&v.was&&v.price&&v.was>v.price;
+const pricehtml=v=>cut(v)?`<s class="was" aria-label="was ${gbp(v.was)}">${gbp(v.was)}</s> ${gbp(v.price)}`:vprice(v);
+const saveTag=v=>cut(v)?`<span class="savetag">${eventLive()?esc(EVENT.badge||"Sale")+": ":""}save ${gbp(v.was-v.price)}</span>`:"";
+const cdParts=()=>{let t=Math.max(0,new Date(EVENT.ends)-new Date());const d=Math.floor(t/864e5);t-=d*864e5;const h=Math.floor(t/36e5);t-=h*36e5;const m=Math.floor(t/6e4);t-=m*6e4;return{d,h,m,s:Math.floor(t/1e3)}};
+const pad=n=>String(n).padStart(2,"0");
+function eventStrip(){
+ let el=$("#xstrip");
+ if(!eventLive()){el&&el.remove();return}
+ if(!el){el=document.createElement("a");el.id="xstrip";el.className="xstrip";el.href="#christmas-sale";$("header.top").after(el)}
+ const c=cdParts();
+ el.innerHTML=`<span class="xs-t">🎄 ${esc(EVENT.name)}</span><span class="xs-l">${esc(EVENT.strip||"")}</span><span class="xs-c">Ends in <b>${c.d}d ${pad(c.h)}h ${pad(c.m)}m ${pad(c.s)}s</b></span>`;
+}
+function tickEvent(){eventStrip();const c=$("#xcd");if(c&&eventLive()){const p=cdParts();c.innerHTML=[["d","days"],["h","hours"],["m","mins"],["s","secs"]].map(([k,l])=>`<div><b>${k==="d"?p[k]:pad(p[k])}</b><span>${l}</span></div>`).join("")}}
+setInterval(tickEvent,1000);
 const pnum=v=>v.price||1e9;
 const miles=(n,approx)=>n==null||n===""?"":(approx?"Approx. ":"")+Number(n).toLocaleString("en-GB")+" miles";
 const slug=s=>String(s).toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -1098,7 +1132,7 @@ function VehicleCard(v){
   <div class="ph">${pic(v)}<div class="tags">${["sold","reserved"].includes(v.status)?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband" aria-hidden="true">Reserved</div>`:`<div class="soldband avband" aria-hidden="true">Available</div>`}</div>
   <div class="body">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
-   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:vprice(v)}</div>${MotBadge(v)}</div>
+   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}</div>${saveTag(v)}
    ${v.trim?`<div class="variant">${esc(v.trim)}</div>`:""}
    <div class="specs"><span>${esc(v.reg)}</span>${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
    ${v.status==="sold"?`<span class="view">View car ${ICON.arrow}</span>`:`<button type="button" class="btn enqbtn" data-enq="${esc(v.id)}">${ICON.chat} Enquire now</button>`}
@@ -1291,6 +1325,13 @@ PAGES.home=()=>{
   <li>${ICON.swap}<span>Part exchange welcome</span></li>
  </ul></div></div>
 
+ ${eventLive()?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price)),rest=live.filter(v=>!cut(v)),pick=[...deals,...rest].slice(0,4),maxs=Math.max(0,...deals.map(v=>v.was-v.price));return `
+ <section class="xsale" id="christmas-sale" aria-labelledby="xh"><div class="wrap">
+  <div class="xtop"><div><p class="xkick">🎄 ${esc(EVENT.name)}</p><h2 id="xh">${esc(EVENT.headline||EVENT.name)}</h2><p class="xsub">${esc(EVENT.sub||"")}${maxs?` Save up to ${gbp(maxs)}.`:""}</p></div>
+  <div class="xcdw"><p>Sale ends ${esc(EVENT.endsLabel||"")}</p><div class="xcd" id="xcd"></div></div></div>
+  ${Grid(pick)}
+  <div class="xfoot"><a class="btn btn-go" href="#used-cars">See every car</a>${waBtn("Reserve on WhatsApp","","btn-wa")}<span>${esc(EVENT.small||"")}</span></div>
+ </div></section>`})():""}
  <section class="sec" aria-labelledby="inh"><div class="wrap">
   <div class="shead"><div><h2 id="inh">In stock now</h2><p class="lede">Fresh on the yard. Prices include everything, with nothing added on.</p></div>${n?`<a class="arrow" href="#used-cars">See all ${n} cars ${ICON.arrow}</a>`:""}</div>
   ${Grid(shown.slice(0,8))}
@@ -1434,7 +1475,7 @@ PAGES.car=(h)=>{
   <aside class="buy" aria-label="Price and enquiry">
    <div class="title">${isNew(v)&&!sold?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pill("grey","New arrival")}</div>`:""}
     <h1>${esc(v.year)} ${esc(title(v))}</h1><p>${esc(v.trim)}</p></div>
-   <div class="pricebox"><div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:vprice(v)}</div>${MotBadge(v)}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
+   <div class="pricebox">${sold?"":saveTag(v)}<div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
    <dl class="keyspec">${[["Registered",v.reg],["Mileage",miles(v.mileage,v.mileageApprox)],["Fuel",v.fuel],["Gearbox",v.trans],["Engine",v.engineCc?litres(v.engineCc):(v.engine||"").replace(/ litre.*/i,"L")],["Body",v.body],["Colour",v.colour],["Keys",v.keys?`${v.keys} key${v.keys>1?"s":""}`:""],["MOT until",v.motFull]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
    ${sold?`<div class="callout">This car has been sold. Tell us what you're after and we'll let you know when something similar comes in.</div><div class="actions"><button type="button" class="btn enqbtn big" data-enq="${esc(v.id)}">${ICON.chat} Find me one like this</button></div>`:`
    <div class="actions">
@@ -1738,12 +1779,13 @@ PAGES.notfound=()=>{setMeta("Page not found");return `<div class="wrap" style="p
       e.g. /used-cars/volkswagen-golf-1-4-tsi-match-ts1012)
    ============================================================ */
 let CLEAN=[], lastPage="";
+let app_sale=false;
 function route(){
  const h=decodeURIComponent(location.hash.slice(1))||"home";
  if(["viewing","enquire","question"].includes(h)&&lastPage==="car")return;
  CLEAN.forEach(f=>f());CLEAN=[];document.removeEventListener("click",clearHandler);
  $("#ld-page").textContent="";document.body.style.overflow="";
- let key=h.startsWith("car-")?"car":h.startsWith("used-cars")?"used-cars":(h==="warranty"||h==="our-standards")?"buying-with-confidence":h==="sell-your-car"?"part-exchange":h;
+ let key=h==="christmas-sale"?(app_sale=true,"home"):h.startsWith("car-")?"car":h.startsWith("used-cars")?"used-cars":(h==="warranty"||h==="our-standards")?"buying-with-confidence":h==="sell-your-car"?"part-exchange":h;
  const page=PAGES[key]||PAGES.notfound;
  const app=$("#app");app.style.animation="none";app.offsetHeight;app.style.animation="";
  app.innerHTML=page(h);
@@ -1752,7 +1794,8 @@ function route(){
  $('link[rel=canonical]').href=CONFIG.siteUrl+"/";
  try{page.after&&page.after(h)}catch(err){console.error(err)}
  if(key==="cookies")$("#reopen-cookie")?.addEventListener("click",()=>cookieBanner(true));
- window.scrollTo(0,0);app.focus({preventScroll:true});reveal();
+ window.scrollTo(0,0);app.focus({preventScroll:true});reveal();tickEvent();
+ if(app_sale){app_sale=false;setTimeout(()=>{const x=$("#christmas-sale");x&&x.scrollIntoView({behavior:"smooth"})},60)}
 }
 let io;
 const RV="main section h2,main section .lede,main .tile,main .drag li,main .fcard,main .sheet .it,main .card,main .steps li,main .ed,main .photoband";
@@ -1810,11 +1853,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#enq").hidden)c
 window.addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#mnav").dataset.open==="true"){menu(false);$("#menubtn").focus()}});
 { let cached=null; try{cached=JSON.parse(localStorage.getItem("mw-stock")||"null")}catch{}
-  if(cached&&cached.cars){STOCK=cached.cars.map(normalise);route()}
+  if(cached&&cached.cars){STOCK=cached.cars.map(normalise);EVENT=cached.event||null;route();tickEvent()}
   fetch(`${RAW}/data/stock.json?v=${Math.floor(Date.now()/60000)}`).then(r=>r.ok?r.text():Promise.reject(r.status)).catch(()=>fetch("/data/stock.json",{cache:"no-cache"}).then(r=>r.ok?r.text():Promise.reject(r.status))).then(t=>{
    const fresh=!cached||JSON.stringify(cached)!==JSON.stringify(JSON.parse(t));
    try{localStorage.setItem("mw-stock",t)}catch{}
-   STOCK=(JSON.parse(t).cars||[]).map(normalise);STOCK_ERR=false;
+   {const j=JSON.parse(t);STOCK=(j.cars||[]).map(normalise);EVENT=j.event||null}STOCK_ERR=false;tickEvent();
    // only redraw pages that show stock, so nobody loses a half-filled form
    const r=(location.hash.slice(1).split("--")[0]||"home");
    if(!cached||(fresh&&(r==="home"||r==="used-cars"||r.startsWith("car-")))){const y=scrollY;route();if(cached)scrollTo(0,y)}

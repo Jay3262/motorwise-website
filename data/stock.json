@@ -158,7 +158,7 @@
       "trim": "Prestige BlueHDi 120",
       "year": 2016,
       "reg": "2016 (66)",
-      "price": 2995,
+      "price": 2495,
       "mileage": null,
       "mileageApprox": false,
       "fuel": "Diesel",
@@ -185,7 +185,8 @@
       "body": "Hatchback",
       "motFull": "December 2027",
       "motNotes": "Sold with a fresh MOT, valid until December 2027.",
-      "serviceHistory": "Lots of service history, and just serviced."
+      "serviceHistory": "Lots of service history, and just serviced.",
+      "was": 2995
     },
     {
       "id": "MW001",
@@ -265,7 +266,7 @@
       "trim": "118d",
       "year": 2011,
       "reg": "2011 (11)",
-      "price": 1495,
+      "price": 1395,
       "mileage": null,
       "mileageApprox": false,
       "fuel": "Diesel",
@@ -284,7 +285,8 @@
       "body": "Hatchback",
       "doors": 3,
       "engineCc": null,
-      "motNotes": "Passed 16 March 2026 at 121,243 miles. Advisories: corrosion on the rear subframe and both rear springs (not seriously weakened), worn front brake discs and pads, light oil misting on the offside front shock absorber, and a worn nearside front strut bush."
+      "motNotes": "Passed 16 March 2026 at 121,243 miles. Advisories: corrosion on the rear subframe and both rear springs (not seriously weakened), worn front brake discs and pads, light oil misting on the offside front shock absorber, and a worn nearside front strut bush.",
+      "was": 1495
     },
     {
       "id": "MW004",
@@ -347,5 +349,16 @@
       "motFull": "12 March 2027",
       "motNotes": "Passed 28 February 2026 at 102,369 miles. Advisories: a small oil leak and worn bushes on both front suspension arms."
     }
-  ]
+  ],
+  "event": {
+    "name": "Christmas Sale",
+    "badge": "Christmas Sale",
+    "starts": "2026-12-05T00:00:00Z",
+    "ends": "2026-12-24T17:00:00Z",
+    "endsLabel": "Christmas Eve, 5pm",
+    "headline": "Christmas prices cut",
+    "sub": "We've dropped prices for Christmas. Same honest cars, fully prepped, no admin fees.",
+    "strip": "Prices cut on our cars. Tap to see the deals",
+    "small": "Sale prices are cut from the price we advertised before. Every fault we know about is still listed on each car."
+  }
 }
