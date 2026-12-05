@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CARS = {c["id"]: c for c in json.load(open(os.path.join(ROOT, "data/stock.json")))["cars"]}
 TAGS = {"new": ("New in", "#A9E6D8", "#0B2A26"), "soon": ("Coming soon", "#FFFFFF", "#101F32"), "price": ("Just reduced", "#F2B33D", "#2B1D02"),
-        "reserved": ("Reserved", "#F2B33D", "#2B1D02"), "sold": ("Sold", "#E5484D", "#FFFFFF"), "bump": ("Still available", "#A9E6D8", "#0B2A26")}
+        "reserved": ("Reserved", "#F2B33D", "#2B1D02"), "sold": ("Sold", "#E5484D", "#FFFFFF"), "bump": ("Still available", "#A9E6D8", "#0B2A26"), "xmas": ("Christmas Sale", "#B3122E", "#FFFFFF")}
 e = html.escape
 SCALE = 2048 / 1080  # output 2048x2560: the largest size Facebook keeps without re-compressing
 def prep_photo(path, crop=False):
@@ -67,15 +67,17 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 .facts{{display:grid;grid-template-columns:repeat({max(1,len(facts(c)))},1fr);gap:12px;margin-top:38px}}
 .fact{{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 20px}}
 .fact span{{display:block;font-size:22px;color:#9FB2C4;font-weight:500}} .fact b{{display:block;font-size:31px;font-weight:800;margin-top:4px;white-space:nowrap}}
-.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
-.foot span{{font-weight:500;color:#DDF5EF}}
+.foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:{"#B3122E" if kind=="xmas" else "#087C70"};display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
+.foot span{{font-weight:500;color:#F3E3E6}}
+.wasb{{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}} .wasb s{{font-size:44px;font-weight:700;color:#9FB2C4;text-decoration-thickness:4px}}
+.wasb span{{background:#B3122E;color:#fff;font-size:28px;font-weight:800;padding:8px 16px;border-radius:999px}}
 </style></head><body>
 <div class="ph"></div><div class="tag">{e(tag)}</div>
 <div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
 <div class="panel"><div class="sub">{e(sub)}</div><h1>{e(title)}</h1>{f'<div class="trim">{e(trim)}</div>' if trim else ""}
-<div class="prow"><div class="price">{e(price)}</div>{'<div class="nofee">No admin fees</div>' if kind!="sold" else ""}</div>
+<div class="prow"><div class="price">{e(price)}</div>{f'<div class="wasb"><s>£{int(c["was"]):,}</s><span>Save £{int(c["was"])-int(c["price"]):,}</span></div>' if kind!="sold" and c.get("was") and c.get("price") and c["was"]>c["price"] else ('<div class="nofee">No admin fees</div>' if kind!="sold" else "")}</div>
 <div class="facts">{fx}</div></div>
-<div class="foot"><div>WhatsApp 07424 947219</div><span>Ramsden Road, Hereford</span></div>
+<div class="foot"><div>WhatsApp 07424 947219</div><span>{"Sale ends Christmas Eve" if kind=="xmas" else "Ramsden Road, Hereford"}</span></div>
 </body></html>'''
 def main(args):
     out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); done = []
@@ -173,7 +175,7 @@ def versus(slug, tag, head, id1, id2):
     def tile(c, letter):
         b = photo_b64(c); sz = fit(560, 380)
         return f'''<div class="car"><div class="ph" style="background-image:url(data:image/jpeg;base64,{b});background-size:{sz}"><i>{letter}</i></div>
-<div><div class="nm">{e(c["make"])} {e(c["model"])}</div><div class="tr">{e(" · ".join(x for x in [str(c.get("year","")), c.get("fuel") or "", c.get("trans") or ""] if x))}</div><div class="pr">£{int(c["price"]):,}</div></div></div>'''
+<div><div class="nm">{e(c["make"])} {e(c["model"])}</div><div class="tr">{e(" · ".join(x for x in [str(c.get("year","")), c.get("fuel") or "", c.get("trans") or ""] if x))}</div><div class="pr">£{int(c["price"]):,}{f' <s style="font-size:40px;color:#9FB2C4;font-weight:700;letter-spacing:0">£{int(c["was"]):,}</s>' if c.get("was") and c["was"]>c["price"] else ""}</div></div></div>'''
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative;padding:64px 64px 0}}
 .top{{display:flex;justify-content:space-between;align-items:center}}
