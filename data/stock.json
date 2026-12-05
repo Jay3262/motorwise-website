@@ -1,6 +1,34 @@
 {
   "cars": [
     {
+      "id": "MW010",
+      "status": "available",
+      "plate": "CV12 NRN",
+      "make": "Skoda",
+      "model": "Fabia",
+      "trim": "1.6 TDI CR 90 SE",
+      "year": 2012,
+      "reg": "2012 (12)",
+      "price": 1295,
+      "mileage": 144945,
+      "mileageApprox": false,
+      "fuel": "Diesel",
+      "trans": "Manual",
+      "colour": "Grey",
+      "keys": 1,
+      "motFull": "5 December 2027",
+      "desc": "A 2012 Skoda Fabia 1.6 TDI CR 90 SE in grey, diesel manual. It has 144,945 miles. It comes with 1 key. MOT until 5 December 2027. Service history: partial. We've listed the one fault we know about below, with photos where there's damage, so there are no surprises. Viewings by appointment on Ramsden Road, Hereford.",
+      "equip": [],
+      "issues": [
+        "Stone chips to bonnet, scratches to rear bumper, passenger-side rear door and tailgate. Corrosion to roof, both front wipers and driver's side rear alloy wheel. Scratched driver's side front alloy. Delamination to front and rear screens, damaged driver's door seal and tailgate opening/closing fault. Torn driver's seat back upholstery and scratches to all four door shuts"
+      ],
+      "photos": [
+        "/images/stock/cv12nrn/b2ad7c43-c14.jpg"
+      ],
+      "featured": false,
+      "added": "2026-12-05"
+    },
+    {
       "id": "MW008",
       "status": "sold",
       "plate": "RV61 KXD",
@@ -349,16 +377,5 @@
       "motFull": "12 March 2027",
       "motNotes": "Passed 28 February 2026 at 102,369 miles. Advisories: a small oil leak and worn bushes on both front suspension arms."
     }
-  ],
-  "event": {
-    "name": "Christmas Sale",
-    "badge": "Christmas Sale",
-    "starts": "2026-12-05T00:00:00Z",
-    "ends": "2026-12-24T17:00:00Z",
-    "endsLabel": "Christmas Eve, 5pm",
-    "headline": "Christmas prices cut",
-    "sub": "We've dropped prices for Christmas. Same honest cars, fully prepped, no admin fees.",
-    "strip": "Prices cut on our cars. Tap to see the deals",
-    "small": "Sale prices are cut from the price we advertised before. Every fault we know about is still listed on each car."
-  }
+  ]
 }
