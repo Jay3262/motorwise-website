@@ -1,42 +1,6 @@
 {
   "cars": [
     {
-      "id": "MW011",
-      "status": "available",
-      "plate": "BC11 WGK",
-      "make": "Volkswagen",
-      "model": "Golf",
-      "trim": "GTD",
-      "year": 2011,
-      "reg": "2011 (11)",
-      "price": 2695,
-      "mileage": null,
-      "mileageApprox": false,
-      "fuel": "Diesel",
-      "trans": "Manual",
-      "engine": "2.0 Diesel",
-      "colour": "Red",
-      "body": "Hatchback",
-      "doors": 3,
-      "keys": 1,
-      "motFull": "5 January 2027",
-      "desc": "A 2011 Volkswagen Golf in red, diesel manual. It comes with 1 key. MOT until 5 January 2027. Come and have a look, or ask us anything you'd like checked first. Viewings by appointment on Ramsden Road, Hereford.",
-      "equip": [],
-      "issues": [],
-      "photos": [
-        "/images/stock/bc11wgk/7a961613-5f8.jpg",
-        "/images/stock/bc11wgk/58bc6d0f-44c.jpg",
-        "/images/stock/bc11wgk/731e7e4a-bf9.jpg",
-        "/images/stock/bc11wgk/2ad9489b-101.jpg",
-        "/images/stock/bc11wgk/f4e9d9c9-03c.jpg",
-        "/images/stock/bc11wgk/7e2e8211-0d2.jpg",
-        "/images/stock/bc11wgk/59436057-842.jpg",
-        "/images/stock/bc11wgk/29dbb76d-7d5.jpg"
-      ],
-      "featured": false,
-      "added": "2026-12-07"
-    },
-    {
       "id": "MW009",
       "status": "available",
       "plate": "KV59 MVP",
