@@ -180,7 +180,7 @@ async function today() {
     const have = new Set(photos.filter(p => p.car_id === c.id).map(p => p.slot)); const missing = SLOTS.filter(s => s[0] !== "damage" && !have.has(s[0]));
     if (missing.length) items.push({ pri: 4, href: `#car/${c.id}`, t: `Photos needed: ${esc(c.reg)}`, s: missing.map(m => m[1]).join(", "), tag: ["preparing", "Photos"] });
   }
-  for (const c of real.filter(c => c.status === "sold")) { const f = carFigures(c, txs, S.settings); if (f.owed > 0) items.push({ pri: 3.5, href: `#money-car/${c.id}`, t: `${money(f.owed)} balance due`, s: `${esc(custName(c.customer_id))} · ${esc(c.reg)}`, tag: ["new", "Owed"] }); }
+  for (const c of real.filter(c => c.status === "sold")) { const f = carFigures(c, txs, S.settings); if (f.owed > 0) items.push({ pri: 3.5, href: `#money-car/${c.id}`, t: `${money(f.owed)} not recorded as paid`, s: `${esc([c.stock_id, c.make, c.model].filter(Boolean).join(" "))} · sold ${fmtShort(c.sold_date)}${c.customer_id ? " · " + esc(custName(c.customer_id)) : ""}`, recv: { car: c.id, amt: f.owed } }); }
   for (const c of real.filter(c => c.sor && c.status === "sold")) { const ff = carFigures(c, txs, S.settings); if (ff.ownerOwed > 0) items.push({ pri: 2.2, href: `#car/${c.id}`, t: `Pay ${esc(c.sor_owner || "the owner")} ${money(ff.ownerOwed)}`, s: `Sale or return: ${esc(c.stock_id || c.reg)} has sold`, tag: ["failed", "Owed"] }); }
   for (const c of real.filter(c => c.sor && !OUT.includes(c.status) && c.sor_until && c.sor_until <= tdy)) items.push({ pri: 2.4, href: `#car/${c.id}`, t: `Sale or return agreement ended: ${esc(c.stock_id || c.reg)}`, s: `Agree a new date with ${esc(c.sor_owner || "the owner")} or return the car`, tag: ["prepared", "SOR"] });
   { const waiting = (await S.store.list("posts")).filter(p => p.status === "draft").length; if (waiting) items.push({ pri: 2.9, href: "#marketing", t: `${waiting} Facebook post${waiting === 1 ? "" : "s"} waiting for your OK`, s: "Read it, edit if you like, tap Approve", tag: ["prepared", "Marketing"] }); }
@@ -232,9 +232,10 @@ async function today() {
     </div><div class="col">
     <section class="panel tight" aria-label="Needs doing">
       <div style="padding:14px 16px 6px"><h2>Needs doing <span class="muted">${items.length || ""}</span></h2></div>
-      <div class="list">${items.length ? items.map(i => `<a href="${i.href}"><div class="grow"><div class="t">${i.t}</div><div class="s">${i.s}</div></div>${i.tag ? `<span class="tag ${i.tag[0]}">${i.tag[1]}</span>` : ""}<span class="chev">›</span></a>`).join("") : `<div class="empty">Nothing due.</div>`}</div>
+      <div class="list">${items.length ? items.map(i => `<a href="${i.href}"><div class="grow"><div class="t">${i.t}</div><div class="s">${i.s}</div></div>${i.recv ? `<button class="btn sm primary" data-recv="${i.recv.car}" data-amt="${i.recv.amt}">Record payment</button>` : i.tag ? `<span class="tag ${i.tag[0]}">${i.tag[1]}</span>` : ""}<span class="chev">›</span></a>`).join("") : `<div class="empty">Nothing due.</div>`}</div>
     </section>
     </div></div>`,
+    mount() { $$("[data-recv]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); txSheet({ car_id: b.dataset.recv, type: "balance", amount: Number(b.dataset.amt), date: todayISO() }); }); },
   };
 }
 const fmtShort = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
