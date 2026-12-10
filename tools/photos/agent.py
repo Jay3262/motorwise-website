@@ -106,14 +106,20 @@ def main():
     log = json.load(open(LOG)) if os.path.exists(LOG) else {}
     os.makedirs(REVIEW, exist_ok=True)
     lines, paid, changed = [], 0, False
+    made_from = {e["result"]: k for k, e in log.items() if e.get("result")}
     for car in stock.get("cars", []):
         kinds = car.get("photoKinds") or []
         title = f"{car.get('id')} {car.get('make', '')} {car.get('model', '')}".strip()
         for i, p in enumerate(list(car.get("photos", []))):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/")
-            if kind not in ("exterior", "graphic") or re.match(r"ai\d*-", os.path.basename(rel)):
+            if kind not in ("exterior", "graphic"):
                 continue
+            if re.match(r"ai\d*-", os.path.basename(rel)):
+                key = made_from.get(rel)                         # a finished photo: redo it only if its AI step failed
+                if not (key and log[key].get("retry") and TOKEN and paid < MAX_PAID):
+                    continue
+                rel = key
             if ONLY and rel not in ONLY:
                 continue
             entry = log.get(rel, {})
