@@ -94,7 +94,7 @@ async function render() {
   if (!S.user) return renderLogin();
   await loadSettings();
   if (S.mode === "github" && !S.synced) { S.synced = true; syncFromSite(); }
-  if (!S.laddered && S.live) { S.laddered = true; runLadder().then(d => { if (d.length) render(); }).catch(e => console.warn(e)); }
+  if (!S.laddered && S.live) { S.laddered = true; (S.mode === "github" ? refreshMarket().catch(() => 0) : Promise.resolve(0)).then(m => runLadder().then(d => { if (m || d.length) render(); })).catch(e => console.warn(e)); }
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
@@ -1491,7 +1491,7 @@ async function admin(section) {
 
     <details class="panel" ${open("services")}><summary><h2 style="display:inline">Connected services</h2></summary>
       <div style="display:grid;gap:8px;margin-top:12px">
-      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false], ["Photo agent (studio photos)", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
+      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false], ["Automatic market check (eBay)", S.mode === "github" && (() => { try { return !localStorage.getItem("mw-market-off") && !!localStorage.getItem("mw-market-ok"); } catch { return false; } })()], ["Photo agent (studio photos)", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
       ${S.mode === "github" ? `<button class="btn primary" id="testsign" type="button">Send me a sample signing email (to enquiries@)</button><button class="btn" id="testmail" type="button">Send a test email to enquiries@</button><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
       <p class="muted">WhatsApp messages are logged by pasting them into a lead. Automatic import needs the WhatsApp Business Platform (a separate number and a Meta business account).</p></div></details>
     <p class="muted" style="text-align:center">Motorwise Desk · ${S.live ? "Live" : "Sample mode"}</p>`,
@@ -1831,10 +1831,11 @@ function pricingPanel(c, pr, ld) {
     <h3 style="margin-top:6px">Similar cars for sale <span class="muted">${comps.length}</span></h3>
     <p class="muted" style="margin:0">Open a search, copy 3 to 6 similar ads (price, year, miles) and paste them in. Dealer ads count most: private ads are lifted ${pr.ps.private_uplift_pct}% to a dealer price.</p>
     <div class="slinks">${searchLinks(c).map(([l, u]) => `<a class="btn sm" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div>
-    <button class="btn block" id="pcomps">${comps.length ? "Add or edit similar cars" : "Add similar cars"}</button>
+    <div class="btns"><button class="btn primary" id="pauto2" type="button">Find similar cars automatically</button><button class="btn" id="pcomps">${comps.length ? "Add or edit by hand" : "Add by hand"}</button></div>
+    <p class="muted" style="margin:0">${c.market_auto_at ? `Last automatic check ${fmtDate(c.market_auto_at)}: ${c.market_auto_count || 0} found on eBay. It refreshes itself every 7 days.` : "The automatic check searches live eBay listings for the same make and model within 2 years and 60,000 miles, skipping spares or repairs and write-offs."}${(() => { try { const off = localStorage.getItem("mw-market-off"); return off ? ` <b class="neg">${esc(off)}</b>` : ""; } catch { return ""; } })()}</p>
     ${pr.comps.length ? `<details class="how"><summary>How the price was worked out</summary>
       <table class="t"><thead><tr><th>Similar car</th><th class="r">Advertised</th><th class="r">As if it were ours</th></tr></thead><tbody>
-      ${pr.comps.map(x => `<tr><td>${[x.year, x.mileage ? Number(x.mileage).toLocaleString("en-GB") + " mi" : "", x.seller === "private" ? "private" : "dealer", x.source].filter(Boolean).map(esc).join(" · ")}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">ad ↗</a>` : ""}${x.lines.length ? `<div class="muted">${x.lines.map(([k, v]) => `${esc(k)} ${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`).join("; ")}</div>` : ""}</td><td class="r num">${money(x.price)}</td><td class="r num">${money(x.adjusted)}</td></tr>`).join("")}
+      ${pr.comps.map(x => `<tr><td>${[x.year, x.mileage ? Number(x.mileage).toLocaleString("en-GB") + " mi" : "", x.seller === "private" ? "private" : "dealer", x.source, x.auto ? "auto" : ""].filter(Boolean).map(esc).join(" · ")}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">ad ↗</a>` : ""}${x.lines.length ? `<div class="muted">${x.lines.map(([k, v]) => `${esc(k)} ${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`).join("; ")}</div>` : ""}</td><td class="r num">${money(x.price)}</td><td class="r num">${money(x.adjusted)}</td></tr>`).join("")}
       </tbody></table>
       ${pr.mods.length ? `<p class="muted">This car: ${pr.mods.map(([k, v]) => `${esc(k)} ${v > 0 ? "+" : ""}${v}%`).join(" · ")} (applied to the market figures).</p>` : ""}
       <p class="muted">Rules: ${pr.ps.year_pct}% per year, ${pr.ps.mile_pct_per_10k}% per 10,000 miles, launch at ${pr.ps.launch_pctl}% up the market, prices end in ${pr.ps.ending === "none" ? "round tens" : pr.ps.ending.replace("/", " or ")}${pr.ps.snap_bands ? `, just under each £${pr.ps.band} search band` : ""}. Change them in Admin > Pricing rules.</p>
@@ -1891,6 +1892,7 @@ function mountPricing(c, pr, ld) {
       f.onsubmit = async e => { e.preventDefault(); const d = formData(f); close(); await setPrice(c, d.price, d.reason || "Price set by hand"); try { if (await pushPrice(c.id)) toast("Price saved. Website updated."); else toast("Price saved"); } catch (err) { toast("Price saved, website not updated: " + err.message, true); } render(); };
     });
   const pc = $("#pcomps"); if (pc) pc.onclick = () => compsSheet(c);
+  const pa2 = $("#pauto2"); if (pa2) pa2.onclick = async () => { pa2.disabled = true; pa2.textContent = "Searching eBay…"; try { const n = await fetchMarket(c); toast(n ? `${n} similar car${n > 1 ? "s" : ""} found. Prices updated.` : "No close matches on eBay right now. Add some by hand.", !n); render(); } catch (e) { try { if (/switched on|access|sign-in failed/i.test(e.message)) localStorage.setItem("mw-market-off", e.message); } catch { } toast(e.message, true); pa2.disabled = false; pa2.textContent = "Find similar cars automatically"; } };
   const pd = $("#pdue"); if (pd) pd.onclick = async () => { pd.disabled = true; await setPrice(c, ld.due.price, `Day ${ld.due.day} drop (${ld.due.label})`, { step: ld.due.i }); try { if (await pushPrice(c.id)) toast(`Dropped to ${money(ld.due.price)}. Website updated.`); else toast(`Dropped to ${money(ld.due.price)}`); } catch (e) { toast("Price saved, website not updated: " + e.message, true); } render(); };
   const pa = $("#pauto"); if (pa) pa.onchange = async e => { await S.store.update("cars", c.id, { auto_price: e.target.checked }); toast(e.target.checked ? "Price drops are automatic for this car" : "Price drops will wait for you"); };
 }
@@ -2069,4 +2071,30 @@ function mountCarTabs(c, tab) {
   $$("[data-tab-btn]").forEach(b => b.onclick = () => { show(b.dataset.tabBtn); const top = document.querySelector(".ctabs"); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView(); });
   // links to another tab of the same car switch tabs in place
   $$(`a[href^="#car/${c.id}/"]`).forEach(a => a.onclick = e => { const k = a.getAttribute("href").split("/")[2]; if (CAR_TABS.some(t => t[0] === k)) { e.preventDefault(); show(k); window.scrollTo(0, 0); } });
+}
+
+/* ---------------- Automatic market check (eBay Browse API via the market-comps function) ---------------- */
+// Hand-entered similar cars are kept; ones found automatically are replaced with fresh ones each time.
+async function fetchMarket(c, { quiet = false } = {}) {
+  if (S.mode !== "github") throw new Error("The automatic market check works when the Desk is opened from motorwisehereford.co.uk/desk");
+  const r = await S.store.invoke("market-comps", { make: c.make, model: c.model, year: c.year, mileage: c.mileage, fuel: c.fuel, gearbox: c.gearbox });
+  const cur = await S.store.get("cars", c.id);
+  const manual = (cur.comps || []).filter(x => !x.auto);
+  const found = (r.comps || []).map(x => ({ ...x, at: todayISO() }));
+  await S.store.update("cars", c.id, { comps: [...manual, ...found], comps_at: todayISO(), market_auto_at: todayISO(), market_auto_count: found.length });
+  try { localStorage.removeItem("mw-market-off"); localStorage.setItem("mw-market-ok", todayISO()); } catch { }
+  if (!quiet) await audit("market_checked", { car_id: c.id, found: found.length });
+  return found.length;
+}
+// Once a day, refresh the market for up to 6 cars whose check is over a week old, then apply price drops.
+async function refreshMarket() {
+  const key = "mw-market-" + todayISO();
+  try { if (localStorage.getItem(key) || localStorage.getItem("mw-market-off")) return 0; localStorage.setItem(key, "1"); } catch { }
+  const carsL = (await S.store.list("cars")).filter(c => ["available", "preparing"].includes(c.status) && !c.sample && c.make && c.model && (!c.market_auto_at || daysSince(c.market_auto_at) >= 7)).slice(0, 6);
+  let n = 0;
+  for (const c of carsL) {
+    try { await fetchMarket(c, { quiet: true }); n++; }
+    catch (e) { if (/switched on|access|sign-in failed/i.test(e.message)) { try { localStorage.setItem("mw-market-off", e.message); } catch { } } console.warn(e); break; }
+  }
+  return n;
 }
