@@ -1,8 +1,8 @@
 """Put a car photo into the Motorwise studio without changing the car.
 
 The car is cut out of the photo exactly as taken (rembg), scaled and placed on the turntable of
-tools/photos/studio-master.jpg so the logo stays clear, and grounded with a contact shadow and a
-faint floor reflection. The car's pixels are never altered.
+tools/photos/studio-master.jpg so the logo stays clear, and grounded with a contact shadow (no floor
+reflection). The car's pixels are never altered.
 
 compose(photo) -> (image, car_rgba, (x, y)) : the studio photo, the cut-out car and where it sits.
 paste_car(image, car_rgba, xy)               : puts the untouched car back on top of any image.
@@ -84,11 +84,6 @@ def ground(img, car, xy):
     """Contact shadow under the tyres and body, a soft ambient shadow, and a faint reflection."""
     x, y = xy; w, h = car.size; yb = y + h
     out = img.copy()
-    # reflection: mirrored car, very faint, fading quickly
-    ref = car.transpose(Image.FLIP_TOP_BOTTOM).crop((0, 0, w, int(h * 0.18)))
-    ra = np.asarray(ref.split()[-1]).astype(float) * np.linspace(0.05, 0, ref.height)[:, None]
-    ref.putalpha(Image.fromarray(ra.astype("uint8")))
-    out.paste(ref, (x, yb - 2), ref)
     # ambient shadow: wide soft ellipse
     sh = Image.new("L", img.size, 0)
     ImageDraw.Draw(sh).ellipse((x + w * 0.0, yb - h * 0.12, x + w * 1.0, yb + h * 0.07), fill=205)

@@ -12,7 +12,8 @@ tools/photos/done.json records what was done, so each photo is handled once and 
 result is re-applied if the Desk republishes a car with its original paths.
 """
 import json, os, sys
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps, ImageEnhance
+import numpy as np
 
 ROOT = os.getcwd()
 HERE = os.path.join(ROOT, "tools", "photos")
@@ -35,6 +36,16 @@ def fit(im):
     return bg
 
 
+INSIDE = ("interior", "dashboard", "boot", "other")
+
+
+def tidy_interior(im):
+    """Even out an inside photo: levels and a touch of sharpness, colours left as taken. Nothing is added or removed."""
+    im = ImageOps.autocontrast(im, cutoff=0.5, preserve_tone=True)
+    im = ImageEnhance.Brightness(im).enhance(1.04)
+    return im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=40, threshold=3))
+
+
 def from_graphic(im):
     """Old 'Coming soon' cards: keep the car photo from the top part, cropped to 4:3."""
     w, h = im.size
@@ -55,7 +66,21 @@ def main():
         for i, p in enumerate(car.get("photos", [])):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/"); name = os.path.basename(rel); folder = os.path.dirname(rel)
-            if name.startswith("fit-"):
+            inside = kind in INSIDE
+            if inside and not name.startswith("int-"):
+                src_rel = os.path.join(folder, name[4:]) if name.startswith("fit-") and os.path.exists(os.path.join(ROOT, folder, name[4:])) else rel
+                key = "int:" + src_rel
+                if key in done:
+                    res = done[key]
+                    new.append("/" + res if os.path.exists(os.path.join(ROOT, res)) else p); continue
+                out = fit(tidy_interior(Image.open(os.path.join(ROOT, src_rel)).convert("RGB")))
+                res = os.path.join(folder, "int-" + os.path.splitext(os.path.basename(src_rel))[0] + ".jpg")
+                if not DRY:
+                    out.save(os.path.join(ROOT, res), quality=86, optimize=True)
+                print(f"{car.get('id')} {src_rel} [{kind}]: inside photo tidied")
+                done[key] = res
+                new.append("/" + res); continue
+            if name.startswith(("fit-", "int-")):
                 new.append(p); continue
             if rel in done:
                 res = done[rel]

@@ -36,15 +36,15 @@ ONLY = [p.strip().lstrip("/") for p in os.environ.get("PHOTO_AGENT_ONLY", "").sp
 APPLY = os.environ.get("PHOTO_AGENT_APPLY", "1") != "0"
 MAX_PAID = int(os.environ.get("PHOTO_AGENT_MAX", "60"))
 MODEL = "google/nano-banana-2.1"
-VERSION = 2   # bump when the method changes, so earlier results are redone
+VERSION = 3   # bump when the method changes, so earlier results are redone
 
 PROMPT = (
     "This is a photo of a car standing in our car dealership photo studio. Keep the image exactly as it is: "
     "the same car in the same position, size and angle with every detail unchanged, the same wall, the same "
     "logo and lettering, the same teal light strip, the same floor and turntable, the same framing. "
     "Only add realistic grounding: soft dark contact shadows on the floor directly under each tyre and under "
-    "the body, a gentle ambient shadow spreading a little around the car on the turntable, and a very subtle "
-    "reflection of the car in the floor, as in a professional dealership studio photo. Do not move, resize, "
+    "the body, and a gentle ambient shadow spreading a little around the car on the turntable, as in a "
+    "professional dealership studio photo. No reflection of the car in the floor: the floor stays matt. Do not move, resize, "
     "redraw, repaint, clean or alter the car in any way, do not add any text, objects or number plates, and do "
     "not change the background. 4:3 landscape."
 )
