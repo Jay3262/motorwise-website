@@ -21,13 +21,15 @@ export const PRICING_DEFAULTS = {
   ],
   trade_out_day: 75,        // after this many days on sale, flag it to trade out or send to auction
   auto: true,               // apply due price drops automatically
+  mot_months: 3,            // MOT ending within this many months: put a fresh MOT on it before sale
+  mot_cost: 55,             // what a fresh MOT costs us (£), for the profit maths
   price_includes: "A full valet", // only list what really comes with every car (add the warranty once it is set up)
 };
 
 export function pricingSettings(settings) {
   const p = { ...PRICING_DEFAULTS, ...((settings && settings.pricing) || {}) };
   p.ladder = (Array.isArray(p.ladder) && p.ladder.length ? p.ladder : PRICING_DEFAULTS.ladder).map(s => ({ day: Number(s.day) || 0, pct: Number(s.pct) || 0, floor: !!s.floor })).sort((a, b) => a.day - b.day);
-  for (const k of ["target_margin", "min_margin", "band", "launch_pctl", "private_uplift_pct", "year_pct", "mile_pct_per_10k", "trade_out_day"]) p[k] = Number(p[k]) || 0;
+  for (const k of ["target_margin", "min_margin", "band", "launch_pctl", "private_uplift_pct", "year_pct", "mile_pct_per_10k", "trade_out_day", "mot_months", "mot_cost"]) { const n = Number(p[k]); p[k] = isFinite(n) && p[k] !== "" && p[k] != null ? n : PRICING_DEFAULTS[k]; }
   return p;
 }
 
@@ -204,7 +206,7 @@ export function verdict(car, pr, ld) {
   const m = money0, ask = pr.asking;
   if (car.status === "sold" || car.status === "returned") return null;
   if (!ask) return { key: "set", tone: "amber", label: "No price set", advice: `Set a price. Recommended ${m(pr.rec)}${pr.basis === "cost" ? " (from cost: check the market first)" : ""}.`, action: { price: pr.rec, text: `Use ${m(pr.rec)}` } };
-  if (ld && ld.due) return { key: "drop", tone: "red", label: "Price drop due", advice: `On sale ${ld.onSale} days with no buyer. Drop to ${m(ld.due.price)} (${ld.due.label}).`, action: { drop: true, text: `Drop to ${m(ld.due.price)}` } };
+  if (ld && ld.due) { const mot = motState(car, { pricing: pr.ps }); return { key: "drop", tone: "red", label: "Price drop due", advice: `On sale ${ld.onSale} days with no buyer. Drop to ${m(ld.due.price)} (${ld.due.label}).${mot.needs ? ` Its ${mot.label.toLowerCase()}: a fresh MOT (about ${m(pr.ps.mot_cost)}) may sell it without dropping the price.` : ""}`, action: { drop: true, text: `Drop to ${m(ld.due.price)}` } }; }
   if (ld && ld.tradeOut && car.status === "available") return { key: "aged", tone: "red", label: "Not selling", advice: `On sale ${ld.onSale} days${pr.cost ? ` with ${m(pr.cost)} tied up` : ""}. Trade it out or send it to auction and buy something fresher.` };
   if (!pr.market) return { key: "check", tone: "amber", label: "Market not checked", advice: "Add 3 or more similar cars for sale so we know if the price is right." };
   if (pr.basis === "thin") return { key: "check", tone: "amber", label: "Market not checked", advice: `Only ${pr.market.count} similar car${pr.market.count > 1 ? "s" : ""} found. Add at least 3 before trusting the price check.` };
@@ -233,4 +235,15 @@ export function wasPrice(car, { minDays = 14, showDays = 60, today = isoDay(Date
   const held = periods.filter(([p, a, b]) => p > now && daysSince(a, b) >= minDays).map(([p]) => p);
   if (!held.length) return null;
   return { was: Math.max(...held), since: last.at.slice(0, 10) };
+}
+
+// MOT state for a car: how long is left, and whether it needs a fresh MOT before it's sold.
+export function motState(car, settings, today = isoDay(Date.now())) {
+  const ps = pricingSettings(settings);
+  if (!car.mot_expiry) return { key: "unknown", label: "MOT not checked", needs: false, months: null };
+  const days = Math.round((new Date(car.mot_expiry + "T12:00") - new Date(today + "T12:00")) / DAY);
+  const months = Math.round(days / 30.4 * 10) / 10;
+  if (days < 0) return { key: "expired", label: "MOT expired", needs: true, days, months, tone: "red" };
+  if (months < ps.mot_months) return { key: "short", label: `MOT ends in ${days} day${days === 1 ? "" : "s"}`, needs: true, days, months, tone: "amber" };
+  return { key: "ok", label: `MOT ${months >= 10 ? "10+ months" : Math.round(months) + " months"} left`, needs: false, days, months, tone: "ok" };
 }

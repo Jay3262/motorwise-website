@@ -5,7 +5,7 @@ import { esc, money, money2, todayISO, fmtDate, fmtDay, fmtTime, fmtDT, localDT,
 import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection, sorStatement, soldRows } from "./calc.js";
 import { buildPdf, sha256, DOCS } from "./pdf.js";
 import { writeUp, publishCar, importFromSite, longDate, nextStockId } from "./website.js";
-import { priceCar, ladder, onSaleFrom, verdict, VERDICTS, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
+import { priceCar, ladder, onSaleFrom, verdict, VERDICTS, motState, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
 
 const S = { store: null, user: null, live: false, mode: "sample", settings: null, team: [] };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -94,7 +94,7 @@ async function render() {
   if (!S.user) return renderLogin();
   await loadSettings();
   if (S.mode === "github" && !S.synced) { S.synced = true; syncFromSite(); }
-  if (!S.laddered && S.live) { S.laddered = true; (S.mode === "github" ? refreshMarket().catch(() => 0) : Promise.resolve(0)).then(m => runLadder().then(d => { if (m || d.length) render(); })).catch(e => console.warn(e)); }
+  if (!S.laddered && S.live) { S.laddered = true; (S.mode === "github" ? refreshMot().catch(() => ({})).then(r => refreshMarket().catch(() => 0).then(n => n + (r.checked || 0))) : Promise.resolve(0)).then(m => runLadder().then(d => { if (m || d.length) render(); })).catch(e => console.warn(e)); }
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
@@ -197,6 +197,8 @@ async function today() {
       const { pr, ld } = pricingFor(c, txs);
       if (ld.due && !(ps.auto && c.auto_price !== false)) items.push({ pri: 2.7, href: `#car/${c.id}`, t: `Price drop due: ${esc(c.stock_id || c.reg)} to ${money(ld.due.price)}`, s: `On sale ${ld.onSale} days · ${esc(carTitle(c))}`, tag: ["failed", "Price"] });
       else if (ld.tradeOut && c.status === "available") items.push({ pri: 3.2, href: `#car/${c.id}`, t: `On sale ${ld.onSale} days: ${esc(c.stock_id || c.reg)}`, s: `${money(pr.cost)} tied up. Trade it out or send it to auction?`, tag: ["failed", "Aged"] });
+      { const m = motState(c, S.settings); if (m.needs) items.push({ pri: m.key === "expired" ? 1.9 : 3.1, href: `#car/${c.id}/details`, t: `${m.key === "expired" ? "MOT expired" : "Fresh MOT needed"}: ${esc(c.stock_id || c.reg)}`, s: `${esc(m.label)}${c.mot_expiry ? ` · ${fmtDate(c.mot_expiry)}` : ""} · book it before it sells`, tag: [m.key === "expired" ? "failed" : "new", "MOT"] }); }
+      if (c.recall === "Yes" && !c.recall_fixed) items.push({ pri: 2.0, href: `#car/${c.id}/details`, t: `Safety recall outstanding: ${esc(c.stock_id || c.reg)}`, s: "Get it fixed at a franchised dealer (free) before selling", tag: ["failed", "Recall"] });
       if (!c.asking_price) items.push({ pri: 3.6, href: `#car/${c.id}`, t: `Set a price: ${esc(c.stock_id || c.reg)}`, s: `Recommended ${money(pr.rec)}${pr.basis === "cost" ? " (from cost, no market check yet)" : ""}`, tag: ["new", "Price"] });
       else if (!pr.market && c.status !== "sold") items.push({ pri: 4.2, href: `#car/${c.id}`, t: `Check the market: ${esc(c.stock_id || c.reg)}`, s: "Add 3 or more similar cars to price it properly", tag: ["new", "Price"] });
     } }
@@ -485,6 +487,7 @@ async function car(id, tab) {
         <div class="btns"><label class="f">Body<select class="i" name="body"><option></option>${["Hatchback", "Estate", "Saloon", "SUV", "MPV", "Coupe", "Convertible", "Van"].map(x => `<option ${c.body === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Doors<input class="i" name="doors" type="number" value="${esc(c.doors)}"></label></div>
         <div class="btns"><label class="f">Engine <span class="hint">e.g. 1.6 petrol</span><input class="i" name="engine" value="${esc(c.engine)}"></label><label class="f">Engine size (cc)<input class="i" name="engine_cc" type="number" value="${esc(c.engine_cc)}"></label></div>
         <label class="row"><input type="checkbox" name="mileage_approx" ${c.mileage_approx ? "checked" : ""}> Mileage is approximate</label>
+        ${c.recall === "Yes" ? `<label class="row"><input type="checkbox" name="recall_fixed" ${c.recall_fixed ? "checked" : ""}> The outstanding safety recall has been fixed</label>` : ""}
         <label class="f">VIN <span class="hint">(optional, shown on the order form)</span><input class="i" name="vin" value="${esc(c.vin)}"></label>
         <label class="row"><input type="checkbox" name="sor" ${c.sor ? "checked" : ""}> Sale or return (selling it for someone else)</label>
         <div class="btns"><label class="f">Owner's name<input class="i" name="sor_owner" value="${esc(c.sor_owner)}"></label><label class="f">Owner's phone<input class="i" name="sor_phone" type="tel" value="${esc(c.sor_phone)}"></label></div>
@@ -518,7 +521,7 @@ async function car(id, tab) {
           const d = await S.store.invoke("vehicle-lookup", { reg: c.reg.replace(/ /g, "") }); const cur = await S.store.get("cars", id); const patch = {};
           const fillIf = (k, v) => { if (v != null && v !== "" && (cur[k] == null || cur[k] === "")) patch[k] = v; };
           fillIf("make", d.make && cap(d.make)); fillIf("model", d.model && cap(d.model)); fillIf("colour", d.colour && cap(d.colour)); fillIf("year", d.year); fillIf("fuel", d.fuel && cap(d.fuel)); fillIf("engine_cc", d.engineCc); fillIf("first_registered", d.firstRegistered);
-          if (d.motExpiry) patch.mot_expiry = d.motExpiry; if (d.motSummary) patch.mot_notes = d.motSummary; if (d.motTests && d.motTests.length) patch.mot_history = d.motTests;
+          if (d.motExpiry) patch.mot_expiry = d.motExpiry; if (d.motSummary) patch.mot_notes = d.motSummary; patch.recall = d.recall || null; patch.mot_checked_at = todayISO(); if (d.motTests && d.motTests.length) patch.mot_history = d.motTests;
           if (!cur.mileage && d.lastMileage) patch.mileage = d.lastMileage;
           if (cur.published) patch.web_dirty = true;
           if (d.motTests && d.motTests.length) { const ms = d.motTests.filter(t => t.mileage).sort((a, b) => a.date.localeCompare(b.date)).map(t => t.mileage); patch.mileage_checked = ms.length > 1 && ms.every((m, i) => !i || m >= ms[i - 1]); }
@@ -1453,6 +1456,7 @@ async function admin(section) {
         <label class="row"><input type="checkbox" name="snap_bands" ${p.snap_bands ? "checked" : ""}> Drop just under a search band (£2,045 becomes £1,995)</label>
         <label class="f">Price drops <span class="hint">day:percent off the launch price, and "floor" for the quick-sale price. e.g. 14:3, 28:6, 42:10, 60:floor</span><input class="i" name="ladder" value="${esc(ladderToText(p.ladder))}"></label>
         <label class="row"><input type="checkbox" name="auto" ${p.auto ? "checked" : ""}> Apply price drops automatically and update the website</label>
+        <div class="btns">${n("mot_months", "Fresh MOT if under (months)", "MOT ends sooner than this: MOT it before sale")}${n("mot_cost", "Cost of an MOT (£)")}</div>
         <div class="btns three">${n("year_pct", "% per year")}${n("mile_pct_per_10k", "% per 10k miles")}${n("private_uplift_pct", "Private ad uplift %")}</div>
         <label class="f">The price includes <span class="hint">one per line. Added to every write-up</span><textarea class="i" name="price_includes">${esc(p.price_includes)}</textarea></label>
         <button class="btn primary block">Save pricing rules</button></form></details>`; })()}
@@ -1495,7 +1499,7 @@ async function admin(section) {
     <details class="panel" ${open("services")}><summary><h2 style="display:inline">Connected services</h2></summary>
       <div style="display:grid;gap:8px;margin-top:12px">
       ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false], ["Automatic market check (eBay)", S.mode === "github" && (() => { try { return !localStorage.getItem("mw-market-off") && !!localStorage.getItem("mw-market-ok"); } catch { return false; } })()], ["Photo agent (studio photos)", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
-      ${S.mode === "github" ? `<button class="btn primary" id="testsign" type="button">Send me a sample signing email (to enquiries@)</button><button class="btn" id="testmail" type="button">Send a test email to enquiries@</button><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
+      ${S.mode === "github" ? `<button class="btn" id="motall" type="button">Check every car's MOT now</button><p class="muted" id="motmsg" style="margin:0">Fills MOT dates, advisories and safety recalls from DVLA and DVSA. It also runs by itself once a week for each car.</p><button class="btn primary" id="testsign" type="button">Send me a sample signing email (to enquiries@)</button><button class="btn" id="testmail" type="button">Send a test email to enquiries@</button><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
       <p class="muted">WhatsApp messages are logged by pasting them into a lead. Automatic import needs the WhatsApp Business Platform (a separate number and a Meta business account).</p></div></details>
     <p class="muted" style="text-align:center">Motorwise Desk · ${S.live ? "Live" : "Sample mode"}</p>`,
     mount() {
@@ -1518,8 +1522,9 @@ async function admin(section) {
       });
       $("#out").onclick = async () => { await S.store.signOut(); S.user = null; location.hash = ""; render(); };
       $("#biz").onsubmit = async e => { e.preventDefault(); await S.store.update("settings", b.id, formData(e.target)); toast("Saved"); render(); };
+      const ma = $("#motall"); if (ma) ma.onclick = async () => { ma.disabled = true; try { const r = await refreshMot({ force: true, progress: m => $("#motmsg").textContent = m }); $("#motmsg").textContent = `Done: ${r.checked} car${r.checked === 1 ? "" : "s"} checked, ${r.changed} new MOT date${r.changed === 1 ? "" : "s"}, ${r.recalls} recall${r.recalls === 1 ? "" : "s"}.`; } catch (err) { $("#motmsg").textContent = err.message; } ma.disabled = false; };
       $("#prf").onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const lad = ladderFromText(d.ladder); if (!lad.length) return toast("Price drops need at least one step, like 14:3", true);
-        const pricing = { ...d, ladder: lad }; for (const k of ["target_margin", "min_margin", "launch_pctl", "trade_out_day", "band", "year_pct", "mile_pct_per_10k", "private_uplift_pct"]) pricing[k] = Number(d[k]) || 0;
+        const pricing = { ...d, ladder: lad }; for (const k of ["target_margin", "min_margin", "launch_pctl", "trade_out_day", "band", "year_pct", "mile_pct_per_10k", "private_uplift_pct", "mot_months", "mot_cost"]) pricing[k] = Number(d[k]) || 0;
         pricing.launch_pctl = Math.max(0, Math.min(100, pricing.launch_pctl));
         await S.store.update("settings", b.id, { pricing }); await audit("pricing_rules", pricing); toast("Pricing rules saved"); render(); };
       const tf = $("#team"); if (tf) tf.onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const team = S.team.map((t, i) => ({ name: d["n" + i] || t.name, email: (d["e" + i] || t.email).toLowerCase() })); await S.store.update("settings", b.id, { team }); toast("Saved"); render(); };
@@ -1950,6 +1955,8 @@ function readiness(c, photos, txs) {
   const items = [
     ["Purchase price recorded", c.sor || txs.some(t => t.car_id === c.id && t.type === "purchase"), "money"],
     ["Photos taken (exterior, interior, dash, boot)", ["exterior", "interior", "dashboard", "boot"].every(k => have.has(k)), "photos"],
+    ...(() => { const m = motState(c, S.settings); return [[m.key === "unknown" ? "MOT checked" : m.needs ? `Fresh MOT (${m.label.toLowerCase()})` : `MOT: ${m.label.replace(/^MOT /, "")}`, !m.needs && m.key !== "unknown", "details"]]; })(),
+    ...(c.recall === "Yes" ? [["Safety recall fixed (DVSA shows one outstanding)", !!c.recall_fixed, "details"]] : []),
     ["Price set", !!c.asking_price, "price"],
     ["Market checked (3+ similar cars)", (c.comps || []).length >= 3, "price"],
     ["Description written", !!(c.description || "").trim(), "advert"],
@@ -1997,6 +2004,7 @@ async function stockDash(filter) {
   const groups = [
     ["reprice", "Reprice", "The price needs to change", stock.filter(x => x.c.status !== "preparing" && ["drop", "over", "under", "set"].includes(x.v?.key))],
     ["prepare", "Prepare", "Get these on sale", stock.filter(x => x.c.status === "preparing")],
+    ["mot", "Fresh MOT", `MOT ends within ${ps.mot_months} months: MOT it before it sells`, stock.filter(x => motState(x.c, S.settings).needs || (x.c.recall === "Yes" && !x.c.recall_fixed))],
     ["dispose", "Move on", "Not selling: trade out or auction", stock.filter(x => x.v?.key === "aged")],
     ["check", "Check the market", "We don't know if the price is right", stock.filter(x => x.v?.key === "check" && x.c.status !== "preparing")],
   ].filter(g => g[3].length);
@@ -2022,7 +2030,7 @@ async function stockDash(filter) {
       <div class="sfig">${ageTag(x.days)}<span class="num big2">${c.asking_price ? money(c.asking_price) : "No price"}</span><span class="muted">${x.pr.profitAtAsking != null ? `${money(x.pr.profitAtAsking)} profit` : ""} ${x.p2m != null ? `· ${p2mTag(x.p2m)}` : ""}</span></div></a>`;
   };
   const kpi = (k, v, s, tone = "") => `<div class="kpi ${tone}"><span class="k">${k}</span><span class="v">${v}</span><span class="muted">${s}</span></div>`;
-  const decRow = (g, x) => { const v = x.v; const act = g === "prepare" ? `${x.rd.done}/${x.rd.total} ready · next: ${esc((x.rd.items.find(i => !i[1]) || ["On sale"])[0])}` : esc(v?.advice || ""); const tab = g === "prepare" ? (x.rd.items.find(i => !i[1]) || [, , "overview"])[2] : g === "reprice" || g === "check" ? "price" : "overview";
+  const decRow = (g, x) => { if (g === "mot") { const m = motState(x.c, S.settings); return `<a href="#car/${x.c.id}/details"><div class="grow"><div class="t">${esc(x.c.stock_id || x.c.reg)} · ${esc(carTitle(x.c))}</div><div class="s">${esc(m.needs ? `${m.label}${x.c.mot_expiry ? ` (${fmtDate(x.c.mot_expiry)})` : ""}. A fresh 12-month MOT costs about ${money(ps.mot_cost)} and buyers pay more for it.` : "")}${x.c.recall === "Yes" && !x.c.recall_fixed ? " Outstanding safety recall: get it fixed at a dealer before selling." : ""}</div></div>${ageTag(x.days)}<span class="chev">›</span></a>`; } const v = x.v; const act = g === "prepare" ? `${x.rd.done}/${x.rd.total} ready · next: ${esc((x.rd.items.find(i => !i[1]) || ["On sale"])[0])}` : esc(v?.advice || ""); const tab = g === "prepare" ? (x.rd.items.find(i => !i[1]) || [, , "overview"])[2] : g === "reprice" || g === "check" ? "price" : "overview";
     return `<a href="#car/${x.c.id}/${tab}"><div class="grow"><div class="t">${esc(x.c.stock_id || x.c.reg)} · ${esc(carTitle(x.c))}</div><div class="s">${act}</div></div>${ageTag(x.days)}<span class="chev">›</span></a>`; };
   return {
     title: "Stock",
@@ -2149,4 +2157,35 @@ async function documentsScreen() {
       });
     },
   };
+}
+
+/* ---------------- MOT check for every car (DVLA + DVSA via vehicle-lookup) ---------------- */
+// Refreshes MOT expiry, MOT history, advisories and safety recalls for every car in stock.
+// Runs once a day by itself for cars not checked in the last 7 days; Admin has a button to check them all now.
+async function refreshMot({ force = false, progress = () => { } } = {}) {
+  if (S.mode !== "github") throw new Error("The MOT check works when the Desk is opened from motorwisehereford.co.uk/desk");
+  const key = "mw-mot-" + todayISO();
+  if (!force) { try { if (localStorage.getItem(key)) return { checked: 0 }; localStorage.setItem(key, "1"); } catch { } }
+  const carsL = (await S.store.list("cars")).filter(c => !OUT.includes(c.status) && !c.sample && c.reg && (force || !c.mot_checked_at || daysSince(c.mot_checked_at) >= 7));
+  let checked = 0, changed = [], recalls = [];
+  for (const c of carsL) {
+    progress(`Checking MOT ${checked + 1} of ${carsL.length}: ${c.reg}`);
+    let d;
+    try { d = await S.store.invoke("vehicle-lookup", { reg: c.reg.replace(/ /g, "") }); }
+    catch (e) { if (/switched on|Sign in/i.test(e.message)) throw e; console.warn(c.reg, e); continue; }
+    const patch = { mot_checked_at: todayISO(), recall: d.recall || null };
+    if (d.motExpiry) patch.mot_expiry = d.motExpiry;
+    if (d.motSummary) patch.mot_notes = d.motSummary;
+    if (d.motTests && d.motTests.length) { patch.mot_history = d.motTests; const ms = d.motTests.filter(t => t.mileage).sort((a, b) => a.date.localeCompare(b.date)).map(t => t.mileage); patch.mileage_checked = ms.length > 1 && ms.every((m, i) => !i || m >= ms[i - 1]); }
+    const moved = patch.mot_expiry && patch.mot_expiry !== c.mot_expiry;
+    if (moved && c.published) patch.web_dirty = true;
+    await S.store.update("cars", c.id, patch);
+    if (moved) { changed.push(c); await audit("mot_updated", { car_id: c.id, from: c.mot_expiry || null, to: patch.mot_expiry }); }
+    if (d.recall === "Yes" && c.recall !== "Yes") recalls.push(c);
+    checked++;
+  }
+  // Put new MOT dates on the website
+  for (const c of changed) { try { await pushPrice(c.id); } catch (e) { console.warn("website", e); } }
+  if (changed.length || recalls.length) toast(`MOTs checked: ${changed.length ? `${changed.length} new MOT date${changed.length > 1 ? "s" : ""}` : "no changes"}${recalls.length ? `, ${recalls.length} safety recall${recalls.length > 1 ? "s" : ""} found` : ""}`);
+  return { checked, changed: changed.length, recalls: recalls.length };
 }
