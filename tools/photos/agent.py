@@ -31,6 +31,7 @@ STOCK = os.path.join(ROOT, "data", "stock.json")
 LOG = os.path.join(HERE, "agent.json")
 REPORT = os.path.join(HERE, "report.md")
 REVIEW = os.path.join(HERE, "review")
+HINTS = json.load(open(os.path.join(HERE, "hints.json"))) if os.path.exists(os.path.join(HERE, "hints.json")) else {}
 TOKEN = os.environ.get("REPLICATE_API_TOKEN", "")
 ONLY = [p.strip().lstrip("/") for p in os.environ.get("PHOTO_AGENT_ONLY", "").split(",") if p.strip()]
 APPLY = os.environ.get("PHOTO_AGENT_APPLY", "1") != "0"
@@ -59,7 +60,11 @@ def harmonise(img):
     h = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Prefer": "wait=60"}
     body = {"input": {"prompt": PROMPT, "image_input": [data_uri(img)], "resolution": "2K",
                       "aspect_ratio": "4:3", "output_format": "jpg"}}
-    r = requests.post(f"https://api.replicate.com/v1/models/{MODEL}/predictions", json=body, headers=h, timeout=120)
+    for attempt in range(6):
+        r = requests.post(f"https://api.replicate.com/v1/models/{MODEL}/predictions", json=body, headers=h, timeout=120)
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(15 * (attempt + 1)); continue
+        break
     r.raise_for_status(); p = r.json()
     for _ in range(80):
         if p.get("status") in ("succeeded", "failed", "canceled"):
@@ -112,18 +117,23 @@ def main():
             if ONLY and rel not in ONLY:
                 continue
             entry = log.get(rel, {})
-            if entry.get("v") == VERSION and not ONLY:          # already done with this method: re-apply
+            retry = entry.get("retry") and TOKEN and paid < MAX_PAID
+            if entry.get("v") == VERSION and not ONLY and not retry:   # already done with this method: re-apply
                 res = entry.get("result")
                 if APPLY and res and os.path.exists(os.path.join(ROOT, res)) and car["photos"][i] != "/" + res:
                     car["photos"][i] = "/" + res; changed = True
                 continue
-            if kind == "graphic":
+            hint = HINTS.get(source_for(rel), {}) or HINTS.get(rel, {})
+            if kind == "graphic" or hint.get("graphic"):
                 src = os.path.join(ROOT, rel)                    # the fit- crop of the old card
             else:
                 src = os.path.join(ROOT, source_for(rel))
             if not os.path.exists(src):
                 continue
-            base, cut, xy = studio.compose(Image.open(src).convert("RGB"))
+            photo = Image.open(src).convert("RGB")
+            if hint.get("graphic") and not os.path.basename(src).startswith("fit-"):
+                w0, h0 = photo.size; photo = photo.crop((0, int(h0 * 0.11), w0, int(h0 * 0.58)))
+            base, cut, xy = studio.compose(photo, hint.get("erase", ()))
             if base is None:
                 lines.append(f"- KEPT {title}: {os.path.basename(rel)} (no car found in the photo)")
                 if APPLY:
@@ -132,6 +142,7 @@ def main():
             final, how = base, "studio (free version)"
             if TOKEN and paid < MAX_PAID:
                 paid += 1
+                time.sleep(2)                          # pace requests
                 try:
                     ai = harmonise(base)
                     ok, why = kept_layout(base, ai, cut, xy)
@@ -150,6 +161,8 @@ def main():
                 final.save(os.path.join(ROOT, res), quality=88, optimize=True)
                 car["photos"][i] = "/" + res; changed = True
                 log[rel] = {"v": VERSION, "result": res, "how": how, "at": time.strftime("%Y-%m-%d %H:%M")}
+                if "AI failed" in how:
+                    log[rel]["retry"] = True          # free version shown for now; AI shadows tried again next run
             else:
                 tag = f"{car.get('id')}-{name}"
                 final.save(os.path.join(REVIEW, f"{tag}.jpg"), quality=88, optimize=True)

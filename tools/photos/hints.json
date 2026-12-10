@@ -1,0 +1,38 @@
+{
+ "_about": "Per-photo fixes for the photo agent. erase: boxes [x0,y0,x1,y1] in the original photo's pixels to leave out of the cut-out (e.g. a parked car touching ours). graphic: the photo is an old 'Coming soon' card.",
+ "images/skoda-fabia-gd08tev/20.jpg": {
+  "erase": [
+   [
+    1095,
+    305,
+    1275,
+    412
+   ],
+   [
+    1165,
+    412,
+    1275,
+    442
+   ]
+  ]
+ },
+ "images/vw-tiguan-vk10odl/09.jpg": {
+  "erase": [
+   [
+    1030,
+    318,
+    1205,
+    400
+   ],
+   [
+    1105,
+    400,
+    1205,
+    426
+   ]
+  ]
+ },
+ "images/stock/cv12nrn/b2ad7c43-c14.jpg": {
+  "graphic": true
+ }
+}

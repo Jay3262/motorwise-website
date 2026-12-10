@@ -32,11 +32,19 @@ def studio():
     return Image.open(os.path.join(HERE, "studio-master.jpg")).convert("RGB").resize((TW, TH), Image.LANCZOS)
 
 
-def cut_car(photo):
-    """Exact cut-out of the main car: keeps only the biggest object, so other cars in the yard are dropped."""
+def cut_car(photo, erase=()):
+    """Exact cut-out of the main car: keeps only the biggest object, so other cars in the yard are dropped.
+    erase: boxes (x0, y0, x1, y1, in the photo's pixels) of background objects touching the car to leave out."""
     from rembg import remove
     cut = remove(photo, session=_sess())
-    a = np.asarray(cut.split()[-1])
+    a = np.asarray(cut.split()[-1]).copy()
+    lum = np.asarray(photo.convert("L"))
+    for box in erase:
+        x0, y0, x1, y1 = [int(v) for v in box[:4]]
+        bright = box[4] if len(box) > 4 else None        # only erase pixels brighter than this (a white car behind ours)
+        sub = a[y0:y1, x0:x1]
+        sel = np.ones_like(sub, bool) if bright is None else lum[y0:y1, x0:x1] > bright
+        sub[sel] = 0
     lab, n = ndimage.label(ndimage.binary_erosion(a > 128, iterations=18))
     if n == 0:
         return None
@@ -107,8 +115,8 @@ def paste_car(img, car, xy):
     return out
 
 
-def compose(photo):
-    car = cut_car(photo)
+def compose(photo, erase=()):
+    car = cut_car(photo, erase)
     if car is None:
         return None, None, None
     car, xy = place(car)
