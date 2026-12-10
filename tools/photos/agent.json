@@ -1,31 +1,27 @@
 {
  "images/mini-mw57xxp/fit-01.jpg": {
-  "at": "2026-12-10 21:27",
-  "how": "studio with AI shadows (wall 4, car 8)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-01.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-02.jpg": {
-  "at": "2026-12-10 21:27",
-  "how": "studio with AI shadows (wall 4, car 10)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-02.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-03.jpg": {
-  "at": "2026-12-10 21:28",
-  "how": "studio with AI shadows (wall 4, car 8)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-03.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-04.jpg": {
-  "at": "2026-12-10 21:28",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-04.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-05.jpg": {
   "at": "2026-12-10 21:33",
@@ -34,116 +30,100 @@
   "v": 4
  },
  "images/mini-mw57xxp/fit-06.jpg": {
-  "at": "2026-12-10 21:29",
-  "how": "studio with AI shadows (wall 4, car 5)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-06.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-07.jpg": {
-  "at": "2026-12-10 21:29",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 402 Client Error: Payment Required for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/mini-mw57xxp/ai4-07.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-01.jpg": {
-  "at": "2026-12-10 21:18",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-01.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-02.jpg": {
-  "at": "2026-12-10 21:18",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-02.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-03.jpg": {
-  "at": "2026-12-10 21:18",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-03.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-04.jpg": {
-  "at": "2026-12-10 21:19",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-04.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-05.jpg": {
-  "at": "2026-12-10 21:19",
-  "how": "studio with AI shadows (wall 4, car 5)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-05.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-06.jpg": {
-  "at": "2026-12-10 21:20",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 402 Client Error: Payment Required for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-06.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-08.jpg": {
-  "at": "2026-12-10 21:20",
-  "how": "studio with AI shadows (wall 4, car 5)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-08.jpg",
+  "v": 4
  },
  "images/skoda-fabia-gd08tev/fit-20.jpg": {
-  "at": "2026-12-10 21:20",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/skoda-fabia-gd08tev/ai4-20.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/2ad9489b-101.jpg": {
-  "at": "2026-12-10 21:15",
-  "how": "studio with AI shadows (wall 4, car 9)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:38",
+  "how": "studio with AI shadows (wall 4, car 8)",
+  "result": "images/stock/bc11wgk/ai4-2ad9489b-101.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/58bc6d0f-44c.jpg": {
-  "at": "2026-12-10 21:14",
+  "at": "2026-12-10 21:37",
   "how": "studio with AI shadows (wall 4, car 14)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/bc11wgk/ai4-58bc6d0f-44c.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/731e7e4a-bf9.jpg": {
-  "at": "2026-12-10 21:14",
+  "at": "2026-12-10 21:38",
   "how": "studio with AI shadows (wall 4, car 11)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/bc11wgk/ai4-731e7e4a-bf9.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/7a961613-5f8.jpg": {
-  "at": "2026-12-10 21:14",
-  "how": "studio with AI shadows (wall 4, car 12)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:37",
+  "how": "studio with AI shadows (wall 4, car 11)",
+  "result": "images/stock/bc11wgk/ai4-7a961613-5f8.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/7e2e8211-0d2.jpg": {
-  "at": "2026-12-10 21:16",
+  "at": "2026-12-10 21:39",
   "how": "studio with AI shadows (wall 4, car 8)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/bc11wgk/ai4-7e2e8211-0d2.jpg",
+  "v": 4
  },
  "images/stock/bc11wgk/f4e9d9c9-03c.jpg": {
-  "at": "2026-12-10 21:15",
+  "at": "2026-12-10 21:38",
   "how": "studio with AI shadows (wall 4, car 8)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/bc11wgk/ai4-f4e9d9c9-03c.jpg",
+  "v": 4
  },
  "images/stock/ck11kyb/28cec841-eaf.jpg": {
   "at": "2026-12-10 20:30",
@@ -152,18 +132,16 @@
   "review": "images/stock/ck11kyb/ai-28cec841-eaf.jpg"
  },
  "images/stock/ck11kyb/fit-28cec841-eaf.jpg": {
-  "at": "2026-12-10 21:13",
+  "at": "2026-12-10 21:36",
   "how": "studio with AI shadows (wall 4, car 9)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/ck11kyb/ai4-28cec841-eaf.jpg",
+  "v": 4
  },
  "images/stock/cv12nrn/fit-b2ad7c43-c14.jpg": {
-  "at": "2026-12-10 21:12",
-  "how": "studio with AI shadows (wall 5, car 12)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:36",
+  "how": "studio with AI shadows (wall 4, car 12)",
+  "result": "images/stock/cv12nrn/ai4-b2ad7c43-c14.jpg",
+  "v": 4
  },
  "images/stock/cv12nrn/studio-fabia-34.jpg": {
   "at": "2026-12-10 20:36",
@@ -196,115 +174,99 @@
   "v": 4
  },
  "images/stock/hx66wlj/42a2c343.jpg": {
-  "at": "2026-12-10 21:22",
-  "how": "studio with AI shadows (wall 4, car 9)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/hx66wlj/ai4-42a2c343.jpg",
+  "v": 4
  },
  "images/stock/hx66wlj/cfb15a59.jpg": {
-  "at": "2026-12-10 21:22",
-  "how": "studio with AI shadows (wall 4, car 11)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/hx66wlj/ai4-cfb15a59.jpg",
+  "v": 4
  },
  "images/stock/hx66wlj/d9459df8.jpg": {
-  "at": "2026-12-10 21:23",
-  "how": "studio with AI shadows (wall 4, car 9)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/hx66wlj/ai4-d9459df8.jpg",
+  "v": 4
  },
  "images/stock/hy59ymk/fit-54c1091c-717.jpg": {
-  "at": "2026-12-10 21:21",
-  "how": "studio with AI shadows (wall 4, car 9)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/hy59ymk/ai4-54c1091c-717.jpg",
+  "v": 4
  },
  "images/stock/kv59mvp/studio-astra-front.jpg": {
-  "at": "2026-12-10 21:16",
+  "at": "2026-12-10 21:39",
   "how": "studio with AI shadows (wall 4, car 8)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/kv59mvp/ai4-studio-astra-front.jpg",
+  "v": 4
  },
  "images/stock/kv59mvp/studio-astra-rear.jpg": {
-  "at": "2026-12-10 21:17",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 402 Client Error: Payment Required for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/kv59mvp/ai4-studio-astra-rear.jpg",
+  "v": 4
  },
  "images/stock/lr10cfy/fit-0d2d3ffc-802.jpg": {
-  "at": "2026-12-10 21:17",
-  "how": "studio with AI shadows (wall 4, car 14)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:39",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/stock/lr10cfy/ai4-0d2d3ffc-802.jpg",
+  "v": 4
  },
  "images/stock/rv61kxd/fit-63f1b1b8-5e4.jpg": {
-  "at": "2026-12-10 21:13",
+  "at": "2026-12-10 21:36",
   "how": "studio with AI shadows (wall 4, car 11)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/rv61kxd/ai4-63f1b1b8-5e4.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-01.jpg": {
-  "at": "2026-12-10 21:23",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-01.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-02.jpg": {
-  "at": "2026-12-10 21:23",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-02.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-03.jpg": {
-  "at": "2026-12-10 21:24",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-03.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-04.jpg": {
-  "at": "2026-12-10 21:24",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 402 Client Error: Payment Required for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-04.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-05.jpg": {
-  "at": "2026-12-10 21:25",
-  "how": "studio with AI shadows (wall 4, car 7)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-05.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-06.jpg": {
-  "at": "2026-12-10 21:25",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-06.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-08.jpg": {
-  "at": "2026-12-10 21:26",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-08.jpg",
+  "v": 4
  },
  "images/vw-tiguan-vk10odl/fit-09.jpg": {
-  "at": "2026-12-10 21:26",
-  "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "at": "2026-12-10 21:40",
+  "how": "studio (free version; AI failed: 429 Client Error: Too Many Requests for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "result": "images/vw-tiguan-vk10odl/ai4-09.jpg",
+  "v": 4
  }
 }
