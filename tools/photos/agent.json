@@ -138,10 +138,9 @@
   "v": 4
  },
  "images/stock/cv12nrn/fit-b2ad7c43-c14.jpg": {
-  "at": "2026-12-10 21:50",
-  "how": "studio (free version; AI failed: 402 Client Error: Payment Required for url: https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions)",
+  "at": "2026-12-10 22:06",
+  "how": "studio with AI shadows (wall 4, car 12)",
   "result": "images/stock/cv12nrn/ai4-b2ad7c43-c14.jpg",
-  "retry": true,
   "v": 4
  },
  "images/stock/cv12nrn/studio-fabia-34.jpg": {
