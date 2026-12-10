@@ -312,7 +312,7 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .gal .about{padding-top:clamp(20px,2.5vw,32px)}
 .gal .about h2{margin-bottom:14px}
 .gal .about p{max-width:62ch}
-.gal .main{position:relative;aspect-ratio:16/10;background:var(--stage);border-radius:var(--r);overflow:hidden;touch-action:pan-y}
+.gal .main{position:relative;aspect-ratio:4/3;background:var(--stage);border-radius:var(--r);overflow:hidden;touch-action:pan-y}
 .gal .main svg{width:100%;height:100%}
 .gal .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#16191c;display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);opacity:.9;transition:opacity .2s}
 .gal .nav:hover{opacity:1}
@@ -322,7 +322,7 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .gal .fs{position:absolute;right:12px;bottom:12px;background:rgba(10,12,14,.72);color:#fff;border:0;border-radius:4px;height:32px;padding:0 10px;display:flex;gap:6px;align-items:center;font:500 var(--fs-s) var(--body);cursor:pointer}
 .gal .fs svg{width:15px}
 .thumbs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.thumbs button{padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:var(--stage);aspect-ratio:16/10;cursor:pointer;opacity:.7;transition:opacity .2s,border-color .2s}
+.thumbs button{padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:var(--stage);aspect-ratio:4/3;cursor:pointer;opacity:.7;transition:opacity .2s,border-color .2s}
 .thumbs button[aria-current=true]{border-color:var(--go);opacity:1}
 .thumbs button:hover{opacity:1}
 .thumbs svg,.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -872,6 +872,7 @@ s.was{font-size:.5em;font-weight:600;color:#8a96a3;text-decoration-thickness:2px
 .reduced .rdkick{display:inline-block;background:#B3122E;color:#fff;font:800 12px/1 var(--head);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin:0 0 10px}
 .reduced h2{margin:0 0 6px}
 .card .ph img,.card:hover .ph img{animation:none!important;transform:none!important;object-position:50% 50%!important}
+.gal .main img{object-fit:cover;object-position:50% 50%;width:100%;height:100%}.thumbs img{object-fit:cover;aspect-ratio:4/3}
 </style>
 </head>
 <body>
