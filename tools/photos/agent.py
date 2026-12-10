@@ -36,7 +36,7 @@ ONLY = [p.strip().lstrip("/") for p in os.environ.get("PHOTO_AGENT_ONLY", "").sp
 APPLY = os.environ.get("PHOTO_AGENT_APPLY", "1") != "0"
 MAX_PAID = int(os.environ.get("PHOTO_AGENT_MAX", "60"))
 MODEL = "google/nano-banana-2.1"
-VERSION = 3   # bump when the method changes, so earlier results are redone
+VERSION = 4   # bump when the method changes, so earlier results are redone
 
 PROMPT = (
     "This is a photo of a car standing in our car dealership photo studio. Keep the image exactly as it is: "
@@ -136,7 +136,7 @@ def main():
                     ai = harmonise(base)
                     ok, why = kept_layout(base, ai, cut, xy)
                     if ok:
-                        final, how = studio.paste_car(ai, cut, xy), f"studio with AI shadows ({why})"
+                        final, how = studio.paste_car(studio.shadows_only(base, ai, cut, xy), cut, xy), f"studio with AI shadows ({why})"
                     else:
                         how = f"studio (free version; AI moved things: {why})"
                         if not APPLY:

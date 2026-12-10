@@ -114,3 +114,17 @@ def compose(photo):
     car, xy = place(car)
     img = paste_car(ground(studio(), car, xy), car, xy)
     return img, car, xy
+
+
+def shadows_only(base, ai, car, xy):
+    """Take only the shadows the AI drew around the car: where its picture is darker than ours, near the
+    car's base. Anything it brightened or coloured (floor reflections) and anything elsewhere is ignored."""
+    b = np.asarray(base).astype(float); a = np.asarray(ai).astype(float)
+    r = np.clip((a.mean(2) + 1) / (b.mean(2) + 1), 0.15, 1.0)
+    x, y = xy; w, h = car.size; yb = y + h
+    zone = Image.new("L", base.size, 0)
+    ImageDraw.Draw(zone).ellipse((x - w * 0.08, yb - h * 0.45, x + w * 1.08, yb + h * 0.22), fill=255)
+    z = np.asarray(zone.filter(ImageFilter.GaussianBlur(max(12, h * 0.06)))).astype(float) / 255
+    r = 1 - (1 - r) * z
+    r = np.asarray(Image.fromarray((r * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2))).astype(float) / 255
+    return Image.fromarray(np.clip(b * r[..., None], 0, 255).astype("uint8"))
