@@ -17,7 +17,7 @@ Settings (environment):
 On/off: the agent only runs on its own when tools/photos/ENABLED exists (a test run with PHOTO_AGENT_ONLY always runs).
 Records: tools/photos/agent.json (what was done), tools/photos/report.md (latest run).
 """
-import base64, io, json, os, sys, time
+import base64, io, json, os, re, sys, time
 import numpy as np
 import requests
 from PIL import Image
@@ -107,7 +107,7 @@ def main():
         for i, p in enumerate(list(car.get("photos", []))):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/")
-            if kind not in ("exterior", "graphic") or os.path.basename(rel).startswith("ai-"):
+            if kind not in ("exterior", "graphic") or re.match(r"ai\d*-", os.path.basename(rel)):
                 continue
             if ONLY and rel not in ONLY:
                 continue
@@ -146,7 +146,7 @@ def main():
             name = os.path.splitext(os.path.basename(rel))[0].replace("fit-", "")
             folder = os.path.dirname(rel)
             if APPLY:
-                res = os.path.join(folder, f"ai-{name}.jpg")
+                res = os.path.join(folder, f"ai{VERSION}-{name}.jpg")   # unique per method version
                 final.save(os.path.join(ROOT, res), quality=88, optimize=True)
                 car["photos"][i] = "/" + res; changed = True
                 log[rel] = {"v": VERSION, "result": res, "how": how, "at": time.strftime("%Y-%m-%d %H:%M")}

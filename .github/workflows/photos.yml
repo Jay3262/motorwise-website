@@ -36,16 +36,18 @@ jobs:
         run: |
           git config user.name "Motorwise photo agent"
           git config user.email "photos@motorwisehereford.co.uk"
-          # Keep everything this run made (it has been paid for), then lay it on top of the latest main.
-          mkdir -p /tmp/keep && cp tools/photos/agent.json tools/photos/report.md tools/photos/done.json /tmp/keep/ 2>/dev/null || true
-          git ls-files -o --exclude-standard images | tar -cf /tmp/keep/new.tar -T - 2>/dev/null || true
+          # Keep every file this run created or changed (it has been paid for), then lay them on top of the latest main.
+          git add -A data tools/photos images
+          git diff --cached --name-only --diff-filter=AM > /tmp/keep.list
+          if [ ! -s /tmp/keep.list ]; then echo "Nothing new"; exit 0; fi
+          tar -cf /tmp/keep.tar -T /tmp/keep.list
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/keep/*.json /tmp/keep/report.md tools/photos/ 2>/dev/null || true
-            tar -xf /tmp/keep/new.tar 2>/dev/null || true
-            if [ -z "${{ github.event.inputs.only }}" ]; then PHOTO_AGENT_MAX=0 U2NET_HOME=/home/runner/.u2net python tools/photos/agent.py >/dev/null; fi   # re-apply results only, no new paid calls
+            tar -xf /tmp/keep.tar
+            git checkout origin/main -- data/stock.json        # latest listing from the Desk ...
+            PHOTO_AGENT_MAX=0 U2NET_HOME=/home/runner/.u2net python tools/photos/agent.py >/dev/null   # ... with our results re-applied, no new paid calls
             python tools/photos/engine.py >/dev/null
-            git add data/stock.json tools/photos images
+            git add -A data tools/photos images
             if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
             git commit -qm "Photos: studio backgrounds and 4:3 sizing"
             git push -q origin HEAD:main && exit 0

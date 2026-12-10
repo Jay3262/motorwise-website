@@ -11,7 +11,7 @@ Run from the repo root:  python tools/photos/engine.py [--dry]
 tools/photos/done.json records what was done, so each photo is handled once and the
 result is re-applied if the Desk republishes a car with its original paths.
 """
-import json, os, sys
+import json, os, re, sys
 from PIL import Image, ImageFilter, ImageOps, ImageEnhance
 import numpy as np
 
@@ -66,7 +66,7 @@ def main():
         for i, p in enumerate(car.get("photos", [])):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/"); name = os.path.basename(rel); folder = os.path.dirname(rel)
-            if name.startswith("ai-"):
+            if re.match(r"ai\d*-", name):
                 new.append(p); continue
             inside = kind in INSIDE
             if inside and not name.startswith("int-"):
@@ -82,7 +82,7 @@ def main():
                 print(f"{car.get('id')} {src_rel} [{kind}]: inside photo tidied")
                 done[key] = res
                 new.append("/" + res); continue
-            if name.startswith(("fit-", "int-", "ai-")):
+            if name.startswith(("fit-", "int-")):
                 new.append(p); continue
             if rel in done:
                 res = done[rel]
