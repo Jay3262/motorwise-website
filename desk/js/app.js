@@ -98,7 +98,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars: stockDash, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage, pricing: stockDash };
+  const routes = { today, cars: stockDash, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage, pricing: stockDash, documents: documentsScreen };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -107,7 +107,7 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", cash: "money", handover: "customers", admin: "admin", pricing: "cars" }[route] || "today";
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", documents: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", cash: "money", handover: "customers", admin: "admin", pricing: "cars" }[route] || "today";
   const tabs = [["today", "Today", I.today], ["diary", "Diary", I.viewing], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.handover], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
@@ -269,7 +269,8 @@ async function customers() {
   const awaiting = rows.filter(r => r.st && r.st[1] === "Awaiting signature").length, owedT = rows.reduce((t, r) => t + r.owed, 0);
   return {
     title: "Customers",
-    html: `<div class="kpis"><div class="kpi"><span class="k">Customers</span><span class="v">${rows.length}</span><span class="muted">on record</span></div><div class="kpi"><span class="k">Awaiting signature</span><span class="v">${awaiting}</span><span class="muted">packs out</span></div><div class="kpi"><span class="k">Balances due</span><span class="v">${money(owedT)}</span><span class="muted">from customers</span></div><a class="kpi" href="#handover/new"><span class="k">New sale</span><span class="v">+</span><span class="muted">start paperwork</span></a></div>
+    html: `
+    <a class="btn block" href="#documents">Signed documents archive</a><div class="kpis"><div class="kpi"><span class="k">Customers</span><span class="v">${rows.length}</span><span class="muted">on record</span></div><div class="kpi"><span class="k">Awaiting signature</span><span class="v">${awaiting}</span><span class="muted">packs out</span></div><div class="kpi"><span class="k">Balances due</span><span class="v">${money(owedT)}</span><span class="muted">from customers</span></div><a class="kpi" href="#handover/new"><span class="k">New sale</span><span class="v">+</span><span class="muted">start paperwork</span></a></div>
     <section class="panel tight"><div class="row between" style="padding:12px 16px"><input class="i" id="cq" type="search" placeholder="Search name, phone, reg or postcode" style="max-width:420px"><a class="btn primary" href="#customer/new">Add customer</a></div>
     ${rows.length ? `<table class="t ct"><thead><tr><th>Name</th><th>Phone</th><th>Car</th><th>Documents</th><th class="r">Balance</th></tr></thead><tbody>${rows.map(r => `<tr data-q="${esc([r.c.name, r.c.phone, r.c.email, r.c.postcode, ...r.cars.map(x => x.reg)].join(" ").toLowerCase())}" onclick="location.hash='#customer/${r.c.id}'"><td><a href="#customer/${r.c.id}"><b>${esc(r.c.name || "No name")}</b></a><div class="muted">${esc(r.c.postcode || "")}</div></td><td>${esc(r.c.phone || "")}</td><td>${r.cars.map(x => `<span class="plate sm">${esc(x.reg)}</span>`).join(" ")}</td><td>${r.st ? `<span class="tag ${r.st[0]}">${r.st[1]}</span>` : `<span class="muted">None</span>`}</td><td class="r num">${r.owed ? money(r.owed) : "–"}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No customers yet. They're added when you start a sale, or tap Add customer.</div>`}
     </section>`,
@@ -1256,7 +1257,9 @@ async function esignSync() {
 async function makeSignedPack(hid) {
   const h = await S.store.get("handovers", hid); const issue = await S.store.get("issues", h.issue_id); if (!issue || !h.signatures?.customer) return;
   const ctx = await packContext(h, { invoiceNo: issue.number, issuedAt: issue.issued_at });
-  const blob = await buildPdf(ctx, ["letter", "order", "tcs"]); const car = await S.store.get("cars", h.car_id);
+  const es = h.signatures.customer.method === "esign" ? (await S.store.list("esign")).filter(e => e.handover_id === hid && e.status === "signed").sort((a, b) => (b.signed_at || "").localeCompare(a.signed_at || ""))[0] : null;
+  if (es) ctx.esign = es;
+  const blob = await buildPdf(ctx, ["letter", "order", "tcs", ...(es ? ["esigncert"] : [])]); const car = await S.store.get("cars", h.car_id);
   const name = `${issue.number}-${(car?.reg || "").replace(/ /g, "")}-signed.pdf`, path = `handovers/${hid}/signed/${name}`;
   await S.store.putFile(path, blob); await S.store.update("handovers", hid, { signed_pack: { path, name, at: nowIso(), hash: await sha256(blob) } });
   toast("Signed copy of the pack is ready");
@@ -2097,4 +2100,53 @@ async function refreshMarket() {
     catch (e) { if (/switched on|access|sign-in failed/i.test(e.message)) { try { localStorage.setItem("mw-market-off", e.message); } catch { } } console.warn(e); break; }
   }
   return n;
+}
+
+/* ---------------- Signed documents archive ---------------- */
+// Every sale's paperwork in one place: what was issued, what the customer signed, and the proof.
+// Files live in the private books repo, where every change is kept in its history, so nothing is ever overwritten.
+async function documentsScreen() {
+  const [hos, issues, esL, custs, carsL] = await Promise.all(["handovers", "issues", "esign", "customers", "cars"].map(t => S.store.list(t)));
+  const rows = hos.filter(h => h.issue_id || esL.some(e => e.handover_id === h.id)).map(h => {
+    const issue = issues.find(i => i.id === h.issue_id) || null;
+    const es = esL.filter(e => e.handover_id === h.id && e.status !== "cancelled").sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""))[0] || null;
+    const cu = custs.find(c => c.id === h.customer_id) || {}, car = carsL.find(c => c.id === h.car_id) || {};
+    const cs = h.signatures?.customer;
+    const state = cs ? (cs.method === "esign" ? ["sent", "Signed online"] : ["sent", "Signed in person"]) : es?.status === "pending" ? ["prepared", "Waiting to sign"] : ["failed", "Not signed"];
+    return { h, issue, es, cu, car, cs, state, date: issue?.issued_at || es?.created_at || h.created_at || "" };
+  }).sort((a, b) => b.date.localeCompare(a.date));
+  const counts = { signed: rows.filter(r => r.cs).length, waiting: rows.filter(r => !r.cs && r.es?.status === "pending").length, unsigned: rows.filter(r => !r.cs && r.es?.status !== "pending").length };
+  return {
+    title: "Signed documents", back: "#customers",
+    html: `
+    <div class="kpis">
+      <div class="kpi"><span class="k">Sales on file</span><span class="v">${rows.length}</span><span class="muted">every pack issued or sent to sign</span></div>
+      <div class="kpi"><span class="k">Signed</span><span class="v">${counts.signed}</span><span class="muted">in person or online</span></div>
+      <div class="kpi ${counts.waiting ? "warn" : ""}"><span class="k">Waiting to sign</span><span class="v">${counts.waiting}</span><span class="muted">link sent, not signed yet</span></div>
+      <div class="kpi ${counts.unsigned ? "warn" : ""}"><span class="k">Not signed</span><span class="v">${counts.unsigned}</span><span class="muted">${counts.unsigned ? "chase these" : "none"}</span></div>
+    </div>
+    <input class="i" id="dsearch" type="search" placeholder="Search name, registration or order number" aria-label="Search documents">
+    <section class="panel tight"><div class="list" id="dlist">${rows.length ? rows.map(r => `<div class="drow" data-q="${esc([r.cu.name, r.car.reg, (r.car.reg || "").replace(/ /g, ""), r.issue?.number || r.h.invoice_number, carTitle(r.car)].join(" ").toLowerCase())}">
+      <div class="grow"><div class="t">${esc(r.cu.name || "Customer")} · ${esc(r.issue?.number || r.h.invoice_number || "No order number")}</div>
+        <div class="s"><span class="plate sm">${esc(r.car.reg || "")}</span> ${esc(carTitle(r.car))} · ${fmtDate(r.date)}${r.cs ? ` · signed ${fmtDate(r.cs.at)}` : ""}</div>
+        <div class="dbtns">
+          ${r.h.signed_pack ? `<button class="btn sm primary" data-file="${esc(r.h.signed_pack.path)}" data-name="${esc(r.h.signed_pack.name)}">Signed copy</button>` : ""}
+          ${r.issue?.files?.[0] ? `<button class="btn sm" data-file="${esc(r.issue.files[0].path)}" data-name="${esc(r.issue.files[0].name)}">Pack as issued</button>` : ""}
+          ${r.es?.pdf_path ? `<button class="btn sm" data-file="${esc(r.es.pdf_path)}" data-name="${esc((r.es.order_no || "order") + "-as-sent-to-sign.pdf")}">As sent to sign</button>` : ""}
+          ${r.cs || r.es ? `<button class="btn sm" data-proof="${r.h.id}">Proof</button>` : ""}
+          <a class="btn sm" href="#handover/${r.h.id}">Open sale</a>
+        </div></div><span class="tag ${r.state[0]}">${r.state[1]}</span></div>`).join("") : `<div class="empty">No sale paperwork yet.</div>`}</div></section>
+    <p class="muted">Stored in your private records (GitHub), which keep every version of every file, so a signed document can't be quietly changed or lost. Signed copies are also emailed to the customer automatically. Download a full backup in Admin > Reports, exports and backups.</p>`,
+    mount() {
+      $("#dsearch").oninput = e => { const q = e.target.value.trim().toLowerCase(); $$("#dlist .drow").forEach(r => r.hidden = q && !r.dataset.q.includes(q)); };
+      $$("[data-file]").forEach(b => b.onclick = async () => { b.disabled = true; try { const blob = await S.store.fileBlob(b.dataset.file); if (!blob) throw new Error("File not found in your records"); await saveOrShare(new File([blob], b.dataset.name, { type: "application/pdf" }), b.dataset.name); } catch (e) { toast(e.message, true); } b.disabled = false; });
+      $$("[data-proof]").forEach(b => b.onclick = () => {
+        const r = rows.find(x => x.h.id === b.dataset.proof); const s = r.cs || {}, e = r.es || {};
+        const line = (k, v) => v ? `<div class="l"><span>${k}</span><span>${esc(v)}</span></div>` : "";
+        sheet(`<h2>Proof of signing</h2><p class="muted">${esc(r.cu.name || "")} · ${esc(r.issue?.number || r.h.invoice_number || "")} · ${esc(r.car.reg || "")}</p>
+          <div class="calc proof">${line("How", s.method === "esign" ? "Online e-signature" : s.at ? `In person${s.device ? " on " + s.device : ""}` : "Not signed yet")}${line("Name", s.name || e.signed_name)}${line("Signed", s.at ? fmtDT(s.at) : "")}${line("Sent to sign", e.created_at ? fmtDT(e.created_at) : "")}${line("Link expires", !s.at && e.expires_at ? fmtDT(e.expires_at) : "")}${line("IP address", s.ip || e.ip)}${line("Device", e.user_agent)}${line("Document version", s.doc_version || e.doc_version)}${line("Fingerprint of what they signed", e.pdf_sha256)}${line("Fingerprint of signature", e.sig_sha256)}${line("Signed copy fingerprint", r.h.signed_pack?.hash)}${line("Signed copy emailed", r.h.signed_pack?.emailed_at ? `${fmtDT(r.h.signed_pack.emailed_at)} to ${r.h.signed_pack.emailed_to || ""}` : "")}</div>
+          <button class="btn block" data-close>Close</button>`);
+      });
+    },
+  };
 }

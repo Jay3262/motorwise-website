@@ -107,6 +107,18 @@ function vatNote(biz, price) {
 }
 
 const SECTIONS = {
+  // Signing certificate: the evidence for an online signature, printed at the back of the signed copy.
+  esigncert(w, ctx) {
+    const e = ctx.esign; if (!e) return;
+    w.page("Signing certificate");
+    w.p("This page records how and when this document was signed online. It is part of the signed copy.", { size: 10 });
+    w.kv([["Order number", e.order_no], ["Vehicle", `${e.car_title || ""} ${e.reg || ""}`.trim()], ["Signed by (name typed)", e.signed_name], ["Signed at", dt(e.signed_at)], ["Sent for signing", dt(e.created_at)], ["Sent to", e.sent_to || ctx.customer?.email || "Customer's email address"], ["IP address", e.ip || "Not recorded"], ["Device / browser", (e.user_agent || "Not recorded").slice(0, 120)], ["Document version", e.doc_version]]);
+    if (ctx.sigImages && ctx.sigImages.customer) { w.need(34); w.p("Signature drawn by the customer:", { bold: true, gap: 1 }); try { w.doc.addImage(ctx.sigImages.customer, "PNG", M, w.y, 70, 26); } catch { } w.y += 30; }
+    w.h("Fingerprints", 11.5);
+    w.p("A fingerprint (SHA-256) changes completely if even one character of a file changes. These prove the customer signed exactly the document we sent, and that the signature has not been altered.", { size: 9, color: GREY });
+    w.kv([["Signed document", e.pdf_sha256 || "–"], ["Signature image", e.sig_sha256 || "–"]]);
+    w.p("The customer had to tick to confirm they had read the order form and terms, and type their name, before signing.", { size: 9, color: GREY });
+  },
   invoice(w, ctx) {
     const { biz, car, customer: cu, h } = ctx;
     w.page(ctx.creditNote ? "Credit note" : "Invoice");
@@ -499,7 +511,7 @@ export async function buildPdf(ctx, keys) {
   await loadLogo();
   const w = new Writer(doc, f, ctx);
   for (const k of keys) SECTIONS[k](w, ctx);
-  if (keys.some(k => !["order", "tcs", "letter", "trade"].includes(k))) w.footer();
+  if (keys.some(k => !["order", "tcs", "letter", "trade", "esigncert"].includes(k))) w.footer();
   return doc.output("blob");
 }
 
