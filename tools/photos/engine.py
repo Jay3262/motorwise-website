@@ -66,6 +66,8 @@ def main():
         for i, p in enumerate(car.get("photos", [])):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/"); name = os.path.basename(rel); folder = os.path.dirname(rel)
+            if name.startswith("ai-"):
+                new.append(p); continue
             inside = kind in INSIDE
             if inside and not name.startswith("int-"):
                 src_rel = os.path.join(folder, name[4:]) if name.startswith("fit-") and os.path.exists(os.path.join(ROOT, folder, name[4:])) else rel
@@ -80,7 +82,7 @@ def main():
                 print(f"{car.get('id')} {src_rel} [{kind}]: inside photo tidied")
                 done[key] = res
                 new.append("/" + res); continue
-            if name.startswith(("fit-", "int-")):
+            if name.startswith(("fit-", "int-", "ai-")):
                 new.append(p); continue
             if rel in done:
                 res = done[rel]
