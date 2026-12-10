@@ -1,6 +1,36 @@
 {
   "cars": [
     {
+      "id": "MW008",
+      "status": "sold",
+      "plate": "RV61 KXD",
+      "make": "Vauxhall",
+      "model": "Insignia",
+      "trim": "",
+      "year": 2011,
+      "reg": "2011 (61)",
+      "price": 2495,
+      "mileage": 109581,
+      "mileageApprox": false,
+      "fuel": "Diesel",
+      "trans": "Automatic",
+      "colour": "Brown",
+      "keys": 1,
+      "motFull": "3 April 2027",
+      "desc": "A 2011 Vauxhall Insignia in brown, diesel automatic. It has 109,581 miles. It comes with 1 key. MOT until 3 April 2027. Service history: partial. Come and have a look, or ask us anything you'd like checked first. Viewings by appointment on Ramsden Road, Hereford.",
+      "equip": [],
+      "issues": [],
+      "photos": [
+        "/images/stock/rv61kxd/63f1b1b8-5e4.jpg"
+      ],
+      "photoKinds": [
+        "exterior"
+      ],
+      "featured": false,
+      "valetPreview": true,
+      "added": "2026-12-03"
+    },
+    {
       "id": "MW011",
       "status": "available",
       "plate": "BC11 WGK",
@@ -116,36 +146,6 @@
         "exterior",
         "exterior",
         "exterior"
-      ]
-    },
-    {
-      "id": "MW008",
-      "status": "sold",
-      "plate": "RV61 KXD",
-      "make": "Vauxhall",
-      "model": "Insignia",
-      "trim": "",
-      "year": 2011,
-      "reg": "2011 (61)",
-      "price": 2495,
-      "mileage": 109581,
-      "mileageApprox": false,
-      "fuel": "Diesel",
-      "trans": "Automatic",
-      "colour": "Brown",
-      "keys": 1,
-      "motFull": "3 April 2027",
-      "desc": "A 2011 Vauxhall Insignia in brown, diesel automatic. It has 109,581 miles. It comes with 1 key. MOT until 3 April 2027. Service history: partial. Come and have a look, or ask us anything you'd like checked first. Viewings by appointment on Ramsden Road, Hereford.",
-      "equip": [],
-      "issues": [],
-      "photos": [
-        "/images/stock/rv61kxd/fit-63f1b1b8-5e4.jpg"
-      ],
-      "featured": false,
-      "valetPreview": true,
-      "added": "2026-12-03",
-      "photoKinds": [
-        "graphic"
       ]
     },
     {
