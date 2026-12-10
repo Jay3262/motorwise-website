@@ -1,0 +1,47 @@
+# Photo agent: last run 2026-12-10 20:55 UTC
+
+Photos processed this run: 43 (about 215p)
+
+- OK MW005 BMW 1 Series: 28cec841-eaf.jpg put in the studio
+- OK MW008 Vauxhall Insignia: fit-63f1b1b8-5e4.jpg put in the studio
+- OK MW011 Volkswagen Golf: 7a961613-5f8.jpg put in the studio
+- OK MW011 Volkswagen Golf: 58bc6d0f-44c.jpg put in the studio
+- OK MW011 Volkswagen Golf: 731e7e4a-bf9.jpg put in the studio
+- OK MW011 Volkswagen Golf: 2ad9489b-101.jpg put in the studio
+- OK MW011 Volkswagen Golf: f4e9d9c9-03c.jpg put in the studio
+- OK MW011 Volkswagen Golf: 7e2e8211-0d2.jpg put in the studio
+- OK MW009 Vauxhall Astra: studio-astra-front.jpg put in the studio
+- OK MW009 Vauxhall Astra: studio-astra-rear.jpg put in the studio
+- OK MW010 Skoda Fabia: studio-fabia-34.jpg put in the studio
+- OK MW010 Skoda Fabia: studio-fabia-front.jpg put in the studio
+- OK MW010 Skoda Fabia: studio-fabia-rear34.jpg put in the studio
+- OK MW010 Skoda Fabia: studio-fabia-rear.jpg put in the studio
+- OK MW006 Renault Laguna: fit-0d2d3ffc-802.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-01.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-02.jpg put in the studio
+- FLAGGED MW003 Skoda Fabia Estate: fit-03.jpg kept as taken (no car in the result)
+- OK MW003 Skoda Fabia Estate: fit-04.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-05.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-06.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-08.jpg put in the studio
+- OK MW003 Skoda Fabia Estate: fit-20.jpg put in the studio
+- OK MW002 Renault Megane: fit-54c1091c-717.jpg put in the studio
+- OK MW007 DS 3: 2039a108.jpg put in the studio
+- OK MW007 DS 3: cfb15a59.jpg put in the studio
+- OK MW007 DS 3: 42a2c343.jpg put in the studio
+- OK MW007 DS 3: d9459df8.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-02.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-01.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-03.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-04.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-05.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-06.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-08.jpg put in the studio
+- OK MW001 Volkswagen Tiguan: fit-09.jpg put in the studio
+- OK MW004 MINI One: fit-01.jpg put in the studio
+- OK MW004 MINI One: fit-02.jpg put in the studio
+- OK MW004 MINI One: fit-03.jpg put in the studio
+- OK MW004 MINI One: fit-04.jpg put in the studio
+- OK MW004 MINI One: fit-05.jpg put in the studio
+- OK MW004 MINI One: fit-06.jpg put in the studio
+- OK MW004 MINI One: fit-07.jpg put in the studio
