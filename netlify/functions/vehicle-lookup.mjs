@@ -4,6 +4,7 @@
 //   DVLA_API_KEY                         Vehicle Enquiry Service key (make, colour, fuel, year, engine, MOT expiry)
 //   MOT_CLIENT_ID, MOT_CLIENT_SECRET,    DVSA MOT History API credentials (model, mileage history, advisories)
 //   MOT_API_KEY, MOT_TOKEN_URL
+//   MOT_SCOPE (optional)                 defaults to https://tapi.dvsa.gov.uk/.default
 //   Access: anyone who can open the private books repo (DESK_BOOKS_REPO, default Jay3262/motorwise-books).
 //   DESK_GITHUB_USERS (optional)         extra comma-separated GitHub usernames to allow
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
