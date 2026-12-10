@@ -24,17 +24,27 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/bc11wgk/7a961613-5f8.jpg",
-        "/images/stock/bc11wgk/58bc6d0f-44c.jpg",
-        "/images/stock/bc11wgk/731e7e4a-bf9.jpg",
-        "/images/stock/bc11wgk/2ad9489b-101.jpg",
-        "/images/stock/bc11wgk/f4e9d9c9-03c.jpg",
-        "/images/stock/bc11wgk/7e2e8211-0d2.jpg",
+        "/images/stock/bc11wgk/studio-7a961613-5f8.jpg",
+        "/images/stock/bc11wgk/studio-58bc6d0f-44c.jpg",
+        "/images/stock/bc11wgk/studio-731e7e4a-bf9.jpg",
+        "/images/stock/bc11wgk/studio-2ad9489b-101.jpg",
+        "/images/stock/bc11wgk/studio-f4e9d9c9-03c.jpg",
+        "/images/stock/bc11wgk/studio-7e2e8211-0d2.jpg",
         "/images/stock/bc11wgk/59436057-842.jpg",
         "/images/stock/bc11wgk/29dbb76d-7d5.jpg"
       ],
       "featured": false,
-      "added": "2026-12-07"
+      "added": "2026-12-07",
+      "photoKinds": [
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "boot",
+        "interior"
+      ]
     },
     {
       "id": "MW009",
@@ -65,7 +75,11 @@
         "/images/stock/kv59mvp/studio-astra-rear.jpg"
       ],
       "featured": false,
-      "added": "2026-12-05"
+      "added": "2026-12-05",
+      "photoKinds": [
+        "exterior",
+        "exterior"
+      ]
     },
     {
       "id": "MW010",
@@ -96,7 +110,13 @@
         "/images/stock/cv12nrn/studio-fabia-rear.jpg"
       ],
       "featured": false,
-      "added": "2026-12-05"
+      "added": "2026-12-05",
+      "photoKinds": [
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior"
+      ]
     },
     {
       "id": "MW008",
@@ -119,11 +139,14 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/rv61kxd/63f1b1b8-5e4.jpg"
+        "/images/stock/rv61kxd/studio-63f1b1b8-5e4.jpg"
       ],
       "featured": false,
       "valetPreview": true,
-      "added": "2026-12-03"
+      "added": "2026-12-03",
+      "photoKinds": [
+        "graphic"
+      ]
     },
     {
       "id": "MW006",
@@ -149,10 +172,13 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/lr10cfy/0d2d3ffc-802.jpg"
+        "/images/stock/lr10cfy/studio-0d2d3ffc-802.jpg"
       ],
       "featured": false,
-      "added": "2026-12-02"
+      "added": "2026-12-02",
+      "photoKinds": [
+        "graphic"
+      ]
     },
     {
       "id": "MW003",
@@ -186,29 +212,29 @@
         "Some marks on the beige seat fabric"
       ],
       "photos": [
-        "/images/skoda-fabia-gd08tev/01.jpg",
-        "/images/skoda-fabia-gd08tev/02.jpg",
-        "/images/skoda-fabia-gd08tev/03.jpg",
-        "/images/skoda-fabia-gd08tev/04.jpg",
-        "/images/skoda-fabia-gd08tev/05.jpg",
-        "/images/skoda-fabia-gd08tev/06.jpg",
-        "/images/skoda-fabia-gd08tev/07.jpg",
-        "/images/skoda-fabia-gd08tev/08.jpg",
-        "/images/skoda-fabia-gd08tev/09.jpg",
-        "/images/skoda-fabia-gd08tev/10.jpg",
-        "/images/skoda-fabia-gd08tev/11.jpg",
-        "/images/skoda-fabia-gd08tev/12.jpg",
-        "/images/skoda-fabia-gd08tev/13.jpg",
-        "/images/skoda-fabia-gd08tev/14.jpg",
-        "/images/skoda-fabia-gd08tev/15.jpg",
-        "/images/skoda-fabia-gd08tev/16.jpg",
-        "/images/skoda-fabia-gd08tev/17.jpg",
-        "/images/skoda-fabia-gd08tev/18.jpg",
-        "/images/skoda-fabia-gd08tev/19.jpg",
-        "/images/skoda-fabia-gd08tev/20.jpg",
-        "/images/skoda-fabia-gd08tev/21.jpg",
-        "/images/skoda-fabia-gd08tev/22.jpg",
-        "/images/skoda-fabia-gd08tev/23.jpg"
+        "/images/skoda-fabia-gd08tev/studio-01.jpg",
+        "/images/skoda-fabia-gd08tev/studio-02.jpg",
+        "/images/skoda-fabia-gd08tev/studio-03.jpg",
+        "/images/skoda-fabia-gd08tev/studio-04.jpg",
+        "/images/skoda-fabia-gd08tev/studio-05.jpg",
+        "/images/skoda-fabia-gd08tev/studio-06.jpg",
+        "/images/skoda-fabia-gd08tev/fit-07.jpg",
+        "/images/skoda-fabia-gd08tev/studio-08.jpg",
+        "/images/skoda-fabia-gd08tev/fit-09.jpg",
+        "/images/skoda-fabia-gd08tev/fit-10.jpg",
+        "/images/skoda-fabia-gd08tev/fit-11.jpg",
+        "/images/skoda-fabia-gd08tev/fit-12.jpg",
+        "/images/skoda-fabia-gd08tev/fit-13.jpg",
+        "/images/skoda-fabia-gd08tev/fit-14.jpg",
+        "/images/skoda-fabia-gd08tev/fit-15.jpg",
+        "/images/skoda-fabia-gd08tev/fit-16.jpg",
+        "/images/skoda-fabia-gd08tev/fit-17.jpg",
+        "/images/skoda-fabia-gd08tev/fit-18.jpg",
+        "/images/skoda-fabia-gd08tev/fit-19.jpg",
+        "/images/skoda-fabia-gd08tev/studio-20.jpg",
+        "/images/skoda-fabia-gd08tev/fit-21.jpg",
+        "/images/skoda-fabia-gd08tev/fit-22.jpg",
+        "/images/skoda-fabia-gd08tev/fit-23.jpg"
       ],
       "featured": false,
       "valetPreview": true,
@@ -216,7 +242,32 @@
       "engine": "1.9 litre diesel (1896cc), 103bhp",
       "engineCc": 1896,
       "motFull": "13 July 2027",
-      "motNotes": "Passed 18 June 2026 at 102,414 miles. Advisory: general surface corrosion on the suspension components."
+      "motNotes": "Passed 18 June 2026 at 102,414 miles. Advisory: general surface corrosion on the suspension components.",
+      "photoKinds": [
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "other",
+        "exterior",
+        "other",
+        "other",
+        "boot",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "exterior",
+        "other",
+        "interior",
+        "interior"
+      ]
     },
     {
       "id": "MW002",
@@ -242,10 +293,13 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/hy59ymk/54c1091c-717.jpg"
+        "/images/stock/hy59ymk/studio-54c1091c-717.jpg"
       ],
       "featured": false,
-      "added": "2026-11-30"
+      "added": "2026-11-30",
+      "photoKinds": [
+        "graphic"
+      ]
     },
     {
       "id": "MW007",
@@ -273,7 +327,7 @@
       ],
       "issues": [],
       "photos": [
-        "/images/stock/hx66wlj/5b3bcd4e-116.jpg"
+        "/images/stock/hx66wlj/studio-5b3bcd4e-116.jpg"
       ],
       "featured": true,
       "valetPreview": true,
@@ -284,7 +338,10 @@
       "motFull": "December 2027",
       "motNotes": "Sold with a fresh MOT, valid until December 2027.",
       "serviceHistory": "Lots of service history, and just serviced.",
-      "was": 2995
+      "was": 2995,
+      "photoKinds": [
+        "graphic"
+      ]
     },
     {
       "id": "MW001",
@@ -322,38 +379,68 @@
         "Stained cupholder liners and general interior wear for the age and mileage"
       ],
       "photos": [
-        "/images/vw-tiguan-vk10odl/02.jpg",
-        "/images/vw-tiguan-vk10odl/01.jpg",
-        "/images/vw-tiguan-vk10odl/03.jpg",
-        "/images/vw-tiguan-vk10odl/04.jpg",
-        "/images/vw-tiguan-vk10odl/05.jpg",
-        "/images/vw-tiguan-vk10odl/06.jpg",
-        "/images/vw-tiguan-vk10odl/07.jpg",
-        "/images/vw-tiguan-vk10odl/08.jpg",
-        "/images/vw-tiguan-vk10odl/09.jpg",
-        "/images/vw-tiguan-vk10odl/10.jpg",
-        "/images/vw-tiguan-vk10odl/11.jpg",
-        "/images/vw-tiguan-vk10odl/12.jpg",
-        "/images/vw-tiguan-vk10odl/13.jpg",
-        "/images/vw-tiguan-vk10odl/14.jpg",
-        "/images/vw-tiguan-vk10odl/15.jpg",
-        "/images/vw-tiguan-vk10odl/16.jpg",
-        "/images/vw-tiguan-vk10odl/17.jpg",
-        "/images/vw-tiguan-vk10odl/18.jpg",
-        "/images/vw-tiguan-vk10odl/19.jpg",
-        "/images/vw-tiguan-vk10odl/20.jpg",
-        "/images/vw-tiguan-vk10odl/21.jpg",
-        "/images/vw-tiguan-vk10odl/22.jpg",
-        "/images/vw-tiguan-vk10odl/23.jpg",
-        "/images/vw-tiguan-vk10odl/24.jpg",
-        "/images/vw-tiguan-vk10odl/25.jpg",
-        "/images/vw-tiguan-vk10odl/26.jpg",
-        "/images/vw-tiguan-vk10odl/27.jpg",
-        "/images/vw-tiguan-vk10odl/28.jpg"
+        "/images/vw-tiguan-vk10odl/studio-02.jpg",
+        "/images/vw-tiguan-vk10odl/studio-01.jpg",
+        "/images/vw-tiguan-vk10odl/studio-03.jpg",
+        "/images/vw-tiguan-vk10odl/studio-04.jpg",
+        "/images/vw-tiguan-vk10odl/studio-05.jpg",
+        "/images/vw-tiguan-vk10odl/studio-06.jpg",
+        "/images/vw-tiguan-vk10odl/fit-07.jpg",
+        "/images/vw-tiguan-vk10odl/studio-08.jpg",
+        "/images/vw-tiguan-vk10odl/studio-09.jpg",
+        "/images/vw-tiguan-vk10odl/fit-10.jpg",
+        "/images/vw-tiguan-vk10odl/fit-11.jpg",
+        "/images/vw-tiguan-vk10odl/fit-12.jpg",
+        "/images/vw-tiguan-vk10odl/fit-13.jpg",
+        "/images/vw-tiguan-vk10odl/fit-14.jpg",
+        "/images/vw-tiguan-vk10odl/fit-15.jpg",
+        "/images/vw-tiguan-vk10odl/fit-16.jpg",
+        "/images/vw-tiguan-vk10odl/fit-17.jpg",
+        "/images/vw-tiguan-vk10odl/fit-18.jpg",
+        "/images/vw-tiguan-vk10odl/fit-19.jpg",
+        "/images/vw-tiguan-vk10odl/fit-20.jpg",
+        "/images/vw-tiguan-vk10odl/fit-21.jpg",
+        "/images/vw-tiguan-vk10odl/fit-22.jpg",
+        "/images/vw-tiguan-vk10odl/fit-23.jpg",
+        "/images/vw-tiguan-vk10odl/fit-24.jpg",
+        "/images/vw-tiguan-vk10odl/fit-25.jpg",
+        "/images/vw-tiguan-vk10odl/fit-26.jpg",
+        "/images/vw-tiguan-vk10odl/fit-27.jpg",
+        "/images/vw-tiguan-vk10odl/fit-28.jpg"
       ],
       "featured": true,
       "valetPreview": true,
-      "added": "2026-11-23"
+      "added": "2026-11-23",
+      "photoKinds": [
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "other",
+        "exterior",
+        "exterior",
+        "other",
+        "other",
+        "other",
+        "other",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior"
+      ]
     },
     {
       "id": "MW005",
@@ -375,7 +462,7 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/ck11kyb/28cec841-eaf.jpg"
+        "/images/stock/ck11kyb/studio-28cec841-eaf.jpg"
       ],
       "featured": false,
       "added": "2026-11-27",
@@ -384,7 +471,10 @@
       "doors": 3,
       "engineCc": null,
       "motNotes": "Passed 16 March 2026 at 121,243 miles. Advisories: corrosion on the rear subframe and both rear springs (not seriously weakened), worn front brake discs and pads, light oil misting on the offside front shock absorber, and a worn nearside front strut bush.",
-      "was": 1495
+      "was": 1495,
+      "photoKinds": [
+        "graphic"
+      ]
     },
     {
       "id": "MW004",
@@ -423,18 +513,18 @@
         "/images/stock/mw57xxp/studio-05.jpg",
         "/images/stock/mw57xxp/studio-06.jpg",
         "/images/stock/mw57xxp/studio-07.jpg",
-        "/images/mini-mw57xxp/09.jpg",
-        "/images/mini-mw57xxp/10.jpg",
-        "/images/mini-mw57xxp/11.jpg",
-        "/images/mini-mw57xxp/12.jpg",
-        "/images/mini-mw57xxp/13.jpg",
-        "/images/mini-mw57xxp/14.jpg",
-        "/images/mini-mw57xxp/15.jpg",
-        "/images/mini-mw57xxp/16.jpg",
-        "/images/mini-mw57xxp/17.jpg",
-        "/images/mini-mw57xxp/18.jpg",
-        "/images/mini-mw57xxp/19.jpg",
-        "/images/mini-mw57xxp/20.jpg"
+        "/images/mini-mw57xxp/fit-09.jpg",
+        "/images/mini-mw57xxp/fit-10.jpg",
+        "/images/mini-mw57xxp/fit-11.jpg",
+        "/images/mini-mw57xxp/fit-12.jpg",
+        "/images/mini-mw57xxp/fit-13.jpg",
+        "/images/mini-mw57xxp/fit-14.jpg",
+        "/images/mini-mw57xxp/fit-15.jpg",
+        "/images/mini-mw57xxp/fit-16.jpg",
+        "/images/mini-mw57xxp/fit-17.jpg",
+        "/images/mini-mw57xxp/fit-18.jpg",
+        "/images/mini-mw57xxp/fit-19.jpg",
+        "/images/mini-mw57xxp/fit-20.jpg"
       ],
       "featured": false,
       "added": "2026-11-25",
@@ -444,7 +534,28 @@
       "engine": "1.4 litre petrol (1397cc), 94bhp",
       "engineCc": 1397,
       "motFull": "12 March 2027",
-      "motNotes": "Passed 28 February 2026 at 102,369 miles. Advisories: a small oil leak and worn bushes on both front suspension arms."
+      "motNotes": "Passed 28 February 2026 at 102,369 miles. Advisories: a small oil leak and worn bushes on both front suspension arms.",
+      "photoKinds": [
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior",
+        "other",
+        "other",
+        "other",
+        "other",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior",
+        "interior"
+      ]
     }
   ]
 }
