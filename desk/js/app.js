@@ -460,7 +460,7 @@ async function car(id) {
       <p class="muted">The owner's share is their money, not part of your profit. Change the owner, share or end date under Vehicle details.</p></details>` : ""}
     <details class="panel acc" id="cs-photos" ${secOpen("cs-photos") || (!photos.length) ? "open" : ""}><summary><h2>Photos</h2><span class="muted">${photos.length} photo${photos.length === 1 ? "" : "s"} · ${SLOTS.filter(([k]) => k !== "damage" && have.has(k)).length}/4 checklist</span></summary>
       <div class="check" aria-label="Photo checklist">${SLOTS.map(([k, l]) => `<div class="${have.has(k) ? "ok" : ""}">${have.has(k) ? "✓ " : ""}${l}</div>`).join("")}</div>
-      <label class="f">Next photo is of <span class="hint">Exterior photos get our showroom background on the website automatically, a few minutes after publishing</span><select class="i" id="slot">${SLOTS.map(([k, l]) => `<option value="${k}" ${!have.has(k) && SLOTS.find(s => !have.has(s[0]))?.[0] === k ? "selected" : ""}>${l}</option>`).join("")}<option value="other">Other</option></select></label>
+      <label class="f">Next photo is of<select class="i" id="slot">${SLOTS.map(([k, l]) => `<option value="${k}" ${!have.has(k) && SLOTS.find(s => !have.has(s[0]))?.[0] === k ? "selected" : ""}>${l}</option>`).join("")}<option value="other">Other</option></select></label>
       <div class="btns">
         <label class="btn primary">Take photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
         <label class="btn">Upload<input type="file" accept="image/*" multiple id="up" hidden></label>

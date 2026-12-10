@@ -1472,7 +1472,7 @@ PAGES.car=(h)=>{
     <span class="count" id="gcount" aria-live="polite"></span><button class="fs" id="gfs">${ICON.expand} Full screen</button></div>
    <div class="thumbs" id="gthumbs" ${GAL.length>1?"":"hidden"}>${GAL.map((g,i)=>`<button aria-label="Show photo ${i+1}${g.label?": "+esc(g.label):""}" data-i="${i}">${g.thumb?g.thumb():g.svg()}</button>`).join("")}</div>
    ${v.valetPreview?`<p class="vnote">Most photos are digital valet previews, marked "illustrative". The car's actual condition, including everything under Known issues, is as described. Come and see it in person before you buy.</p>`:""}
-   <div class="about"><h2>About this car</h2><p>${esc(v.desc)}</p><p class="muted small" style="margin:0">Every fault we know about is listed under Known issues. Ask us if there is anything you want checked before you visit.${(v.photos||[]).some(p=>/studio-/.test(p))?" Photos are of this car, taken by us; the showroom background is added.":""}</p></div>
+   <div class="about"><h2>About this car</h2><p>${esc(v.desc)}</p><p class="muted small" style="margin:0">Every fault we know about is listed under Known issues. Ask us if there is anything you want checked before you visit.${(v.photos||[]).length?" Photos are of this car, taken by us; on outside shots the showroom background is added.":""}</p></div>
   </div>
   <aside class="buy" aria-label="Price and enquiry">
    <div class="title">${isNew(v)&&!sold?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pill("grey","New arrival")}</div>`:""}
