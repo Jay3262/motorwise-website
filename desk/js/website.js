@@ -39,7 +39,7 @@ export function writeUp(c) {
   return bits.join(" ");
 }
 
-export function siteEntry(c, photoPaths) {
+export function siteEntry(c, photoPaths, photoKinds = []) {
   const status = c.status === "reserved" ? "reserved" : c.status === "sold" ? "sold" : "available";
   const e = {
     id: c.stock_id, status, plate: c.reg || undefined, make: c.make, model: c.model, trim: c.variant || "",
@@ -48,7 +48,7 @@ export function siteEntry(c, photoPaths) {
     colour: c.colour || undefined, body: c.body || undefined, doors: num(c.doors) || undefined, keys: num(c.keys) || undefined,
     motFull: longDate(c.mot_expiry) || undefined, motNotes: c.mot_notes || undefined,
     desc: c.description || writeUp(c), equip: lines(c.equipment), issues: lines(c.known_faults),
-    photos: photoPaths.map(p => "/" + p), featured: !!c.web_featured, valetPreview: !!c.valet_preview || undefined,
+    photos: photoPaths.map(p => "/" + p), photoKinds: photoKinds.some(Boolean) ? photoKinds : undefined, featured: !!c.web_featured, valetPreview: !!c.valet_preview || undefined,
     added: (c.published_at || new Date().toISOString()).slice(0, 10),
   };
   for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k];
@@ -66,18 +66,19 @@ export async function publishCar(store, c, photos, deskCars, { remove = false } 
   const cars = stock.cars || [];
   const stockId = c.stock_id || nextStockId(cars, deskCars);
   const folder = `images/stock/${slugReg(c.reg)}`;
-  const files = {}; const paths = []; const photoPatch = [];
+  const files = {}; const paths = []; const kinds = []; const photoPatch = [];
   if (!remove) for (const p of photos) {
     let path = p.web_path;
     if (!path) {
       const blob = await store.fileBlob(p.listing_path); if (!blob) continue;
       path = `${folder}/${p.id.slice(0, 12)}.jpg`; files[path] = blob; photoPatch.push([p.id, path]);
     }
-    paths.push(path);
+    paths.push(path); kinds.push(p.slot || "");
   }
-  for (const old of c.web_paths || []) if (!paths.includes(old)) files[old] = null;
+  // Taking a car off the website keeps its photo files, so putting it back on later still shows them.
+  if (!remove) for (const old of c.web_paths || []) if (!paths.includes(old)) files[old] = null;
   const others = cars.filter(x => x.id !== stockId);
-  const next = remove ? others : [siteEntry({ ...c, stock_id: stockId }, paths), ...others];
+  const next = remove ? others : [siteEntry({ ...c, stock_id: stockId }, paths, kinds), ...others];
   files["data/stock.json"] = JSON.stringify({ cars: next }, null, 2) + "\n";
   await store.commitSite(files, `Stock: ${remove ? "remove" : c.stock_id ? "update" : "publish"} ${c.reg || stockId}`);
   return { stockId, paths: remove ? [] : paths, photoPatch };

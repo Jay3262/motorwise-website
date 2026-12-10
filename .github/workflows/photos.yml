@@ -1,0 +1,31 @@
+# Showroom photo engine: when the Desk publishes photos, put every exterior shot
+# into the Motorwise showroom and make every photo the same 4:3 size.
+name: Showroom photos
+on:
+  push:
+    branches: [main]
+    paths: ["data/stock.json", "images/stock/**"]
+  workflow_dispatch:
+concurrency: { group: showroom-photos, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: tools/photos/requirements.txt }
+      - uses: actions/cache@v4
+        with: { path: ~/.rembg, key: rembg-isnet-general-use }
+      - run: pip install -r tools/photos/requirements.txt
+      - run: python tools/photos/engine.py
+      - name: Save results
+        run: |
+          git config user.name "Motorwise photo engine"
+          git config user.email "photos@motorwisehereford.co.uk"
+          git add data/stock.json tools/photos/done.json images
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Photos: showroom backgrounds and 4:3 sizing"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
