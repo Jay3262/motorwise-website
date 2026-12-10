@@ -47,13 +47,11 @@ def tidy_interior(im):
 
 
 def from_graphic(im):
-    """Old 'Coming soon' cards: keep the car photo from the top part, cropped to 4:3."""
+    """Old 'Coming soon' cards: keep the whole car photo band from the top part (never cropped
+    into the car); fit() then sets it into 4:3 with a blurred copy filling the gaps."""
     w, h = im.size
-    top, bottom = int(h * 0.11), int(h * 0.58)
-    ch = bottom - top
-    cw = min(w, int(ch * TW / TH))
-    x = (w - cw) // 2
-    return im.crop((x, top, x + cw, bottom))
+    top, bottom = int(h * 0.121), int(h * 0.57)
+    return im.crop((0, top, w, bottom))
 
 
 def main():
@@ -66,7 +64,8 @@ def main():
         for i, p in enumerate(car.get("photos", [])):
             kind = kinds[i] if i < len(kinds) else ""
             rel = p.lstrip("/"); name = os.path.basename(rel); folder = os.path.dirname(rel)
-            if re.match(r"ai\d*-", name):
+            if re.match(r"ai\d*-", name) or kind == "studio":
+                # studio = already finished in the car-photo app: never touched
                 new.append(p); continue
             inside = kind in INSIDE
             if inside and not name.startswith("int-"):
