@@ -24,12 +24,12 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/bc11wgk/studio-7a961613-5f8.jpg",
-        "/images/stock/bc11wgk/studio-58bc6d0f-44c.jpg",
-        "/images/stock/bc11wgk/studio-731e7e4a-bf9.jpg",
-        "/images/stock/bc11wgk/studio-2ad9489b-101.jpg",
-        "/images/stock/bc11wgk/studio-f4e9d9c9-03c.jpg",
-        "/images/stock/bc11wgk/studio-7e2e8211-0d2.jpg",
+        "/images/stock/bc11wgk/7a961613-5f8.jpg",
+        "/images/stock/bc11wgk/58bc6d0f-44c.jpg",
+        "/images/stock/bc11wgk/731e7e4a-bf9.jpg",
+        "/images/stock/bc11wgk/2ad9489b-101.jpg",
+        "/images/stock/bc11wgk/f4e9d9c9-03c.jpg",
+        "/images/stock/bc11wgk/7e2e8211-0d2.jpg",
         "/images/stock/bc11wgk/59436057-842.jpg",
         "/images/stock/bc11wgk/29dbb76d-7d5.jpg"
       ],
@@ -139,7 +139,7 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/rv61kxd/studio-63f1b1b8-5e4.jpg"
+        "/images/stock/rv61kxd/fit-63f1b1b8-5e4.jpg"
       ],
       "featured": false,
       "valetPreview": true,
@@ -172,7 +172,7 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/lr10cfy/studio-0d2d3ffc-802.jpg"
+        "/images/stock/lr10cfy/fit-0d2d3ffc-802.jpg"
       ],
       "featured": false,
       "added": "2026-12-02",
@@ -212,14 +212,14 @@
         "Some marks on the beige seat fabric"
       ],
       "photos": [
-        "/images/skoda-fabia-gd08tev/studio-01.jpg",
-        "/images/skoda-fabia-gd08tev/studio-02.jpg",
-        "/images/skoda-fabia-gd08tev/studio-03.jpg",
-        "/images/skoda-fabia-gd08tev/studio-04.jpg",
-        "/images/skoda-fabia-gd08tev/studio-05.jpg",
-        "/images/skoda-fabia-gd08tev/studio-06.jpg",
+        "/images/skoda-fabia-gd08tev/fit-01.jpg",
+        "/images/skoda-fabia-gd08tev/fit-02.jpg",
+        "/images/skoda-fabia-gd08tev/fit-03.jpg",
+        "/images/skoda-fabia-gd08tev/fit-04.jpg",
+        "/images/skoda-fabia-gd08tev/fit-05.jpg",
+        "/images/skoda-fabia-gd08tev/fit-06.jpg",
         "/images/skoda-fabia-gd08tev/fit-07.jpg",
-        "/images/skoda-fabia-gd08tev/studio-08.jpg",
+        "/images/skoda-fabia-gd08tev/fit-08.jpg",
         "/images/skoda-fabia-gd08tev/fit-09.jpg",
         "/images/skoda-fabia-gd08tev/fit-10.jpg",
         "/images/skoda-fabia-gd08tev/fit-11.jpg",
@@ -231,7 +231,7 @@
         "/images/skoda-fabia-gd08tev/fit-17.jpg",
         "/images/skoda-fabia-gd08tev/fit-18.jpg",
         "/images/skoda-fabia-gd08tev/fit-19.jpg",
-        "/images/skoda-fabia-gd08tev/studio-20.jpg",
+        "/images/skoda-fabia-gd08tev/fit-20.jpg",
         "/images/skoda-fabia-gd08tev/fit-21.jpg",
         "/images/skoda-fabia-gd08tev/fit-22.jpg",
         "/images/skoda-fabia-gd08tev/fit-23.jpg"
@@ -293,7 +293,7 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/hy59ymk/studio-54c1091c-717.jpg"
+        "/images/stock/hy59ymk/fit-54c1091c-717.jpg"
       ],
       "featured": false,
       "added": "2026-11-30",
@@ -327,10 +327,12 @@
       ],
       "issues": [],
       "photos": [
-        "/images/stock/hx66wlj/studio-5b3bcd4e-116.jpg"
+        "/images/stock/hx66wlj/2039a108.jpg",
+        "/images/stock/hx66wlj/cfb15a59.jpg",
+        "/images/stock/hx66wlj/42a2c343.jpg",
+        "/images/stock/hx66wlj/d9459df8.jpg"
       ],
       "featured": true,
-      "valetPreview": true,
       "added": "2026-12-02",
       "engine": "1.6 litre diesel (1560cc), 118bhp",
       "engineCc": 1560,
@@ -340,7 +342,10 @@
       "serviceHistory": "Lots of service history, and just serviced.",
       "was": 2995,
       "photoKinds": [
-        "graphic"
+        "exterior",
+        "exterior",
+        "exterior",
+        "exterior"
       ]
     },
     {
@@ -379,15 +384,15 @@
         "Stained cupholder liners and general interior wear for the age and mileage"
       ],
       "photos": [
-        "/images/vw-tiguan-vk10odl/studio-02.jpg",
-        "/images/vw-tiguan-vk10odl/studio-01.jpg",
-        "/images/vw-tiguan-vk10odl/studio-03.jpg",
-        "/images/vw-tiguan-vk10odl/studio-04.jpg",
-        "/images/vw-tiguan-vk10odl/studio-05.jpg",
-        "/images/vw-tiguan-vk10odl/studio-06.jpg",
+        "/images/vw-tiguan-vk10odl/fit-02.jpg",
+        "/images/vw-tiguan-vk10odl/fit-01.jpg",
+        "/images/vw-tiguan-vk10odl/fit-03.jpg",
+        "/images/vw-tiguan-vk10odl/fit-04.jpg",
+        "/images/vw-tiguan-vk10odl/fit-05.jpg",
+        "/images/vw-tiguan-vk10odl/fit-06.jpg",
         "/images/vw-tiguan-vk10odl/fit-07.jpg",
-        "/images/vw-tiguan-vk10odl/studio-08.jpg",
-        "/images/vw-tiguan-vk10odl/studio-09.jpg",
+        "/images/vw-tiguan-vk10odl/fit-08.jpg",
+        "/images/vw-tiguan-vk10odl/fit-09.jpg",
         "/images/vw-tiguan-vk10odl/fit-10.jpg",
         "/images/vw-tiguan-vk10odl/fit-11.jpg",
         "/images/vw-tiguan-vk10odl/fit-12.jpg",
@@ -462,7 +467,7 @@
       "equip": [],
       "issues": [],
       "photos": [
-        "/images/stock/ck11kyb/studio-28cec841-eaf.jpg"
+        "/images/stock/ck11kyb/fit-28cec841-eaf.jpg"
       ],
       "featured": false,
       "added": "2026-11-27",
@@ -506,13 +511,13 @@
         "A loose cable is visible under the passenger side of the dashboard. We'll check it before sale."
       ],
       "photos": [
-        "/images/stock/mw57xxp/studio-01.jpg",
-        "/images/stock/mw57xxp/studio-02.jpg",
-        "/images/stock/mw57xxp/studio-03.jpg",
-        "/images/stock/mw57xxp/studio-04.jpg",
-        "/images/stock/mw57xxp/studio-05.jpg",
-        "/images/stock/mw57xxp/studio-06.jpg",
-        "/images/stock/mw57xxp/studio-07.jpg",
+        "/images/mini-mw57xxp/fit-01.jpg",
+        "/images/mini-mw57xxp/fit-02.jpg",
+        "/images/mini-mw57xxp/fit-03.jpg",
+        "/images/mini-mw57xxp/fit-04.jpg",
+        "/images/mini-mw57xxp/fit-05.jpg",
+        "/images/mini-mw57xxp/fit-06.jpg",
+        "/images/mini-mw57xxp/fit-07.jpg",
         "/images/mini-mw57xxp/fit-09.jpg",
         "/images/mini-mw57xxp/fit-10.jpg",
         "/images/mini-mw57xxp/fit-11.jpg",
