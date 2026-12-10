@@ -21,7 +21,7 @@ export const PRICING_DEFAULTS = {
   ],
   trade_out_day: 75,        // after this many days on sale, flag it to trade out or send to auction
   auto: true,               // apply due price drops automatically
-  price_includes: "A 3-month warranty\nA full valet\nAn HPI check\nThe £99 admin fee",
+  price_includes: "A full valet", // only list what really comes with every car (add the warranty once it is set up)
 };
 
 export function pricingSettings(settings) {
@@ -207,6 +207,7 @@ export function verdict(car, pr, ld) {
   if (ld && ld.due) return { key: "drop", tone: "red", label: "Price drop due", advice: `On sale ${ld.onSale} days with no buyer. Drop to ${m(ld.due.price)} (${ld.due.label}).`, action: { drop: true, text: `Drop to ${m(ld.due.price)}` } };
   if (ld && ld.tradeOut && car.status === "available") return { key: "aged", tone: "red", label: "Not selling", advice: `On sale ${ld.onSale} days${pr.cost ? ` with ${m(pr.cost)} tied up` : ""}. Trade it out or send it to auction and buy something fresher.` };
   if (!pr.market) return { key: "check", tone: "amber", label: "Market not checked", advice: "Add 3 or more similar cars for sale so we know if the price is right." };
+  if (pr.basis === "thin") return { key: "check", tone: "amber", label: "Market not checked", advice: `Only ${pr.market.count} similar car${pr.market.count > 1 ? "s" : ""} found. Add at least 3 before trusting the price check.` };
   const mid = pr.market.mid;
   if (ask > pr.market.high) return { key: "over", tone: "red", label: "Overpriced", advice: `Dearer than most similar cars (most are ${m(pr.market.low)} to ${m(pr.market.high)}). Expect it to sit. Try ${m(pr.rec)}.`, action: pr.rec < ask ? { price: pr.rec, text: `Use ${m(pr.rec)}` } : null };
   if (pr.rec - ask >= 75) return { key: "under", tone: "amber", label: "Could ask more", advice: `Cheaper than the market says. ${m(pr.rec)} would make ${m(pr.rec - ask)} more profit.`, action: { price: pr.rec, text: `Use ${m(pr.rec)}` } };
@@ -215,3 +216,21 @@ export function verdict(car, pr, ld) {
 }
 const money0 = n => "£" + Math.round(Number(n) || 0).toLocaleString("en-GB");
 export const VERDICTS = [["drop", "Drop due"], ["over", "Overpriced"], ["aged", "Not selling"], ["set", "No price"], ["check", "Market not checked"], ["under", "Could ask more"], ["low", "Low profit"], ["good", "Well priced"]];
+
+// The "was" price for the website. UK rules say a was-price must be a genuine price the car was actually
+// on sale at for a fair length of time, and recently. So: the highest earlier price that was the asking
+// price for at least `minDays` days, only shown for `showDays` after the price came down.
+export function wasPrice(car, { minDays = 14, showDays = 60, today = isoDay(Date.now()) } = {}) {
+  const now = Number(car.asking_price) || 0; if (!now) return null;
+  const hist = (Array.isArray(car.price_history) ? car.price_history : []).filter(h => h && h.at && Number(h.to) > 0).sort((a, b) => a.at.localeCompare(b.at));
+  const start = onSaleFrom(car); if (!start) return null;
+  // Build the periods: [price, from, to]
+  const periods = []; let price = Number(hist.length && hist[0].from) || Number(car.price_launch) || null, from = start;
+  for (const h of hist) { const d = h.at.slice(0, 10); if (d < start) { price = Number(h.to); continue; } if (price) periods.push([price, from, d]); price = Number(h.to); from = d; }
+  if (price) periods.push([price, from, today]);
+  const last = [...hist].reverse().find(h => Number(h.from) > Number(h.to));
+  if (!last || daysSince(last.at.slice(0, 10), today) > showDays) return null;
+  const held = periods.filter(([p, a, b]) => p > now && daysSince(a, b) >= minDays).map(([p]) => p);
+  if (!held.length) return null;
+  return { was: Math.max(...held), since: last.at.slice(0, 10) };
+}

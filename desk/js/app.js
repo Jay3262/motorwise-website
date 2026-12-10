@@ -504,7 +504,7 @@ async function car(id, tab) {
       $("#stage").onchange = async e => {
         const to = e.target.value;
         if (to === "sold" && c.status !== "sold") { e.target.value = c.status; return soldSheet(c); }
-        await S.store.update("cars", id, { status: to }); await audit("car_stage", { car_id: id, to }); toast(`Marked ${stageLabel(CAR_STAGES, to)}`);
+        await S.store.update("cars", id, { status: to, ...(to === "available" && !c.price_launch_at && c.asking_price ? { price_launch_at: todayISO(), price_launch: c.price_launch || Number(c.asking_price), price_step: -1 } : {}) }); await audit("car_stage", { car_id: id, to }); toast(`Marked ${stageLabel(CAR_STAGES, to)}`);
         if (S.mode === "github" && c.published) { const off = ["preparing", "returned"].includes(to); try { await syncWebsite(id, { remove: off }); toast(off ? "Taken off the website" : "Website updated"); } catch (err) { toast("Website not updated: " + err.message, true); } render(); }
       };
       mountWebsite(c, photos);

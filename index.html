@@ -864,6 +864,13 @@ body.enq-open .fab{display:none}
 s.was{font-size:.5em;font-weight:600;color:#8a96a3;text-decoration-thickness:2px;margin-right:4px;vertical-align:middle;letter-spacing:0}
 .savetag{display:inline-block;margin-top:10px;background:#B3122E;color:#fff;font:800 13px/1 var(--head);padding:7px 10px;border-radius:999px}
 .pricebox .savetag{margin:0 0 8px}
+.redrib{position:absolute;top:12px;left:12px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#B3122E;color:#fff;padding:7px 11px 8px;border-radius:8px;box-shadow:0 6px 18px -6px rgba(179,18,46,.55);font-family:var(--head);line-height:1}
+.redrib b{font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.redrib span{font-size:12px;font-weight:700;opacity:.92}
+.gal{position:relative}.gal>.redrib{top:16px;left:16px}.gal>.redrib b{font-size:16px}
+.reduced{padding:56px 0;background:#FFF5F6;border-top:1px solid #F5D3D9;border-bottom:1px solid #F5D3D9}
+.reduced .rdtop{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.reduced .rdkick{display:inline-block;background:#B3122E;color:#fff;font:800 12px/1 var(--head);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin:0 0 10px}
+.reduced h2{margin:0 0 6px}
 .card .ph img,.card:hover .ph img{animation:none!important;transform:none!important;object-position:50% 50%!important}
 </style>
 </head>
@@ -964,7 +971,8 @@ let EVENT=null;
 const eventLive=()=>!!(EVENT&&EVENT.ends&&new Date(EVENT.ends)>new Date()&&(!EVENT.starts||new Date(EVENT.starts)<=new Date()));
 const cut=v=>v.status!=="sold"&&v.was&&v.price&&v.was>v.price;
 const pricehtml=v=>cut(v)?`<s class="was" aria-label="was ${gbp(v.was)}">${gbp(v.was)}</s> ${gbp(v.price)}`:vprice(v);
-const saveTag=v=>cut(v)?`<span class="savetag">${eventLive()?esc(EVENT.badge||"Sale")+": ":""}save ${gbp(v.was-v.price)}</span>`:"";
+const saveTag=v=>cut(v)?`<span class="savetag">${eventLive()?esc(EVENT.badge||"Sale")+": ":"Price drop: "}save ${gbp(v.was-v.price)}</span>`:"";
+const redRib=v=>cut(v)?`<div class="redrib" aria-hidden="true"><b>Reduced</b><span>save ${gbp(v.was-v.price)}</span></div>`:"";
 const cdParts=()=>{let t=Math.max(0,new Date(EVENT.ends)-new Date());const d=Math.floor(t/864e5);t-=d*864e5;const h=Math.floor(t/36e5);t-=h*36e5;const m=Math.floor(t/6e4);t-=m*6e4;return{d,h,m,s:Math.floor(t/1e3)}};
 const pad=n=>String(n).padStart(2,"0");
 function eventStrip(){
@@ -1117,7 +1125,7 @@ $("#footer").innerHTML=`<div class="wrap"><div class="fg">
    4. INVENTORY SEARCH LOGIC (pure functions)
    ============================================================ */
 const FKEYS=["make","model","pmin","pmax","ymin","mmax","fuel","trans","body","eng","status","sort"];
-const SORTS={"price-asc":["Price: low to high",(a,b)=>pnum(a)-pnum(b)],"price-desc":["Price: high to low",(a,b)=>(b.price||0)-(a.price||0)],"newest":["Newest arrivals",(a,b)=>b.added.localeCompare(a.added)],"mileage":["Mileage: lowest first",(a,b)=>a.mileage-b.mileage],"year":["Registration year: newest first",(a,b)=>b.year-a.year||pnum(a)-pnum(b)]};
+const SORTS={"reduced":["Biggest price drops",(a,b)=>((cut(b)?b.was-b.price:0)-(cut(a)?a.was-a.price:0))||pnum(a)-pnum(b)],"price-asc":["Price: low to high",(a,b)=>pnum(a)-pnum(b)],"price-desc":["Price: high to low",(a,b)=>(b.price||0)-(a.price||0)],"newest":["Newest arrivals",(a,b)=>b.added.localeCompare(a.added)],"mileage":["Mileage: lowest first",(a,b)=>a.mileage-b.mileage],"year":["Registration year: newest first",(a,b)=>b.year-a.year||pnum(a)-pnum(b)]};
 const ENG={"upto-1-0":["Up to 1.0L",0,1050],"1-1-to-1-4":["1.1L to 1.4L",1050,1450],"1-5-to-1-6":["1.5L to 1.6L",1450,1650],"1-7-plus":["1.7L and above",1650,9999]};
 const STATUS={"current":"All cars","available":"Available only","reserved":"Reserved","sold":"Recently sold"};
 function parseHash(h){const f={};h.split("--").slice(1).forEach(part=>{const i=part.indexOf("-");if(i>0){const k=part.slice(0,i),v=part.slice(i+1);if(FKEYS.includes(k))f[k]=v}});return f}
@@ -1154,7 +1162,7 @@ const motLink=v=>CONFIG.motCheckUrl+(v.plate?`?registration=${encodeURIComponent
 const statusTag=v=>v.status==="reserved"?`<span class="tag res">Reserved</span>`:v.status==="sold"?`<span class="tag sold">Sold</span>`:"";
 function VehicleCard(v){
  return `<article class="card rv${v.status==="sold"?" is-sold":""}">
-  <div class="ph">${pic(v)}<div class="tags">${["sold","reserved"].includes(v.status)?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband" aria-hidden="true">Reserved</div>`:`<div class="soldband avband" aria-hidden="true">Available</div>`}</div>
+  <div class="ph">${pic(v)}${redRib(v)}<div class="tags">${["sold","reserved"].includes(v.status)?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband" aria-hidden="true">Reserved</div>`:`<div class="soldband avband" aria-hidden="true">Available</div>`}</div>
   <div class="body">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
    <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}</div>${saveTag(v)}
@@ -1364,6 +1372,11 @@ PAGES.home=()=>{
   <li>${ICON.swap}<span>Part exchange welcome</span></li>
  </ul></div></div>
 
+ ${!eventLive()&&live.some(cut)?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price));return `
+ <section class="reduced" aria-labelledby="rdh"><div class="wrap">
+  <div class="rdtop"><div><p class="rdkick">Price drops</p><h2 id="rdh">Just reduced</h2><p class="muted">${deals.length} car${deals.length>1?"s":""} cheaper than ${deals.length>1?"they were":"it was"}. Save up to ${gbp(Math.max(...deals.map(v=>v.was-v.price)))}.</p></div><a class="btn btn-line" href="#used-cars--sort-reduced">See all reduced cars</a></div>
+  ${Grid(deals.slice(0,4))}
+ </div></section>`})():""}
  ${eventLive()?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price)),rest=live.filter(v=>!cut(v)),pick=[...deals,...rest].slice(0,4),maxs=Math.max(0,...deals.map(v=>v.was-v.price));return `
  <section class="xsale" id="christmas-sale" aria-labelledby="xh"><div class="wrap">
   <div class="xtop"><div><p class="xkick">🎄 ${esc(EVENT.name)}</p><h2 id="xh">${esc(EVENT.headline||EVENT.name)}</h2><p class="xsub">${esc(EVENT.sub||"")}${maxs?` Save up to ${gbp(maxs)}.`:""}</p></div>
@@ -1503,7 +1516,7 @@ PAGES.car=(h)=>{
  return `<div class="wrap">
  <div style="padding-top:20px">${Crumbs([["home","Home"],["used-cars","Used cars"],[`used-cars--make-${slug(v.make)}`,v.make],["",`${v.model} ${v.trim}`]])}</div>
  <div class="detail">
-  <div class="gal" aria-roledescription="carousel" aria-label="Photos of this car">
+  <div class="gal" aria-roledescription="carousel" aria-label="Photos of this car">${sold?"":redRib(v)}
    <div class="main${sold?" is-sold":""}" id="gmain"><div id="gimg"></div>${sold?`<div class="soldband big" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband big" aria-hidden="true">Reserved</div>`:`<div class="soldband avband big" aria-hidden="true">Available</div>`}
     ${GAL.length>1?`<button class="nav prev" id="gprev" aria-label="Previous photo">${ICON.left}</button><button class="nav next" id="gnext" aria-label="Next photo">${ICON.right}</button>`:""}
     <span class="count" id="gcount" aria-live="polite"></span><button class="fs" id="gfs">${ICON.expand} Full screen</button></div>

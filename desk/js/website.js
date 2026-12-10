@@ -2,6 +2,7 @@
 // The listing lives in the website repo as data/stock.json + images/stock/<reg>/<photo>.jpg.
 // One commit per publish; Netlify puts it live about 30 seconds later.
 import { resizeImage } from "./ui.js";
+import { wasPrice } from "./pricing.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const longDate = iso => { if (!iso) return null; const d = new Date(iso + "T12:00"); return isNaN(d) ? null : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
@@ -45,7 +46,7 @@ export function siteEntry(c, photoPaths, photoKinds = []) {
   const status = c.status === "reserved" ? "reserved" : c.status === "sold" ? "sold" : "available";
   const e = {
     id: c.stock_id, status, plate: c.reg || undefined, make: c.make, model: c.model, trim: c.variant || "",
-    year: num(c.year), reg: regText(c), price: num(c.asking_price), mileage: num(c.mileage), mileageApprox: !!c.mileage_approx,
+    year: num(c.year), reg: regText(c), price: num(c.asking_price), ...(() => { const w = c.status !== "sold" ? wasPrice(c) : null; return w ? { was: w.was, reduced: w.since } : {}; })(), mileage: num(c.mileage), mileageApprox: !!c.mileage_approx,
     fuel: c.fuel || undefined, trans: c.gearbox || undefined, engine: c.engine || undefined, engineCc: num(c.engine_cc) || undefined,
     colour: c.colour || undefined, body: c.body || undefined, doors: num(c.doors) || undefined, keys: num(c.keys) || undefined,
     motFull: longDate(c.mot_expiry) || undefined, motNotes: c.mot_notes || undefined,
@@ -80,7 +81,11 @@ export async function publishCar(store, c, photos, deskCars, { remove = false } 
   // Taking a car off the website keeps its photo files, so putting it back on later still shows them.
   if (!remove) for (const old of c.web_paths || []) if (!paths.includes(old)) files[old] = null;
   const others = cars.filter(x => x.id !== stockId);
-  const next = remove ? others : [siteEntry({ ...c, stock_id: stockId }, paths, kinds), ...others];
+  let entry = remove ? null : siteEntry({ ...c, stock_id: stockId }, paths, kinds);
+  // Keep a was-price set on the website by hand, as long as the price hasn't changed since.
+  const old = cars.find(x => x.id === stockId);
+  if (entry && !entry.was && old && old.was && old.price === entry.price && old.was > entry.price && entry.status !== "sold") { entry.was = old.was; if (old.reduced) entry.reduced = old.reduced; }
+  const next = remove ? others : [entry, ...others];
   files["data/stock.json"] = JSON.stringify({ cars: next }, null, 2) + "\n";
   await store.commitSite(files, `Stock: ${remove ? "remove" : c.stock_id ? "update" : "publish"} ${c.reg || stockId}`);
   return { stockId, paths: remove ? [] : paths, photoPatch };
