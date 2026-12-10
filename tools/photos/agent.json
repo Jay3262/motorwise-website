@@ -28,11 +28,10 @@
   "v": 0
  },
  "images/mini-mw57xxp/fit-05.jpg": {
-  "at": "2026-12-10 21:29",
+  "at": "2026-12-10 21:33",
   "how": "studio with AI shadows (wall 4, car 6)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/mini-mw57xxp/ai4-05.jpg",
+  "v": 4
  },
  "images/mini-mw57xxp/fit-06.jpg": {
   "at": "2026-12-10 21:29",
@@ -191,11 +190,10 @@
   "review": "images/stock/cv12nrn/ai-studio-fabia-rear34.jpg"
  },
  "images/stock/hx66wlj/2039a108.jpg": {
-  "at": "2026-12-10 21:21",
+  "at": "2026-12-10 21:32",
   "how": "studio with AI shadows (wall 4, car 10)",
-  "note": "redo: earlier output files were stale",
-  "result": null,
-  "v": 0
+  "result": "images/stock/hx66wlj/ai4-2039a108.jpg",
+  "v": 4
  },
  "images/stock/hx66wlj/42a2c343.jpg": {
   "at": "2026-12-10 21:22",
