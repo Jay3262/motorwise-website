@@ -337,10 +337,15 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
 .count-note{font-size:var(--fs-s);color:var(--muted);text-align:right;margin-top:-4px}
 .reviews{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.review{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:10px;align-content:start}
+.review{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:10px;align-content:start}
 .review .stars{color:#c98a00;letter-spacing:2px;font-size:18px}
 .review blockquote{margin:0;font-size:var(--fs-b)}
 .review .who{font-size:var(--fs-s);color:var(--muted)}
+.reviews:has(>.review:only-child){grid-template-columns:minmax(0,760px)}
+.reviews:has(>.review:only-child) .review{padding:clamp(22px,3vw,34px)}
+.review blockquote{line-height:1.6}
+.reviews.clamp .review blockquote{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.review .tag-fb{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-s);font-weight:700;color:#1877F2}
 .revempty{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:clamp(20px,3vw,36px)}
 @media(max-width:760px){.revempty{grid-template-columns:minmax(0,1fr)}}
 .btn-fb{background:#1877F2;color:#fff;border-color:#1877F2}.btn-fb:hover{background:#0f63d0}
@@ -893,7 +898,7 @@ const CONFIG = {
   email: "enquiries@motorwisehereford.co.uk",
   whatsapp: "447424947219",
   facebook: "https://www.facebook.com/profile.php?id=61596809044734",
-  facebookReviews: "https://www.facebook.com/profile.php?id=61596809044734&sk=reviews",
+  facebookReviews: "https://www.facebook.com/profile.php?id=61596776408565&sk=reviews",
   // forms: "netlify" sends enquiries to your Netlify dashboard and email. "demo" keeps them in the browser (for testing).
   forms: (location.hostname.endsWith(".netlify.app") || location.hostname === "motorwisehereford.co.uk" || location.hostname === "www.motorwisehereford.co.uk") ? "netlify" : "demo",
   address: { line1: "Ramsden Road", town: "Hereford", postcode: "HR2 6RQ" },
@@ -912,7 +917,9 @@ const CONFIG = {
 /* REVIEWS: only ever add genuine reviews, copied word for word from Facebook or Google, with the customer's permission.
    Never write, edit or pay for reviews: fake or selectively edited reviews are banned under the DMCC Act 2024.
    Example: {name:"Sam P.", text:"Exactly as described...", rating:5, date:"2026-12-03", source:"Facebook", url:"https://www.facebook.com/..."} */
-const REVIEWS = [];
+const REVIEWS = [
+ {name:"Jay Thomas", date:"2026-12-05", source:"Facebook", url:"https://www.facebook.com/profile.php?id=61596776408565&sk=reviews", text:"Absolutely fantastic service from start to finish! I recently purchased a car from Motorwise Hereford Ltd and honestly couldn’t be happier with the whole experience. From the initial enquiry right through to collecting the car, the service was absolutely outstanding. The team were incredibly friendly, helpful and professional throughout, making the whole process straightforward, stress-free and enjoyable. It’s refreshing to deal with a dealership that genuinely cares about its customers and goes above and beyond to make sure everything is right. Nothing was too much trouble, communication was excellent and I felt valued as a customer every step of the way. I’m absolutely delighted with my new car and wouldn’t hesitate to recommend Motorwise Hereford to anyone looking for their next vehicle. Five-star service all round. I’ll definitely be returning in the future. Highly recommended!"}
+];
 
 /* ============================================================
    2. DEMONSTRATION INVENTORY — structured, type-checked in production
@@ -1146,7 +1153,7 @@ const fbBtn=(label="Leave us a review on Facebook",cls="btn-fb")=>`<a class="btn
 function ReviewsBlock(limit){
  const list=[...REVIEWS].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,limit||99);
  if(!list.length)return `<div class="revempty"><div><h3 style="font-size:var(--fs-h3)">We're new, so no reviews yet</h3><p style="margin:10px 0 0">We've only just started. Rather than show made-up praise, this space fills with genuine reviews from people who've bought from us or sold us their car, copied word for word from Facebook.</p></div><div style="display:grid;gap:10px">${fbBtn()}<a class="btn btn-line" href="${CONFIG.facebook}" target="_blank" rel="noopener noreferrer">See our Facebook page</a></div></div>`;
- return `<div class="reviews">${list.map(r=>`<figure class="review">${r.rating?stars(Math.max(1,Math.min(5,Math.round(r.rating)))):""}<blockquote>“${esc(r.text)}”</blockquote><figcaption class="who"><b>${esc(r.name)}</b>${r.date?` · ${new Date(r.date+"T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}`:""}${r.source?` · ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">on ${esc(r.source)}</a>`:`on ${esc(r.source)}`}`:""}</figcaption></figure>`).join("")}</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">${fbBtn()}</div>`;
+ return `<div class="reviews${limit?" clamp":""}">${list.map(r=>`<figure class="review"><span class="tag-fb">Recommended on Facebook</span>${r.rating?stars(Math.max(1,Math.min(5,Math.round(r.rating)))):""}<blockquote>“${esc(r.text)}”</blockquote><figcaption class="who"><b>${esc(r.name)}</b>${r.date?` · ${new Date(r.date+"T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}`:""}${r.source?` · ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">on ${esc(r.source)}</a>`:`on ${esc(r.source)}`}`:""}</figcaption>${limit?`<a class="arrow" href="#reviews">Read the full review ${ICON.arrow}</a>`:""}</figure>`).join("")}</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">${fbBtn()}</div>`;
 }
 const SectionHead=(h,p,link)=>`<div class="shead"><div><h2>${h}</h2>${p?`<p class="lede">${p}</p>`:""}</div>${link||""}</div>`;
 const Crumbs=items=>`<nav aria-label="Breadcrumb"><ol class="crumbs">${items.map(([h,t],i)=>`<li>${i<items.length-1?`<a href="#${h}">${esc(t)}</a>`:`<span aria-current="page">${esc(t)}</span>`}</li>`).join("")}</ol></nav>`;
