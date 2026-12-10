@@ -1,3 +1,5 @@
 pillow
 numpy
 requests
+scipy
+rembg[cpu]==2.0.91
