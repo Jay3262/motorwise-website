@@ -5,13 +5,14 @@ import { esc, money, money2, todayISO, fmtDate, fmtDay, fmtTime, fmtDT, localDT,
 import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection, sorStatement, soldRows } from "./calc.js";
 import { buildPdf, sha256, DOCS } from "./pdf.js";
 import { writeUp, publishCar, importFromSite, longDate, nextStockId } from "./website.js";
-import { priceCar, ladder, onSaleFrom, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
+import { priceCar, ladder, onSaleFrom, verdict, VERDICTS, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
 
 const S = { store: null, user: null, live: false, mode: "sample", settings: null, team: [] };
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const APP = document.getElementById("app");
 
+const CAR_TABS = [["overview", "Overview"], ["price", "Price"], ["photos", "Photos"], ["advert", "Advert"], ["money", "Money"], ["details", "Details"]];
 const CAR_STAGES = [["preparing", "Preparing"], ["available", "Available"], ["reserved", "Reserved"], ["sold", "Sold"], ["returned", "Returned to owner (SOR)"]];
 const OUT = ["sold", "returned"];
 const sorTag = c => c.sor ? `<span class="tag sor" title="Sale or return">SOR</span>` : "";
@@ -97,7 +98,7 @@ async function render() {
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage, pricing: pricingBoard };
+  const routes = { today, cars: stockDash, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage, pricing: stockDash };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -351,33 +352,6 @@ async function arrangePhotos(carId) {
 }
 async function photoUrl(p, size = "thumb") { if (!p) return ""; if (S.mode === "github" && p.web_path && !S.store.fileCache.has(p.listing_path)) return size === "thumb" ? `/.netlify/images?url=${encodeURIComponent("/" + p.web_path)}&w=480&q=70` : "/" + p.web_path; return S.store.fileUrl(size === "thumb" ? p.thumb_path : size === "listing" ? p.listing_path : p.original_path); }
 
-async function cars(filter) {
-  const [list, photos, txAll] = await Promise.all([S.store.list("cars"), S.store.list("photos"), S.store.list("transactions")]);
-  const f = filter || "all";
-  const noCost = list.filter(c => !OUT.includes(c.status) && !c.sor && !c.sample && !txAll.some(t => t.car_id === c.id && t.type === "purchase"));
-  const shown = list.filter(c => f === "stock" ? !OUT.includes(c.status) : f === "sor" ? c.sor : f === "all" ? true : c.status === f).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
-  const thumbs = {}; for (const c of shown) { const p = photos.find(p => p.id === c.cover_photo) || photos.filter(p => p.car_id === c.id).sort((a, b) => a.order - b.order)[0]; thumbs[c.id] = p ? photoUrl(p) : ""; }
-  await Promise.all(Object.keys(thumbs).map(async k => { thumbs[k] = await thumbs[k]; }));
-  const chips = [["stock", "In stock"], ...CAR_STAGES.filter(x => x[0] !== "returned"), ...(list.some(c => c.sor) ? [["sor", "Sale or return"]] : []), ["all", "All"]];
-  return {
-    title: "Stock",
-    html: `
-    <div class="btns stockbtns"><a class="btn primary" href="#car-new">Add car</a><a class="btn navy" href="#pricing">Pricing board</a></div>
-    ${noCost.length ? `<div class="flag"><p style="margin:0"><b>${noCost.length} car${noCost.length > 1 ? "s need" : " needs"} a purchase price</b> so the accounts are right: ${noCost.map(c => `<a href="#car/${c.id}">${esc(c.stock_id || c.reg)}</a>`).join(", ")}</p></div>` : ""}
-    <div class="chips" role="group" aria-label="Filter">${chips.map(([k, l]) => `<button aria-pressed="${k === f}" data-f="${k}">${l} ${k === "stock" ? `(${list.filter(c => c.status !== "sold").length})` : ""}</button>`).join("")}</div>
-    ${(() => { const row = c => `<a href="#car/${c.id}"><div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div><div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s">${sorTag(c)} ${c.stock_id ? `<b>${esc(c.stock_id)}</b> · ` : ""}<span class="plate">${esc(c.reg)}</span> ${c.asking_price ? money(c.asking_price) : ""}${c.published && c.status !== "sold" ? " · on website" : ""}${!OUT.includes(c.status) ? " " + ageTag(ageDays(c)) : ""} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div></div><span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span></a>`;
-      if (!shown.length) return `<div class="panel tight"><div class="empty">No cars here yet.</div></div>`;
-      const groups = [["available", "For sale"], ["reserved", "Reserved"], ["preparing", "Being prepared"], ["sold", "Sold"], ["returned", "Returned to owner"]];
-      const byStock = (a, b) => (a.stock_id || "zz").localeCompare(b.stock_id || "zz", undefined, { numeric: true });
-      return groups.map(([k, l]) => { const g = shown.filter(c => c.status === k).sort(k === "sold" ? (a, b) => (b.sold_date || "").localeCompare(a.sold_date || "") : byStock); return g.length ? `<div class="panel tight"><div class="ghead"><h2>${l}</h2><span class="muted">${g.length}</span></div><div class="list">${g.map(row).join("")}</div></div>` : ""; }).join("");
-    })()}`,
-    mount() {
-      $$("[data-f]").forEach(b => b.onclick = () => location.hash = `#cars/${b.dataset.f}`);
-      const imp = $("#imp"); if (imp) imp.onclick = async () => { imp.disabled = true; try { const made = await importFromSite(S.store, CONFIG.GITHUB.siteUrl, m => imp.textContent = m); await S.store.flush(); toast(`${made.length} cars imported`); render(); } catch (e) { toast("Import failed: " + e.message, true); imp.disabled = false; imp.textContent = "Import cars from the website"; } };
-    },
-  };
-}
-
 async function carNew() {
   return {
     title: "Add car", back: "#cars",
@@ -432,7 +406,7 @@ async function carNew() {
 }
 const cap = s => String(s).toLowerCase().replace(/\b\w/g, m => m.toUpperCase());
 
-async function car(id) {
+async function car(id, tab) {
   const c = await S.store.get("cars", id); if (!c) return { title: "Not found", back: "#cars", html: `<div class="empty">This car has been removed.</div>` };
   const [photosAll, txs, leadsAll, viewingsAll] = await Promise.all([S.store.list("photos"), S.store.list("transactions"), S.store.list("leads"), S.store.list("viewings")]);
   const photos = photosAll.filter(p => p.car_id === id).sort((a, b) => a.order - b.order);
@@ -460,8 +434,16 @@ async function car(id) {
       ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : c.sold_to_trade ? `<button class="btn" id="tradeinv" type="button">Trade invoice (PDF)</button>` : ""}</div>
       ${c.sold_to_trade ? `<p class="muted" style="margin:0">Sold to the trade${c.trade_buyer ? `: <b>${esc(c.trade_buyer)}</b>` : ""}. No customer paperwork needed.</p>` : ""}
     </section>
-    ${pricingPanel(c, pr, ld)}
-    ${c.sor ? `<details class="panel acc" id="cs-sor" open><summary><h2>Sale or return</h2><span class="muted">${esc(c.sor_owner || "Owner")} gets ${money(c.sor_payout || 0)}${f.ownerOwed ? ` · <b class="neg">you owe ${money(f.ownerOwed)}</b>` : ""}</span></summary>
+    <nav class="ctabs" role="tablist" aria-label="Car sections">${CAR_TABS.map(([k, l]) => `<button role="tab" data-tab-btn="${k}" aria-selected="${k === (CAR_TABS.some(t => t[0] === tab) ? tab : "overview")}">${l}${k === "price" && ld.due ? ' <i class="dotr"></i>' : ""}</button>`).join("")}</nav>
+    <div data-tab="overview" class="tabpane">
+      ${verdictCard(c, pr, ld)}
+      ${!OUT.includes(c.status) ? (() => { const rd = readiness(c, photosAll, txs); return `<section class="panel"><div class="row between"><h2>${c.status === "preparing" ? "Getting it on sale" : "Listing checklist"}</h2><span class="muted">${rd.done}/${rd.total} done${c.status === "preparing" ? ` · ${ageDays(c)} days so far` : ""}</span></div>
+        <div class="steps">${rd.items.map(i => `<i class="${i[1] ? "on" : ""}"></i>`).join("")}</div>
+        <div class="todo">${rd.items.map(([l, ok, t]) => ok ? `<div class="ok">✓ ${esc(l)}</div>` : `<a href="#car/${c.id}/${t}">○ ${esc(l)} <span>›</span></a>`).join("")}</div></section>`; })() : ""}
+      ${buyersPanel(c, leadsAll, viewingsAll)}
+    </div>
+    <div data-tab="price" class="tabpane">${pricingPanel(c, pr, ld) || `<section class="panel"><p class="muted">This car is ${esc(stageLabel(CAR_STAGES, c.status).toLowerCase())}. Pricing is for cars in stock.</p></section>`}</div>
+    ${c.sor ? `<details class="panel acc" data-tab="overview" id="cs-sor" open><summary><h2>Sale or return</h2><span class="muted">${esc(c.sor_owner || "Owner")} gets ${money(c.sor_payout || 0)}${f.ownerOwed ? ` · <b class="neg">you owe ${money(f.ownerOwed)}</b>` : ""}</span></summary>
       <div class="calc">
         <div class="l"><span>Owner</span><span>${esc(c.sor_owner || "Not entered")}${c.sor_phone ? ` · <a href="tel:${esc(c.sor_phone)}">${esc(c.sor_phone)}</a>` : ""}</span></div>
         <div class="l"><span>Owner gets when it sells</span><span class="num">${money2(f.payout)}</span></div>
@@ -470,7 +452,7 @@ async function car(id) {
       </div>
       ${f.ownerOwed ? `<button class="btn primary block" id="payowner">Record ${money(f.ownerOwed)} paid to ${esc(c.sor_owner || "the owner")}</button>` : ""}
       <p class="muted">The owner's share is their money, not part of your profit. Change the owner, share or end date under Vehicle details.</p></details>` : ""}
-    <details class="panel acc" id="cs-photos" ${secOpen("cs-photos") || (!photos.length) ? "open" : ""}><summary><h2>Photos</h2><span class="muted">${photos.length} photo${photos.length === 1 ? "" : "s"} · ${SLOTS.filter(([k]) => k !== "damage" && have.has(k)).length}/4 checklist</span></summary>
+    <details class="panel acc" data-tab="photos" id="cs-photos" ${secOpen("cs-photos") || (!photos.length) ? "open" : ""}><summary><h2>Photos</h2><span class="muted">${photos.length} photo${photos.length === 1 ? "" : "s"} · ${SLOTS.filter(([k]) => k !== "damage" && have.has(k)).length}/4 checklist</span></summary>
       <div class="check" aria-label="Photo checklist">${SLOTS.map(([k, l]) => `<div class="${have.has(k) ? "ok" : ""}">${have.has(k) ? "✓ " : ""}${l}</div>`).join("")}</div>
       <label class="f">Next photo is of<select class="i" id="slot">${SLOTS.map(([k, l]) => `<option value="${k}" ${!have.has(k) && SLOTS.find(s => !have.has(s[0]))?.[0] === k ? "selected" : ""}>${l}</option>`).join("")}<option value="other">Other</option></select></label>
       <div class="btns">
@@ -481,16 +463,16 @@ async function car(id) {
       ${photos.length ? `<div class="photos">${photos.map((p, i) => `<div class="ph" style="background-image:url('${urls[p.id]}')">${c.cover_photo === p.id || (!c.cover_photo && i === 0) ? '<span class="cover">Cover</span>' : ""}<span class="cap"><span>${esc(stageLabel([...SLOTS, ["other", "Other"]], p.slot))}</span><span>${i + 1}</span></span><button data-ph="${p.id}" aria-label="Photo options"><span>⋯</span></button></div>`).join("")}</div>
       <button class="btn block" id="sharelist">Share listing photos</button>` : `<p class="muted">Take the checklist photos first. Each is saved at listing size for the website.</p>`}
     </details>
-    <details class="panel acc" id="cs-web" ${secOpen("cs-web") ? "open" : ""}><summary><h2>Website listing</h2><span class="muted">${c.published ? (c.status === "sold" ? "shown as SOLD" : c.web_dirty ? "changed since publishing" : "live") : "not listed"}</span></summary>
+    <details class="panel acc" data-tab="advert" id="cs-web" ${secOpen("cs-web") ? "open" : ""}><summary><h2>Website listing</h2><span class="muted">${c.published ? (c.status === "sold" ? "shown as SOLD" : c.web_dirty ? "changed since publishing" : "live") : "not listed"}</span></summary>
       ${websitePanel(c, photos)}
     </details>
-    <details class="panel acc" id="cs-money" ${secOpen("cs-money") || (!f.purchase && !c.sor) ? "open" : ""}><summary><h2>Money</h2><span class="muted">${f.sold ? `profit ${money(f.profit)}` : `${money(f.cashTied)} tied up`}${f.owed ? ` · ${money(f.owed)} owed` : ""}</span></summary>
+    <details class="panel acc" data-tab="money" id="cs-money" ${secOpen("cs-money") || (!f.purchase && !c.sor) ? "open" : ""}><summary><h2>Money</h2><span class="muted">${f.sold ? `profit ${money(f.profit)}` : `${money(f.cashTied)} tied up`}${f.owed ? ` · ${money(f.owed)} owed` : ""}</span></summary>
       ${!f.purchase && !c.sor ? `<form class="flag" id="paid" style="display:grid;gap:8px"><b>What did you pay for this car?</b><div class="btns"><label class="f">Amount (£)<input class="i" name="amount" type="number" inputmode="decimal" step="0.01" required></label><label class="f">Date<input class="i" name="date" type="date" value="${esc(c.purchase_date || todayISO())}"></label></div><button class="btn primary">Save purchase price</button></form>` : ""}
       <div class="calc">${f.sold ? `<div class="l"><span>Sold for</span><span class="num">${money2(f.salePrice)}</span></div>${f.delivery ? `<div class="l"><span>+ Delivery charge</span><span class="num">${money2(f.delivery)}</span></div>` : ""}` : ""}${f.lines.map(([k, v]) => `<div class="l"><span>${f.sold ? "− " : ""}${k}</span><span class="num">${money2(v)}</span></div>`).join("")}<div class="l tot"><span>${f.sold ? "Profit" : "Cash tied up"}</span><span class="num">${money2(f.sold ? f.profit : f.cashTied)}</span></div><div class="muted">${esc(f.working)}</div></div>
       <div class="list" style="margin:0 -16px">${ctx.map(t => `<button data-tx="${t.id}"><div class="grow"><div class="t">${esc(txLabel[t.type] || t.type)}${t.category ? `: ${esc(t.category)}` : ""}</div><div class="s">${fmtDate(t.date)} · ${esc(t.note || "")}${t.receipt_path ? " · receipt" : ""}</div></div><span class="num">${money2(t.amount)}</span></button>`).join("")}</div>
       <div class="btns"><button class="btn" id="addexp">Add cost</button><button class="btn" id="adddep">${f.sold ? "Record payment" : "Take deposit"}</button><a class="btn" href="#money-car/${c.id}">Full breakdown</a></div>
     </details>
-    <details class="panel acc" id="detbox" ${!c.make || !c.model || secOpen("detbox") ? "open" : ""}><summary><h2>Vehicle details</h2><span class="muted">${[c.fuel, c.gearbox, c.colour].filter(Boolean).join(" · ") || "make, mileage, MOT, faults"}</span></summary>
+    <details class="panel acc" data-tab="details" id="detbox" ${!c.make || !c.model || secOpen("detbox") ? "open" : ""}><summary><h2>Vehicle details</h2><span class="muted">${[c.fuel, c.gearbox, c.colour].filter(Boolean).join(" · ") || "make, mileage, MOT, faults"}</span></summary>
       <div class="btns"><button class="btn" id="relook" type="button">Fill from DVLA and MOT records</button></div><p class="muted" id="rlmsg" style="margin-top:0">Fills MOT expiry, MOT history, colour, fuel and engine size. Only empty boxes are filled, and MOT details are always refreshed.</p>
       <form id="det" style="display:grid;gap:12px">
         <div class="btns"><label class="f">Make<input class="i" name="make" value="${esc(c.make)}"></label><label class="f">Model<input class="i" name="model" value="${esc(c.model)}"></label></div>
@@ -514,8 +496,10 @@ async function car(id) {
         <button class="btn primary block">Save details</button>
       </form>
     </details>
-    <button class="btn danger block" id="del">Delete car</button>`,
+    <button class="btn danger block" data-tab="details" id="del">Delete car</button>`,
     mount() {
+      mountCarTabs(c, tab);
+      mountVerdict(c, pr, ld);
       $("#stage").onchange = async e => {
         const to = e.target.value;
         if (to === "sold" && c.status !== "sold") { e.target.value = c.status; return soldSheet(c); }
@@ -1953,38 +1937,136 @@ async function runLadder({ force = false } = {}) {
   return done;
 }
 
-// The pricing board: every car for sale, how long it's been in, where its price sits and what happens next.
-async function pricingBoard() {
-  const [carsL, txs] = await Promise.all([S.store.list("cars"), S.store.list("transactions")]);
-  const stock = carsL.filter(c => !OUT.includes(c.status)).map(c => ({ c, ...pricingFor(c, txs), days: ageDays(c) })).sort((a, b) => b.days - a.days);
+
+/* ---------------- Getting a car on sale ("time to line") ---------------- */
+// What still stands between this car and being properly on sale. Each item links to the tab that fixes it.
+function readiness(c, photos, txs) {
+  const have = new Set(photos.filter(p => p.car_id === c.id).map(p => p.slot));
+  const items = [
+    ["Purchase price recorded", c.sor || txs.some(t => t.car_id === c.id && t.type === "purchase"), "money"],
+    ["Photos taken (exterior, interior, dash, boot)", ["exterior", "interior", "dashboard", "boot"].every(k => have.has(k)), "photos"],
+    ["Price set", !!c.asking_price, "price"],
+    ["Market checked (3+ similar cars)", (c.comps || []).length >= 3, "price"],
+    ["Description written", !!(c.description || "").trim(), "advert"],
+    ["On the website", !!c.published && !c.web_dirty, "advert"],
+  ];
+  return { items, done: items.filter(i => i[1]).length, total: items.length };
+}
+const prepDays = c => c.status === "preparing" ? ageDays(c) : (() => { const s = c.purchase_date || (c.created_at || "").slice(0, 10), e = (c.price_launch_at || c.published_at || "").slice(0, 10); return s && e ? daysSince(s, e) : null; })();
+const p2m = pr => pr.market && pr.asking ? Math.round(pr.asking / pr.market.mid * 100) : null;
+const p2mTag = v => v == null ? `<span class="muted">–</span>` : `<span class="p2m ${v > 105 ? "red" : v < 92 ? "amber" : "ok"}" title="Price to market: your price as a % of the market middle">${v}%</span>`;
+
+function verdictCard(c, pr, ld, compact = false) {
+  const v = verdict(c, pr, ld); if (!v) return "";
+  const btn = v.action ? (v.action.drop ? `<button class="btn primary" data-vdrop>${esc(v.action.text)}</button>` : `<button class="btn primary" data-vprice="${v.action.price}">${esc(v.action.text)}</button>`) : "";
+  return `<div class="verdict ${v.tone}"><div class="grow"><span class="vk">Price check</span><b>${esc(v.label)}</b><p>${esc(v.advice)}</p></div><div class="vbtns">${btn}${compact ? "" : `<a class="btn" href="#car/${c.id}/price">Pricing</a>`}</div></div>`;
+}
+function mountVerdict(c, pr, ld, root = document) {
+  $$("[data-vprice]", root).forEach(b => b.onclick = async e => { e.preventDefault(); const p = Number(b.dataset.vprice); b.disabled = true; await setPrice(c, p, "Price set from the price check"); try { if (await pushPrice(c.id)) toast(`Price set to ${money(p)}. Website updated.`); else toast(`Price set to ${money(p)}`); } catch (err) { toast("Price saved, website not updated: " + err.message, true); } render(); });
+  $$("[data-vdrop]", root).forEach(b => b.onclick = async e => { e.preventDefault(); b.disabled = true; await setPrice(c, ld.due.price, `Day ${ld.due.day} drop (${ld.due.label})`, { step: ld.due.i }); try { if (await pushPrice(c.id)) toast(`Dropped to ${money(ld.due.price)}. Website updated.`); else toast(`Dropped to ${money(ld.due.price)}`); } catch (err) { toast("Price saved, website not updated: " + err.message, true); } render(); });
+}
+
+/* ---------------- Stock dashboard ---------------- */
+// One screen for the stock: how healthy it is, what needs a decision, and every car with its price verdict.
+async function stockDash(filter) {
+  const [list, photos, txs, leadsAll] = await Promise.all(["cars", "photos", "transactions", "leads"].map(t => S.store.list(t)));
   const ps = pricingSettings(S.settings);
-  const due = stock.filter(x => x.ld.due && x.c.status === "available");
-  const tot = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
-  const avg = stock.length ? Math.round(tot(stock, x => x.days) / stock.length) : 0;
-  const atAsk = tot(stock, x => x.pr.profitAtAsking);
-  const noComps = stock.filter(x => !x.pr.market).length;
-  const kpi = (k, v, s) => `<div class="kpi"><span class="k">${k}</span><span class="v">${v}</span><span class="muted">${s}</span></div>`;
+  const sample = !S.live;
+  const pool = list.filter(c => sample || !c.sample);
+  const stock = pool.filter(c => !OUT.includes(c.status)).map(c => { const { f, pr, ld } = pricingFor(c, txs); return { c, f, pr, ld, v: verdict(c, pr, ld), days: ageDays(c), rd: readiness(c, photos, txs), leads: leadsAll.filter(l => l.car_id === c.id && l.stage !== "closed").length, p2m: p2m(pr) }; });
+  const sold = soldRows(pool, txs, S.settings).filter(r => r.days != null);
+  const tot = (a, fn) => a.reduce((t, x) => t + (Number(fn(x)) || 0), 0);
+  // headline numbers
+  const tied = tot(stock, x => x.f.cashTied);
+  const avgDays = stock.length ? Math.round(tot(stock, x => x.days) / stock.length) : 0;
+  const withP2M = stock.filter(x => x.p2m != null), avgP2M = withP2M.length ? Math.round(tot(withP2M, x => x.p2m) / withP2M.length) : null;
+  const priced = stock.filter(x => x.pr.profitAtAsking != null), expProfit = tot(priced, x => x.pr.profitAtAsking), perCar = priced.length ? Math.round(expProfit / priced.length) : 0;
+  const recent = sold.filter(r => daysSince(r.car.sold_date) <= 90);
+  const daysToSell = recent.length ? Math.round(tot(recent, r => r.days) / recent.length) : null;
+  const prepDone = pool.filter(c => c.status !== "preparing").map(prepDays).filter(d => d != null);
+  const avgPrep = prepDone.length ? Math.round(prepDone.reduce((a, b) => a + b, 0) / prepDone.length) : null;
+  const soldPerMonth = recent.length ? Math.round(recent.length / 3 * 10) / 10 : 0;
+  const turn = stock.length && soldPerMonth ? Math.round(soldPerMonth * 12 / stock.length * 10) / 10 : null;
+  const roi = recent.filter(r => r.f.cost > 0 && r.days > 0).map(r => r.f.profit / r.f.cost * 365 / Math.max(7, r.days) * 100);
+  // decisions: reprice, prepare, dispose, check
+  const groups = [
+    ["reprice", "Reprice", "The price needs to change", stock.filter(x => x.c.status !== "preparing" && ["drop", "over", "under", "set"].includes(x.v?.key))],
+    ["prepare", "Prepare", "Get these on sale", stock.filter(x => x.c.status === "preparing")],
+    ["dispose", "Move on", "Not selling: trade out or auction", stock.filter(x => x.v?.key === "aged")],
+    ["check", "Check the market", "We don't know if the price is right", stock.filter(x => x.v?.key === "check" && x.c.status !== "preparing")],
+  ].filter(g => g[3].length);
+  // age bands
+  const bands = [[0, 15], [16, 30], [31, 45], [46, 60], [61, 9999]].map(([a, b]) => ({ l: b > 999 ? "60+" : `${a}–${b}`, n: stock.filter(x => x.days >= a && x.days <= b).length, tone: a >= 46 ? "red" : a >= 31 ? "amber" : "ok" }));
+  const maxBand = Math.max(1, ...bands.map(b => b.n));
+  // the list
+  const f = filter || "all";
+  const chips = [["all", "All stock", stock.length], ["available", "For sale", stock.filter(x => x.c.status === "available").length], ["preparing", "Being prepared", stock.filter(x => x.c.status === "preparing").length], ["reserved", "Reserved", stock.filter(x => x.c.status === "reserved").length], ...VERDICTS.map(([k, l]) => [k, l, stock.filter(x => x.v?.key === k).length]).filter(x => x[2]), ["sold", "Sold", pool.filter(c => c.status === "sold").length]];
+  const shownStock = f === "all" ? stock : ["available", "preparing", "reserved"].includes(f) ? stock.filter(x => x.c.status === f) : stock.filter(x => x.v?.key === f);
+  const thumbOf = c => { const p = photos.find(p => p.id === c.cover_photo) || photos.filter(p => p.car_id === c.id).sort((a, b) => a.order - b.order)[0]; return p ? photoUrl(p) : ""; };
+  const rowsSrc = f === "sold" ? pool.filter(c => c.status === "sold").sort((a, b) => (b.sold_date || "").localeCompare(a.sold_date || "")).slice(0, 40) : shownStock.sort((a, b) => b.days - a.days).map(x => x.c);
+  const thumbs = {}; await Promise.all(rowsSrc.map(async c => { thumbs[c.id] = await thumbOf(c); }));
+  const byId = new Map(stock.map(x => [x.c.id, x]));
+  const soldById = new Map(sold.map(r => [r.car.id, r]));
+  const row = c => {
+    const x = byId.get(c.id);
+    const th = `<div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div>`;
+    if (!x) { const r = soldById.get(c.id); return `<a class="srow" href="#car/${c.id}">${th}<div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s"><span class="plate sm">${esc(c.reg)}</span> ${c.stock_id ? esc(c.stock_id) : ""} · sold ${fmtDate(c.sold_date)}${r ? ` in ${r.days} days` : ""}</div></div><div class="sfig"><span class="num">${money(Number(c.sold_price) || 0)}</span><span class="muted">${r && r.f.profit != null ? `${money(r.f.profit)} profit` : ""}</span></div></a>`; }
+    return `<a class="srow" href="#car/${c.id}">${th}<div class="grow"><div class="t">${esc(carTitle(c))}</div>
+      <div class="s"><span class="plate sm">${esc(c.reg)}</span> ${c.stock_id ? `<b>${esc(c.stock_id)}</b>` : ""} ${sorTag(c)} ${c.status !== "available" ? `<span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span>` : ""}${c.status === "preparing" ? ` <span class="muted">${x.rd.done}/${x.rd.total} ready</span>` : ""}</div>
+      <div class="s">${x.v ? `<span class="tag vd ${x.v.tone}">${esc(x.v.label)}</span>` : ""} ${x.leads ? `<span class="muted">${x.leads} enquir${x.leads === 1 ? "y" : "ies"}</span>` : c.status === "available" && x.days >= 14 ? `<span class="muted">no enquiries</span>` : ""}</div></div>
+      <div class="sfig">${ageTag(x.days)}<span class="num big2">${c.asking_price ? money(c.asking_price) : "No price"}</span><span class="muted">${x.pr.profitAtAsking != null ? `${money(x.pr.profitAtAsking)} profit` : ""} ${x.p2m != null ? `· ${p2mTag(x.p2m)}` : ""}</span></div></a>`;
+  };
+  const kpi = (k, v, s, tone = "") => `<div class="kpi ${tone}"><span class="k">${k}</span><span class="v">${v}</span><span class="muted">${s}</span></div>`;
+  const decRow = (g, x) => { const v = x.v; const act = g === "prepare" ? `${x.rd.done}/${x.rd.total} ready · next: ${esc((x.rd.items.find(i => !i[1]) || ["On sale"])[0])}` : esc(v?.advice || ""); const tab = g === "prepare" ? (x.rd.items.find(i => !i[1]) || [, , "overview"])[2] : g === "reprice" || g === "check" ? "price" : "overview";
+    return `<a href="#car/${x.c.id}/${tab}"><div class="grow"><div class="t">${esc(x.c.stock_id || x.c.reg)} · ${esc(carTitle(x.c))}</div><div class="s">${act}</div></div>${ageTag(x.days)}<span class="chev">›</span></a>`; };
   return {
-    title: "Pricing", back: "#cars",
+    title: "Stock",
     html: `
+    <div class="dashtop"><a class="btn primary" href="#car-new">Add car</a>${groups.find(g => g[0] === "reprice")?.[3].some(x => x.v.key === "drop") ? `<button class="btn" id="applyall">Apply due price drops</button>` : ""}</div>
     <div class="kpis">
-      ${kpi("For sale", stock.length, `${stock.filter(x => x.c.status === "available").length} live, ${stock.filter(x => x.c.status === "preparing").length} being prepared`)}
-      ${kpi("Average days in stock", avg, `${stock.filter(x => x.days >= 45).length} over 45 days`)}
-      ${kpi("Profit at asking prices", money(atAsk), `target ${money(ps.target_margin)} a car`)}
-      ${kpi("Need a market check", noComps, noComps ? "no similar cars added" : "all checked")}
+      ${kpi("In stock", stock.length, `${money(tied)} of your cash tied up`)}
+      ${kpi("Average days in stock", avgDays, `aim for under 45 · ${stock.filter(x => x.days > 45).length} over`, avgDays > 45 ? "warn" : "")}
+      ${kpi("Price to market", avgP2M != null ? avgP2M + "%" : "–", avgP2M != null ? `100% = middle of the market · ${withP2M.length} of ${stock.length} checked` : "add similar cars to see this")}
+      ${kpi("Profit in stock", money(expProfit), priced.length ? `${money(perCar)} a car vs ${money(ps.target_margin)} target` : "set prices to see this", priced.length && perCar < ps.target_margin ? "warn" : "")}
     </div>
-    ${due.length ? `<div class="flag red"><b>${due.length} price drop${due.length > 1 ? "s" : ""} due:</b> ${due.map(x => `${esc(x.c.stock_id || x.c.reg)} → ${money(x.ld.due.price)}`).join(", ")}<button class="btn primary" id="applyall">Apply ${due.length > 1 ? "all " + due.length : "it"} now</button></div>` : ""}
-    <section class="panel tight"><div class="ptable"><table class="t board"><thead><tr><th>Car</th><th class="r">In stock</th><th class="r">Price</th><th class="r">Recommended</th><th class="r">Profit</th><th>Next</th></tr></thead><tbody>
-    ${stock.length ? stock.map(({ c, pr, ld, days }) => `<tr data-car="${c.id}"><td><a href="#car/${c.id}"><b>${esc(c.stock_id || "")}</b> ${esc(carTitle(c))}</a><div class="muted"><span class="plate sm">${esc(c.reg)}</span> ${stageLabel(CAR_STAGES, c.status)} ${posTag(pr.position)}${!pr.market ? ` <span class="tag new">No market check</span>` : ""}</div></td>
-      <td class="r">${ageTag(days)}${ld.from && c.status === "available" ? `<div class="muted">on sale ${ld.onSale}</div>` : ""}</td>
-      <td class="r num">${c.asking_price ? money(c.asking_price) : "–"}</td>
-      <td class="r num">${money(pr.rec)}<div class="muted">${pr.market ? `mkt ${money(pr.market.mid)}` : "from cost"}</div></td>
-      <td class="r num ${pr.profitAtAsking != null && pr.profitAtAsking < ps.min_margin ? "neg" : ""}">${pr.profitAtAsking != null ? money(pr.profitAtAsking) : "–"}</td>
-      <td>${c.status !== "available" ? `<span class="muted">starts when on sale</span>` : ld.due ? `<b class="neg">Due: ${money(ld.due.price)}</b>` : ld.next ? `${fmtShort(ld.next.date)} → ${money(ld.next.price)}` : ld.tradeOut ? `<b class="neg">Trade it out</b>` : `<span class="muted">at floor</span>`}${ld.tradeOut && (ld.due || ld.next) ? `<div class="neg small">${ld.onSale} days: trade out?</div>` : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">No cars in stock.</td></tr>`}
-    </tbody></table></div></section>
-    <p class="muted">Days in stock: <span class="age ok">under 21</span> <span class="age amber">21 to 44</span> <span class="age red">45 or more</span>. Price drops count from the day a car goes on sale. ${ps.auto ? "They're applied automatically each morning when the Desk is first opened." : "Automatic drops are off: apply them here."} Rules are in <a href="#admin/pricing">Admin > Pricing rules</a>.</p>`,
+    <div class="cols"><div class="col">
+      <section class="panel tight"><div class="phead"><h2>Needs a decision</h2><span class="muted">${groups.reduce((t, g) => t + g[3].length, 0) || "nothing"}</span></div>
+        ${groups.length ? groups.map(([k, l, sub, xs]) => `<div class="dgroup"><div class="dg"><b>${l}</b><span class="muted">${sub}</span><span class="cnt">${xs.length}</span></div><div class="list">${xs.map(x => decRow(k, x)).join("")}</div></div>`).join("") : `<div class="empty">Every car is priced right and on sale. Nothing to decide.</div>`}
+      </section>
+    </div><div class="col">
+      <section class="panel"><div class="row between"><h2>Stock age</h2><span class="muted">days since bought</span></div>
+        <div class="agebars" role="img" aria-label="${bands.map(b => `${b.l} days: ${b.n}`).join(", ")}">${bands.map(b => `<div><span class="n">${b.n}</span><i class="${b.tone}" style="height:${Math.round(b.n / maxBand * 100)}%"></i><span class="l">${b.l}</span></div>`).join("")}</div>
+      </section>
+      <section class="panel"><h2>How fast it sells</h2>
+        <div class="grid2">
+          <div><span class="muted">Days to sell</span><span class="big">${daysToSell ?? "–"}</span><span class="muted">last 90 days${recent.length ? `, ${recent.length} sold` : ""}</span></div>
+          <div><span class="muted">Days to get on sale</span><span class="big">${avgPrep ?? "–"}</span><span class="muted">buying to advertised</span></div>
+          <div><span class="muted">Stock turn</span><span class="big">${turn ? turn + "×" : "–"}</span><span class="muted">a year (aim for 8×+)</span></div>
+          <div><span class="muted">Return on cash</span><span class="big">${roi.length ? Math.round(roi.reduce((a, b) => a + b, 0) / roi.length) + "%" : "–"}</span><span class="muted">a year, profit vs cost and speed</span></div>
+        </div></section>
+    </div></div>
+    <section class="panel tight"><div class="phead"><h2>All stock</h2><span class="muted">oldest first</span></div>
+      <div class="chips" role="group" aria-label="Filter" style="padding:0 16px 12px">${chips.map(([k, l, n]) => `<button aria-pressed="${k === f}" data-f="${k}">${l} <span class="muted">${n}</span></button>`).join("")}</div>
+      <div class="list slist">${rowsSrc.length ? rowsSrc.map(row).join("") : `<div class="empty">No cars here.</div>`}</div>
+    </section>
+    <p class="muted">Price to market: <span class="p2m ok">92–105%</span> about right, <span class="p2m amber">under 92%</span> could ask more, <span class="p2m red">over 105%</span> dearer than most. Days in stock: <span class="age ok">under 21</span> <span class="age amber">21–44</span> <span class="age red">45+</span>. Price rules: <a href="#admin/pricing">Admin > Pricing rules</a>.</p>`,
     mount() {
+      $$("[data-f]").forEach(b => b.onclick = () => location.hash = `#cars/${b.dataset.f}`);
       const b = $("#applyall"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = "Applying…"; await runLadder({ force: true }); render(); };
     },
   };
+}
+
+// Car page tabs: every section is a tab with one job. The tab is kept in the address, so saving keeps you where you were.
+function mountCarTabs(c, tab) {
+  const show = k => {
+    $$("[data-tab]").forEach(el => { el.hidden = el.dataset.tab !== k; }); $$("details.acc").forEach(d => { d.open = true; });
+    $$("[data-tab-btn]").forEach(b => b.setAttribute("aria-selected", b.dataset.tabBtn === k));
+    const h = `#car/${c.id}${k === "overview" ? "" : "/" + k}`; if (location.hash !== h) history.replaceState(null, "", h);
+  };
+  show(CAR_TABS.some(t => t[0] === tab) ? tab : "overview");
+  $$("details.acc").forEach(d => d.addEventListener("toggle", () => { if (!d.open) d.open = true; }));
+  $$("[data-tab-btn]").forEach(b => b.onclick = () => { show(b.dataset.tabBtn); const top = document.querySelector(".ctabs"); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView(); });
+  // links to another tab of the same car switch tabs in place
+  $$(`a[href^="#car/${c.id}/"]`).forEach(a => a.onclick = e => { const k = a.getAttribute("href").split("/")[2]; if (CAR_TABS.some(t => t[0] === k)) { e.preventDefault(); show(k); window.scrollTo(0, 0); } });
 }

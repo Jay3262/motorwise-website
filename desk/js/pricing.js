@@ -197,3 +197,21 @@ export function ladderFromText(t) {
   const out = String(t || "").split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => { const [d, v] = x.split(/[:=]/).map(s => s.trim()); return /floor/i.test(v || "") ? { day: Number(d), floor: true } : { day: Number(d), pct: Number(String(v).replace("%", "")) }; }).filter(s => s.day > 0 && (s.floor || s.pct > 0 && s.pct < 60));
   return out.sort((a, b) => a.day - b.day);
 }
+
+// One plain verdict per car: is the price right, and what should we do about it?
+// key: set | drop | aged | check | over | under | low | good
+export function verdict(car, pr, ld) {
+  const m = money0, ask = pr.asking;
+  if (car.status === "sold" || car.status === "returned") return null;
+  if (!ask) return { key: "set", tone: "amber", label: "No price set", advice: `Set a price. Recommended ${m(pr.rec)}${pr.basis === "cost" ? " (from cost: check the market first)" : ""}.`, action: { price: pr.rec, text: `Use ${m(pr.rec)}` } };
+  if (ld && ld.due) return { key: "drop", tone: "red", label: "Price drop due", advice: `On sale ${ld.onSale} days with no buyer. Drop to ${m(ld.due.price)} (${ld.due.label}).`, action: { drop: true, text: `Drop to ${m(ld.due.price)}` } };
+  if (ld && ld.tradeOut && car.status === "available") return { key: "aged", tone: "red", label: "Not selling", advice: `On sale ${ld.onSale} days${pr.cost ? ` with ${m(pr.cost)} tied up` : ""}. Trade it out or send it to auction and buy something fresher.` };
+  if (!pr.market) return { key: "check", tone: "amber", label: "Market not checked", advice: "Add 3 or more similar cars for sale so we know if the price is right." };
+  const mid = pr.market.mid;
+  if (ask > pr.market.high) return { key: "over", tone: "red", label: "Overpriced", advice: `Dearer than most similar cars (most are ${m(pr.market.low)} to ${m(pr.market.high)}). Expect it to sit. Try ${m(pr.rec)}.`, action: pr.rec < ask ? { price: pr.rec, text: `Use ${m(pr.rec)}` } : null };
+  if (pr.rec - ask >= 75) return { key: "under", tone: "amber", label: "Could ask more", advice: `Cheaper than the market says. ${m(pr.rec)} would make ${m(pr.rec - ask)} more profit.`, action: { price: pr.rec, text: `Use ${m(pr.rec)}` } };
+  if (pr.profitAtAsking != null && pr.profitAtAsking < pr.ps.min_margin) return { key: "low", tone: "amber", label: "Low profit", advice: `Only ${m(pr.profitAtAsking)} profit at this price. Check your costs, and buy cheaper next time.` };
+  return { key: "good", tone: "ok", label: "Well priced", advice: `${ask <= mid ? "Sharp" : "In the upper half"} of the market${pr.profitAtAsking != null ? `, ${m(pr.profitAtAsking)} profit` : ""}.${ld && ld.next ? ` Next drop ${ld.next.date ? new Date(ld.next.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""} to ${m(ld.next.price)}.` : ""}` };
+}
+const money0 = n => "£" + Math.round(Number(n) || 0).toLocaleString("en-GB");
+export const VERDICTS = [["drop", "Drop due"], ["over", "Overpriced"], ["aged", "Not selling"], ["set", "No price"], ["check", "Market not checked"], ["under", "Could ask more"], ["low", "Low profit"], ["good", "Well priced"]];
