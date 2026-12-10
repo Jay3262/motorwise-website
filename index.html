@@ -760,8 +760,9 @@ p,li,dd{text-wrap:pretty}
 
 /* ===== homepage v11 ===== */
 .hero{position:relative;color:#fff;background:#101F32;overflow:hidden;isolation:isolate}
-.hero .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 55%;z-index:-2}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(16,31,50,.96) 0%,rgba(16,31,50,.86) 42%,rgba(16,31,50,.45) 100%)}
+.hero .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 60%;z-index:-2}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,15,22,.93) 0%,rgba(11,15,22,.84) 52%,rgba(11,15,22,.2) 100%)}
+@media(max-width:900px){.hero::before{background:linear-gradient(180deg,rgba(11,15,22,.8),rgba(11,15,22,.92))}}
 .hero .hin{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:clamp(24px,4vw,64px);align-items:center;padding-top:clamp(40px,6vw,88px);padding-bottom:clamp(40px,6vw,88px)}
 .hero h1{color:#fff;font-size:clamp(36px,3.4vw + 14px,64px);line-height:1.03;max-width:15ch}
 .hero .kick{display:inline-flex;gap:8px;align-items:center;margin:0 0 16px;font-weight:700;color:#A9E6D8}.hero .kick svg{width:18px}
@@ -1299,7 +1300,7 @@ PAGES.home=()=>{
  const under=m=>live.filter(v=>v.price&&v.price<=m).length;
  return `
  <section class="hero" aria-labelledby="h1">
-  <img class="hbg" src="${isrc("/images/yard.jpg",1600)}" ${CDN?`srcset="${[640,1024,1600].map(x=>`${isrc("/images/yard.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async">
+  <img class="hbg" src="${isrc("/images/hero-studio.jpg",1600)}" ${CDN?`srcset="${[640,1024,1448].map(x=>`${isrc("/images/hero-studio.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async">
   <div class="wrap hin">
    <div class="htxt">
     <p class="kick">${ICON.pin}<span>Ramsden Road, Hereford</span></p>
@@ -1470,7 +1471,7 @@ PAGES.car=(h)=>{
     <span class="count" id="gcount" aria-live="polite"></span><button class="fs" id="gfs">${ICON.expand} Full screen</button></div>
    <div class="thumbs" id="gthumbs" ${GAL.length>1?"":"hidden"}>${GAL.map((g,i)=>`<button aria-label="Show photo ${i+1}${g.label?": "+esc(g.label):""}" data-i="${i}">${g.thumb?g.thumb():g.svg()}</button>`).join("")}</div>
    ${v.valetPreview?`<p class="vnote">Most photos are digital valet previews, marked "illustrative". The car's actual condition, including everything under Known issues, is as described. Come and see it in person before you buy.</p>`:""}
-   <div class="about"><h2>About this car</h2><p>${esc(v.desc)}</p><p class="muted small" style="margin:0">Every fault we know about is listed under Known issues. Ask us if there is anything you want checked before you visit.</p></div>
+   <div class="about"><h2>About this car</h2><p>${esc(v.desc)}</p><p class="muted small" style="margin:0">Every fault we know about is listed under Known issues. Ask us if there is anything you want checked before you visit.${(v.photos||[]).some(p=>/studio-/.test(p))?" Photos are of this car, taken by us; the showroom background is added.":""}</p></div>
   </div>
   <aside class="buy" aria-label="Price and enquiry">
    <div class="title">${isNew(v)&&!sold?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pill("grey","New arrival")}</div>`:""}
