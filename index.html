@@ -931,7 +931,9 @@ const CONFIG = {
    Never write, edit or pay for reviews: fake or selectively edited reviews are banned under the DMCC Act 2024.
    Example: {name:"Sam P.", text:"Exactly as described...", rating:5, date:"2026-12-03", source:"Facebook", url:"https://www.facebook.com/..."} */
 const REVIEWS = [
- {name:"Jay Thomas", date:"2026-12-05", source:"Facebook", url:"https://www.facebook.com/profile.php?id=61596776408565&sk=reviews", text:"Absolutely fantastic service from start to finish! I recently purchased a car from Motorwise Hereford Ltd and honestly couldn’t be happier with the whole experience. From the initial enquiry right through to collecting the car, the service was absolutely outstanding. The team were incredibly friendly, helpful and professional throughout, making the whole process straightforward, stress-free and enjoyable. It’s refreshing to deal with a dealership that genuinely cares about its customers and goes above and beyond to make sure everything is right. Nothing was too much trouble, communication was excellent and I felt valued as a customer every step of the way. I’m absolutely delighted with my new car and wouldn’t hesitate to recommend Motorwise Hereford to anyone looking for their next vehicle. Five-star service all round. I’ll definitely be returning in the future. Highly recommended!"}
+ {name:"Jay Thomas", date:"2026-12-05", source:"Facebook", url:"https://www.facebook.com/profile.php?id=61596776408565&sk=reviews", text:"⭐⭐⭐⭐⭐ Absolutely fantastic service from start to finish! I recently purchased a car from Motorwise Hereford Ltd and honestly couldn’t be happier with the whole experience. From the initial enquiry right through to collecting the car, the service was absolutely outstanding. The team were incredibly friendly, helpful and professional throughout, making the whole process straightforward, stress-free and enjoyable. It’s refreshing to deal with a dealership that genuinely cares about its customers and goes above and beyond to make sure everything is right. Nothing was too much trouble, communication was excellent and I felt valued as a customer every step of the way. I’m absolutely delighted with my new car and wouldn’t hesitate to recommend Motorwise Hereford to anyone looking for their next vehicle. Five-star service all round. I’ll definitely be returning in the future. Highly recommended! 🚗👏"},
+ {name:"James Roberts", date:"2026-11-26", source:"Facebook", url:"https://www.facebook.com/profile.php?id=61596776408565&sk=reviews", text:"5 stars all round! Spoke to the guys at Motorwise last week on behalf of my daughter, she urgently needed a car! After being stung from a garage previous my daughter didn’t have the confidence to search for her new car alone.  The guys had the perfect car in stock for her! Cars amazing and we feel we’ve been looked after extremely well, what a bargain! Hassle-free, easy process throughout! Will be returning in the future!⭐"},
+ {name:"Dave Kamas", date:"2026-11-26", source:"Facebook", url:"https://www.facebook.com/profile.php?id=61596776408565&sk=reviews", text:"A nice range of various vehicles at a reasonable price. Came across these guys by accident and I'm glad I did.. Hope to make a purchase soon. Good luck in the future too"}
 ];
 
 /* ============================================================
@@ -1405,7 +1407,7 @@ PAGES.home=()=>{
  </div></section>
 
  <section class="sec stone" aria-labelledby="rvh"><div class="wrap">
-  <div class="revline"><div><h2 id="rvh">Reviews</h2><p class="lede" style="margin-top:10px;max-width:52ch">${REVIEWS.length?"What customers say after buying from us or selling us their car.":"We're a new, local dealer, so we're collecting our first reviews. Bought from us or sold us your car? We'd really appreciate a few honest words."}</p></div>
+  <div class="revline"><div><h2 id="rvh">Reviews</h2><p class="lede" style="margin-top:10px;max-width:52ch">${REVIEWS.length?"What people say about us on Facebook, copied word for word.":"We're a new, local dealer, so we're collecting our first reviews. Bought from us or sold us your car? We'd really appreciate a few honest words."}</p></div>
    <div class="reach">${CONFIG.googleReviews?`<a class="btn btn-line" href="${CONFIG.googleReviews}" target="_blank" rel="noopener noreferrer">Read our reviews on Google</a>`:""}${CONFIG.facebookReviews?fbBtn("Review us on Facebook","btn-line"):""}</div></div>
   ${REVIEWS.length?ReviewsMarquee():""}
  </div></section>
@@ -1712,7 +1714,7 @@ PAGES["sell-your-car"].after=()=>{
 
 /* ---------- REVIEWS ---------- */
 PAGES.reviews=()=>{setMeta("Reviews","Genuine reviews of Motorwise Hereford from customers, copied word for word from Facebook.");
- return `<div class="phead"><div class="wrap">${Crumbs([["home","Home"],["reviews","Reviews"]])}<h1>Reviews</h1><p class="lede" style="margin-top:12px">What people say after buying from us or selling us their car. Every review here is genuine and copied word for word, good or bad.</p></div></div>
+ return `<div class="phead"><div class="wrap">${Crumbs([["home","Home"],["reviews","Reviews"]])}<h1>Reviews</h1><p class="lede" style="margin-top:12px">What people say about us on Facebook. Every review here is genuine and copied word for word, good or bad.</p></div></div>
  <div class="wrap" style="padding:32px max(4vw,16px) 80px">${ReviewsBlock()}</div>`};
 
 /* ---------- CONTACT ---------- */
