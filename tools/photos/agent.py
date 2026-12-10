@@ -80,12 +80,18 @@ def to_43(im):
     return im.resize((TW, TH), Image.LANCZOS)
 
 
-def centre_hist(im):
-    a = np.asarray(im.resize((240, 180))).astype(float)[45:150, 50:190]   # middle of frame, where the car is
-    hsv = np.asarray(Image.fromarray(a.astype("uint8")).convert("HSV")).reshape(-1, 3).astype(float)
-    keep = hsv[:, 1] > 40                     # coloured pixels only (paint), not greys/blacks
-    if keep.sum() < 200:
-        return None
+def car_mask(out, studio):
+    """Pixels where the result differs clearly from the empty studio = the car (and its shadow)."""
+    a = np.asarray(out.resize((240, 180))).astype(float)
+    b = np.asarray(studio.resize((240, 180))).astype(float)
+    return np.abs(a - b).max(axis=2) > 40
+
+
+def hue_hist(px):
+    hsv = np.asarray(Image.fromarray(px.reshape(-1, 1, 3).astype("uint8")).convert("HSV")).reshape(-1, 3).astype(float)
+    keep = (hsv[:, 1] > 60) & (hsv[:, 2] > 50)          # clearly coloured paint only
+    if keep.mean() < 0.15:
+        return None                                     # black, white, grey or silver car: no hue to compare
     hist, _ = np.histogram(hsv[keep, 0], bins=18, range=(0, 256))
     return hist / hist.sum()
 
@@ -93,23 +99,23 @@ def centre_hist(im):
 def checks(orig, out, studio):
     if out.width < out.height:
         return "result is not landscape"
-    diff = np.abs(np.asarray(out.resize((160, 120))).astype(float) - np.asarray(studio.resize((160, 120))).astype(float)).mean()
-    if diff < 12:
+    m = car_mask(out, studio)
+    if m.mean() < 0.08:
         return "no car in the result"
-    a, b = centre_hist(orig), centre_hist(out)
-    if a is not None and b is not None:
-        overlap = np.minimum(a, b).sum()
-        if overlap < 0.45:
-            return f"car colour changed (match {overlap:.0%})"
+    o = np.asarray(out.resize((240, 180))).astype(float)
+    g = np.asarray(orig.resize((240, 180))).astype(float)[40:160, 30:210]   # middle of the original photo
+    a, b = hue_hist(g.reshape(-1, 3)), hue_hist(o[m])
+    if a is not None and b is not None and np.minimum(a, b).sum() < 0.3:
+        return "car colour looks different"
     return None
 
 
 def main():
-    if not TOKEN:
-        print("REPLICATE_API_TOKEN not set: photo agent skipped"); return
-    if not os.path.exists(STUDIO):
-        print("tools/photos/studio-master.jpg missing: photo agent skipped"); return
-    studio = Image.open(STUDIO).convert("RGB")
+    global MAX_PHOTOS
+    if not TOKEN or not os.path.exists(STUDIO):
+        print("No token or no master studio: only re-applying earlier results")
+        MAX_PHOTOS = 0
+    studio = Image.open(STUDIO).convert("RGB") if os.path.exists(STUDIO) else None
     stock = json.load(open(STOCK))
     log = json.load(open(LOG)) if os.path.exists(LOG) else {}
     lines, done_now, changed = [], 0, False
@@ -135,11 +141,15 @@ def main():
                 problem = checks(orig, out, studio)
             except Exception as e:
                 out, problem = None, f"failed: {e}"
+            name = os.path.splitext(os.path.basename(rel))[0].replace("fit-", "")
             if problem:
-                log[rel] = {"result": None, "flag": problem, "at": time.strftime("%Y-%m-%d %H:%M")}
+                review = None
+                if out is not None:
+                    review = os.path.join(os.path.dirname(rel), f"review-{name}.jpg")
+                    out.save(os.path.join(ROOT, review), quality=88, optimize=True)
+                log[rel] = {"result": None, "review": review, "flag": problem, "at": time.strftime("%Y-%m-%d %H:%M")}
                 lines.append(f"- FLAGGED {title}: {os.path.basename(rel)} kept as taken ({problem})")
                 continue
-            name = os.path.splitext(os.path.basename(rel))[0].replace("fit-", "")
             res = os.path.join(os.path.dirname(rel), f"ai-{name}.jpg")
             out.save(os.path.join(ROOT, res), quality=88, optimize=True)
             car["photos"][i] = "/" + res; changed = True
@@ -149,6 +159,8 @@ def main():
     if changed:
         with open(STOCK, "w") as f:
             json.dump(stock, f, indent=2, ensure_ascii=False); f.write("\n")
+    if done_now == 0 and not lines:
+        print("nothing new"); return
     with open(REPORT, "w") as f:
         f.write(f"# Photo agent: last run {time.strftime('%Y-%m-%d %H:%M')} UTC\n\n")
         f.write(f"Photos processed this run: {done_now} (about {done_now * 5}p)\n\n")
