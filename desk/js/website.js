@@ -14,7 +14,7 @@ const num = v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v);
 // A plain, honest write-up built only from what's recorded: the DVLA and MOT details, keys, equipment and known faults.
 const MONTH = d => d ? new Date(d + (String(d).length === 7 ? "-15" : "")).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
 const list = a => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a.slice(-1)[0] : a[0] || "";
-export function writeUp(c) {
+export function writeUp(c, opts = {}) {
   const title = [c.year, c.make, c.model].filter(Boolean).join(" ");
   const bits = [];
   const cc = num(c.engine_cc); const eng = c.engine || (cc ? `${(cc / 1000).toFixed(1)}${c.fuel ? " " + c.fuel.toLowerCase() : ""}` : (c.fuel || "").toLowerCase());
@@ -35,6 +35,8 @@ export function writeUp(c) {
   if (eq.length) bits.push(`Features include ${list(eq.slice(0, 8))}.`);
   const f = lines(c.known_faults);
   bits.push(f.length ? `We've listed ${f.length === 1 ? "the one fault" : `all ${f.length} faults`} we know about below${f.length ? ", with photos where there's damage" : ""}, so there are no surprises.` : "Come and have a look, or ask us anything you'd like checked first.");
+  const inc = lines(opts.includes);
+  if (inc.length) bits.push(`The price is the price, no haggling, and it includes ${list(inc.map(x => x.replace(/\.$/, "").replace(/^./, m => /^[A-Z]{2}/.test(x) ? m : m.toLowerCase())))}.`);
   bits.push("Viewings by appointment on Ramsden Road, Hereford.");
   return bits.join(" ");
 }

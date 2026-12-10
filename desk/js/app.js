@@ -5,6 +5,7 @@ import { esc, money, money2, todayISO, fmtDate, fmtDay, fmtTime, fmtDT, localDT,
 import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection, sorStatement, soldRows } from "./calc.js";
 import { buildPdf, sha256, DOCS } from "./pdf.js";
 import { writeUp, publishCar, importFromSite, longDate, nextStockId } from "./website.js";
+import { priceCar, ladder, onSaleFrom, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
 
 const S = { store: null, user: null, live: false, mode: "sample", settings: null, team: [] };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -92,10 +93,11 @@ async function render() {
   if (!S.user) return renderLogin();
   await loadSettings();
   if (S.mode === "github" && !S.synced) { S.synced = true; syncFromSite(); }
+  if (!S.laddered && S.live) { S.laddered = true; runLadder().then(d => { if (d.length) render(); }).catch(e => console.warn(e)); }
   esignSync().catch(e => console.warn(e));
   if (!S.esignTimer) S.esignTimer = setInterval(() => { if (document.visibilityState === "visible") esignSync().then(n => { if (n) render(); }).catch(() => { }); }, 60000);
   const [r, a, b] = location.hash.replace(/^#/, "").split("/");
-  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage };
+  const routes = { today, cars, car, "car-new": carNew, leads, lead, "lead-new": leadNew, "viewing-new": viewingNew, viewing, money: moneyScreen, cash: cashScreen, planner: plannerScreen, marketing: marketingScreen, diary: diaryScreen, handover, admin, "money-car": moneyCar, customers, customer: customerPage, pricing: pricingBoard };
   const fn = routes[r] || today;
   try {
     const view = await fn(a, b);
@@ -104,7 +106,7 @@ async function render() {
 }
 
 function shell(view, route) {
-  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", cash: "money", handover: "customers", admin: "admin" }[route] || "today";
+  const tab = { today: "today", cars: "cars", car: "cars", "car-new": "cars", "money-car": "money", leads: "customers", lead: "customers", "lead-new": "customers", "viewing-new": "customers", viewing: "customers", customers: "customers", customer: "customers", money: "money", marketing: "marketing", diary: "diary", planner: "money", cash: "money", handover: "customers", admin: "admin", pricing: "cars" }[route] || "today";
   const tabs = [["today", "Today", I.today], ["diary", "Diary", I.viewing], ["cars", "Stock", I.cars], ["customers", "Customers", I.leads], ["money", "Accounts", I.money], ["marketing", "Marketing", I.handover], ["admin", "Admin", I.admin]];
   APP.dataset.route = route;
   APP.innerHTML = `
@@ -189,6 +191,14 @@ async function today() {
     if (S.mode === "github" && c.published && c.web_dirty) items.push({ pri: 2.8, href: `#car/${c.id}`, t: `Website listing out of date: ${esc(c.stock_id || c.reg)}`, s: "Open it and tap Update website listing", tag: ["prepared", "Website"] });
     if (S.mode === "github" && !c.published && c.status === "available") items.push({ pri: 2.9, href: `#car/${c.id}`, t: `Not on the website yet: ${esc(c.stock_id || c.reg)}`, s: "Open it and tap Publish to website", tag: ["new", "Website"] });
   }
+  { const ps = pricingSettings(S.settings);
+    for (const c of real.filter(c => !OUT.includes(c.status))) {
+      const { pr, ld } = pricingFor(c, txs);
+      if (ld.due && !(ps.auto && c.auto_price !== false)) items.push({ pri: 2.7, href: `#car/${c.id}`, t: `Price drop due: ${esc(c.stock_id || c.reg)} to ${money(ld.due.price)}`, s: `On sale ${ld.onSale} days · ${esc(carTitle(c))}`, tag: ["failed", "Price"] });
+      else if (ld.tradeOut && c.status === "available") items.push({ pri: 3.2, href: `#car/${c.id}`, t: `On sale ${ld.onSale} days: ${esc(c.stock_id || c.reg)}`, s: `${money(pr.cost)} tied up. Trade it out or send it to auction?`, tag: ["failed", "Aged"] });
+      if (!c.asking_price) items.push({ pri: 3.6, href: `#car/${c.id}`, t: `Set a price: ${esc(c.stock_id || c.reg)}`, s: `Recommended ${money(pr.rec)}${pr.basis === "cost" ? " (from cost, no market check yet)" : ""}`, tag: ["new", "Price"] });
+      else if (!pr.market && c.status !== "sold") items.push({ pri: 4.2, href: `#car/${c.id}`, t: `Check the market: ${esc(c.stock_id || c.reg)}`, s: "Add 3 or more similar cars to price it properly", tag: ["new", "Price"] });
+    } }
   items.sort((a, b) => a.pri - b.pri);
   // the numbers
   const mk = tdy.slice(0, 7), lastMk = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7);
@@ -352,10 +362,10 @@ async function cars(filter) {
   return {
     title: "Stock",
     html: `
-    <a class="btn primary block" href="#car-new">Add car</a>
+    <div class="btns stockbtns"><a class="btn primary" href="#car-new">Add car</a><a class="btn navy" href="#pricing">Pricing board</a></div>
     ${noCost.length ? `<div class="flag"><p style="margin:0"><b>${noCost.length} car${noCost.length > 1 ? "s need" : " needs"} a purchase price</b> so the accounts are right: ${noCost.map(c => `<a href="#car/${c.id}">${esc(c.stock_id || c.reg)}</a>`).join(", ")}</p></div>` : ""}
     <div class="chips" role="group" aria-label="Filter">${chips.map(([k, l]) => `<button aria-pressed="${k === f}" data-f="${k}">${l} ${k === "stock" ? `(${list.filter(c => c.status !== "sold").length})` : ""}</button>`).join("")}</div>
-    ${(() => { const row = c => `<a href="#car/${c.id}"><div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div><div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s">${sorTag(c)} ${c.stock_id ? `<b>${esc(c.stock_id)}</b> · ` : ""}<span class="plate">${esc(c.reg)}</span> ${c.asking_price ? money(c.asking_price) : ""}${c.published && c.status !== "sold" ? " · on website" : ""} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div></div><span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span></a>`;
+    ${(() => { const row = c => `<a href="#car/${c.id}"><div class="thumb" style="${thumbs[c.id] ? `background-image:url('${thumbs[c.id]}')` : ""}">${thumbs[c.id] ? "" : "No photo"}</div><div class="grow"><div class="t">${esc(carTitle(c))}</div><div class="s">${sorTag(c)} ${c.stock_id ? `<b>${esc(c.stock_id)}</b> · ` : ""}<span class="plate">${esc(c.reg)}</span> ${c.asking_price ? money(c.asking_price) : ""}${c.published && c.status !== "sold" ? " · on website" : ""}${!OUT.includes(c.status) ? " " + ageTag(ageDays(c)) : ""} ${c.sample ? '<span class="tag sample-t">Sample</span>' : ""}</div></div><span class="tag ${c.status}">${stageLabel(CAR_STAGES, c.status)}</span></a>`;
       if (!shown.length) return `<div class="panel tight"><div class="empty">No cars here yet.</div></div>`;
       const groups = [["available", "For sale"], ["reserved", "Reserved"], ["preparing", "Being prepared"], ["sold", "Sold"], ["returned", "Returned to owner"]];
       const byStock = (a, b) => (a.stock_id || "zz").localeCompare(b.stock_id || "zz", undefined, { numeric: true });
@@ -429,6 +439,7 @@ async function car(id) {
   const urls = {}; await Promise.all(photos.map(async p => { urls[p.id] = await photoUrl(p); }));
   const have = new Set(photos.map(p => p.slot));
   const f = carFigures(c, txs, S.settings);
+  const { pr, ld } = pricingFor(c, txs);
   const ctx = txs.filter(t => t.car_id === id).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   const txLabel = { purchase: "Purchase", expense: "Cost", deposit: "Deposit in", part_payment: "Part-payment in", balance: "Balance in", refund: "Refund out", sor_payout: "Paid to owner (SOR)" };
   return {
@@ -440,7 +451,7 @@ async function car(id) {
       <div class="facts">
         <div><span class="k">Asking price</span><span class="v">${c.asking_price ? money(c.asking_price) : "Not set"}</span></div>
         <div><span class="k">${f.sold ? "Profit" : "Cost so far"}</span><span class="v ${f.sold && f.profit < 0 ? "neg" : ""}">${money(f.sold ? f.profit : f.cashTied)}</span></div>
-        <div><span class="k">${f.sold ? "Sold" : "In stock"}</span><span class="v">${f.sold ? fmtDate(c.sold_date) : ageDays(c) + " days"}</span></div>
+        <div><span class="k">${f.sold ? "Sold" : "In stock"}</span><span class="v">${f.sold ? fmtDate(c.sold_date) : ageTag(ageDays(c))}</span></div>
         <div><span class="k">MOT until</span><span class="v ${c.mot_expiry && c.mot_expiry < todayISO() ? "neg" : ""}">${c.mot_expiry ? fmtDate(c.mot_expiry) : "Not set"}</span></div>
         <div><span class="k">Mileage · keys</span><span class="v">${c.mileage ? Number(c.mileage).toLocaleString("en-GB") : "Not set"} · ${c.keys ? `${c.keys} key${c.keys == 1 ? "" : "s"}` : "keys?"}</span></div>
         <div><span class="k">Website</span><span class="v">${c.published ? (c.status === "sold" ? "Shown as SOLD" : c.web_dirty ? "Needs update" : "Live") : "Not listed"}</span></div>
@@ -449,6 +460,7 @@ async function car(id) {
       ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : c.sold_to_trade ? `<button class="btn" id="tradeinv" type="button">Trade invoice (PDF)</button>` : ""}</div>
       ${c.sold_to_trade ? `<p class="muted" style="margin:0">Sold to the trade${c.trade_buyer ? `: <b>${esc(c.trade_buyer)}</b>` : ""}. No customer paperwork needed.</p>` : ""}
     </section>
+    ${pricingPanel(c, pr, ld)}
     ${c.sor ? `<details class="panel acc" id="cs-sor" open><summary><h2>Sale or return</h2><span class="muted">${esc(c.sor_owner || "Owner")} gets ${money(c.sor_payout || 0)}${f.ownerOwed ? ` · <b class="neg">you owe ${money(f.ownerOwed)}</b>` : ""}</span></summary>
       <div class="calc">
         <div class="l"><span>Owner</span><span>${esc(c.sor_owner || "Not entered")}${c.sor_phone ? ` · <a href="tel:${esc(c.sor_phone)}">${esc(c.sor_phone)}</a>` : ""}</span></div>
@@ -511,6 +523,7 @@ async function car(id) {
         if (S.mode === "github" && c.published) { const off = ["preparing", "returned"].includes(to); try { await syncWebsite(id, { remove: off }); toast(off ? "Taken off the website" : "Website updated"); } catch (err) { toast("Website not updated: " + err.message, true); } render(); }
       };
       mountWebsite(c, photos);
+      mountPricing(c, pr, ld);
       $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
       const ti = $("#tradeinv"); if (ti) ti.onclick = async () => { const ctx = { biz: S.settings, car: c, buyer: { name: c.trade_buyer, contact: c.trade_contact }, figures: f, invoiceNo: `${c.stock_id || c.reg}-T`, issuedAt: c.sold_date }; const blob = await buildPdf(ctx, ["trade"]); const n = `Trade-invoice-${(c.reg || "").replace(/ /g, "")}.pdf`; await saveOrShare(new File([blob], n, { type: "application/pdf" }), n); };
       const ar = $("#arrange"); if (ar) ar.onclick = async () => { await arrangePhotos(id); toast("Photos arranged: exterior first, then interior, dash, boot and damage"); render(); };
@@ -650,7 +663,7 @@ function mountWebsite(c, photos) {
   const mk = $("#wmkt"); if (mk) mk.onclick = () => marketplaceSheet(c, photos);
   $("#wfeat").onchange = e => save({ web_featured: e.target.checked });
   $("#wvalet").onchange = e => save({ valet_preview: e.target.checked });
-  $("#wgen").onclick = async () => { const cur = await S.store.get("cars", c.id); const t = writeUp(cur); if ($("#wdesc").value.trim() && !confirm("Replace the description with a new one written from the details?")) return; $("#wdesc").value = t; await save({ description: t }); toast("Description written. Check it and edit anything."); };
+  $("#wgen").onclick = async () => { const cur = await S.store.get("cars", c.id); const t = writeUp(cur, { includes: pricingSettings(S.settings).price_includes }); if ($("#wdesc").value.trim() && !confirm("Replace the description with a new one written from the details?")) return; $("#wdesc").value = t; await save({ description: t }); toast("Description written. Check it and edit anything."); };
   $("#wpub").onclick = async () => {
     const b = $("#wpub"); b.disabled = true; b.textContent = "Publishing…";
     try {
@@ -669,7 +682,7 @@ async function syncWebsite(carId, opts = {}) {
   const ordered = cur.cover_photo ? [ph.find(p => p.id === cur.cover_photo), ...ph.filter(p => p.id !== cur.cover_photo)].filter(Boolean) : ph;
   const r = await publishCar(S.store, cur, ordered, allCars, opts);
   for (const [pid, path] of r.photoPatch) await S.store.update("photos", pid, { web_path: path });
-  await S.store.update("cars", carId, opts.remove ? { published: false, web_paths: [], web_dirty: false } : { stock_id: r.stockId, published: true, web_paths: r.paths, published_at: new Date().toISOString(), web_dirty: false });
+  await S.store.update("cars", carId, opts.remove ? { published: false, web_paths: [], web_dirty: false } : { stock_id: r.stockId, published: true, web_paths: r.paths, published_at: new Date().toISOString(), web_dirty: false, ...(!cur.price_launch_at && cur.asking_price ? { price_launch_at: todayISO(), price_launch: cur.price_launch || Number(cur.asking_price), price_step: -1 } : {}) });
   await audit(opts.remove ? "web_removed" : "web_published", { car_id: carId, stock_id: r.stockId });
   await S.store.flush();
 }
@@ -1444,6 +1457,19 @@ async function admin(section) {
         ${S.live ? "" : `<label class="f">Next invoice number<input class="i" name="next_invoice_number" type="number" value="${esc(b.next_invoice_number)}"></label>`}
         <button class="btn primary block">Save business details</button></form></details>
 
+    ${(() => { const p = pricingSettings(b); const n = (k, l, h = "") => `<label class="f">${l}${h ? ` <span class="hint">${h}</span>` : ""}<input class="i" name="${k}" type="number" inputmode="numeric" value="${esc(p[k])}"></label>`; return `<details class="panel" ${open("pricing")} id="pricing"><summary><h2 style="display:inline">Pricing rules</h2></summary>
+      <form id="prf" style="display:grid;gap:12px;margin-top:12px">
+        <p class="muted" style="margin:0">Used for every car's recommended price, floor and price drops. Prices are fixed: no haggling, and the admin fee is already in the price.</p>
+        <div class="btns">${n("target_margin", "Target profit per car (£)")}${n("min_margin", "Minimum profit (£)", "the floor: never below cost + this")}</div>
+        <div class="btns">${n("launch_pctl", "Launch position (%)", "0 cheapest, 50 middle, 100 dearest")}${n("trade_out_day", "Trade out after (days on sale)")}</div>
+        <div class="btns"><label class="f">Price endings<select class="i" name="ending">${[["45/95", "£1,745 or £1,795"], ["95", "£1,795 only"], ["none", "Round tens"]].map(([v, l]) => `<option value="${v}" ${p.ending === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>${n("band", "Search band (£)", "sites filter in steps of")}</div>
+        <label class="row"><input type="checkbox" name="snap_bands" ${p.snap_bands ? "checked" : ""}> Drop just under a search band (£2,045 becomes £1,995)</label>
+        <label class="f">Price drops <span class="hint">day:percent off the launch price, and "floor" for the quick-sale price. e.g. 14:3, 28:6, 42:10, 60:floor</span><input class="i" name="ladder" value="${esc(ladderToText(p.ladder))}"></label>
+        <label class="row"><input type="checkbox" name="auto" ${p.auto ? "checked" : ""}> Apply price drops automatically and update the website</label>
+        <div class="btns three">${n("year_pct", "% per year")}${n("mile_pct_per_10k", "% per 10k miles")}${n("private_uplift_pct", "Private ad uplift %")}</div>
+        <label class="f">The price includes <span class="hint">one per line. Added to every write-up</span><textarea class="i" name="price_includes">${esc(p.price_includes)}</textarea></label>
+        <button class="btn primary block">Save pricing rules</button></form></details>`; })()}
+
     <details class="panel" ${open("wording")} id="wording"><summary><h2 style="display:inline">Wording for the handover pack</h2></summary>
       <p class="muted" style="margin-top:12px">Nothing here has been checked by a lawyer. Each piece starts as a draft and packs can't be sent until the wording they use is approved. Editing approved wording makes a new draft version.</p>
       <div class="list" style="margin:0 -16px">${tpls.map(t => `<button data-tpl="${t.id}"><div class="grow"><div class="t">${esc(t.title)}</div><div class="s">Version ${t.version}${t.approved_at ? ` · approved by ${esc(nameOf(t.approved_by))} ${fmtDate(t.approved_at)}` : ""}</div></div><span class="tag ${t.status === "approved" ? "sent" : "draft"}">${t.status === "approved" ? "Approved" : "Draft"}</span></button>`).join("")}</div></details>
@@ -1481,7 +1507,7 @@ async function admin(section) {
 
     <details class="panel" ${open("services")}><summary><h2 style="display:inline">Connected services</h2></summary>
       <div style="display:grid;gap:8px;margin-top:12px">
-      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
+      ${[["Shared data and sign-in (Supabase)", S.live], ["Notifications when the app is closed", S.live && !!CONFIG.VAPID_PUBLIC_KEY], ["Emails from enquiries@ (Resend)", S.mode === "github"], ["Vehicle lookup (DVLA)", S.live && !!b.lookup_enabled], ["Automatic WhatsApp import", false], ["Photo agent (studio photos)", false]].map(([l, on]) => `<div class="row between"><span>${l}</span><span class="tag ${on ? "sent" : ""}">${on ? "On" : "Not set up"}</span></div>`).join("")}
       ${S.mode === "github" ? `<button class="btn primary" id="testsign" type="button">Send me a sample signing email (to enquiries@)</button><button class="btn" id="testmail" type="button">Send a test email to enquiries@</button><label class="row"><input type="checkbox" id="lk" ${b.lookup_enabled ? "checked" : ""}> Vehicle lookup is set up</label>` : ""}
       <p class="muted">WhatsApp messages are logged by pasting them into a lead. Automatic import needs the WhatsApp Business Platform (a separate number and a Meta business account).</p></div></details>
     <p class="muted" style="text-align:center">Motorwise Desk · ${S.live ? "Live" : "Sample mode"}</p>`,
@@ -1505,6 +1531,10 @@ async function admin(section) {
       });
       $("#out").onclick = async () => { await S.store.signOut(); S.user = null; location.hash = ""; render(); };
       $("#biz").onsubmit = async e => { e.preventDefault(); await S.store.update("settings", b.id, formData(e.target)); toast("Saved"); render(); };
+      $("#prf").onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const lad = ladderFromText(d.ladder); if (!lad.length) return toast("Price drops need at least one step, like 14:3", true);
+        const pricing = { ...d, ladder: lad }; for (const k of ["target_margin", "min_margin", "launch_pctl", "trade_out_day", "band", "year_pct", "mile_pct_per_10k", "private_uplift_pct"]) pricing[k] = Number(d[k]) || 0;
+        pricing.launch_pctl = Math.max(0, Math.min(100, pricing.launch_pctl));
+        await S.store.update("settings", b.id, { pricing }); await audit("pricing_rules", pricing); toast("Pricing rules saved"); render(); };
       const tf = $("#team"); if (tf) tf.onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const team = S.team.map((t, i) => ({ name: d["n" + i] || t.name, email: (d["e" + i] || t.email).toLowerCase() })); await S.store.update("settings", b.id, { team }); toast("Saved"); render(); };
       $$("[data-tpl]").forEach(x => x.onclick = () => templateSheet(tpls.find(t => t.id === x.dataset.tpl)));
       $("#nperm").onclick = async () => { const p = await Notification.requestPermission(); if (p === "granted") { await subscribePush(); toast("Notifications on"); } else toast("Notifications were not allowed. Change it in iPhone Settings > Notifications > MW Desk.", true); render(); };
@@ -1767,6 +1797,194 @@ async function plannerScreen() {
       $("#plf").onsubmit = async e => { e.preventDefault(); const d = formData(e.target); const n = k => Number(String(d[k] || "").replace(/[£,\s]/g, "")) || 0;
         const planner = { cash: n("cash"), cash_date: d.cash_date || todayISO(), reserve: n("reserve"), overheads: n("overheads"), people: n("people"), drawings_each: n("drawings_each"), margin: n("margin") || 1000 };
         await S.store.update("settings", S.settings.id, { planner }); S.settings.planner = planner; await audit("planner_updated", planner); toast("Saved"); render(); };
+    },
+  };
+}
+
+/* ---------------- Pricing: market check, fixed prices, days-in-stock ladder ---------------- */
+function pricingFor(c, txs) {
+  const f = carFigures(c, txs, S.settings);
+  const pr = priceCar(c, f.cost, S.settings);
+  const ld = ladder(c, pr, S.settings);
+  return { f, pr, ld };
+}
+const ageTone = d => d >= 45 ? "red" : d >= 21 ? "amber" : "ok";
+const ageTag = (d, label = "days") => `<span class="age ${ageTone(d)}" title="Days in stock">${d} ${label}</span>`;
+const posTag = p => p ? `<span class="tag pos ${p.tone}">${esc(p.label)}</span>` : "";
+
+function marketBar(pr) {
+  const m = pr.market; if (!m) return "";
+  const lo = Math.min(m.min, pr.asking || m.min, pr.rec, pr.floor || m.min), hi = Math.max(m.max, pr.asking || 0, pr.rec);
+  const span = Math.max(1, hi - lo), pc = v => Math.max(0, Math.min(100, (v - lo) / span * 100)), at = v => `${pc(v).toFixed(1)}%`;
+  const edge = v => pc(v) < 14 ? " l" : pc(v) > 86 ? " r" : "";
+  return `<div class="mbar" role="img" aria-label="Market from ${money(m.min)} to ${money(m.max)}. Middle half ${money(m.low)} to ${money(m.high)}.${pr.asking ? ` Your price ${money(pr.asking)}.` : ""} Recommended ${money(pr.rec)}.">
+    <div class="track"><span class="band" style="left:${at(m.low)};width:calc(${at(m.high)} - ${at(m.low)})"></span>
+    ${pr.floor ? `<span class="pin floor${edge(pr.floor)}" style="left:${at(pr.floor)}"><em>Floor ${money(pr.floor)}</em></span>` : ""}
+    <span class="pin rec${edge(pr.rec)}" style="left:${at(pr.rec)}"><em>Recommended ${money(pr.rec)}</em></span>
+    ${pr.asking ? `<span class="pin ask${edge(pr.asking)}" style="left:${at(pr.asking)}"><em>Yours ${money(pr.asking)}</em></span>` : ""}</div>
+    <div class="ends"><span>${money(lo)}</span><span>Shaded: middle half of the market, ${money(m.low)} to ${money(m.high)}</span><span>${money(hi)}</span></div></div>`;
+}
+
+function pricingPanel(c, pr, ld) {
+  const sold = c.status === "sold";
+  if (sold || c.status === "returned") return "";
+  const comps = Array.isArray(c.comps) ? c.comps : [];
+  const stale = comps.length && comps.every(x => x.at && daysSince(x.at) > 30);
+  const basisNote = { market: `Based on ${pr.market?.count} similar cars for sale, adjusted to this car's year, mileage and condition.`, thin: `Only ${pr.market?.count} similar car${pr.market?.count > 1 ? "s" : ""} found, so treat this as a rough guide. Add at least 3 for a proper market price.`, cost: "No similar cars added yet, so this is cost plus your target profit. Add comparables to price it to the market." }[pr.basis];
+  const auto = c.auto_price !== false && pr.ps.auto;
+  const stepState = s => s.i <= ld.applied ? `<span class="tag sent">Done</span>` : ld.due && s.i === ld.due.i ? `<span class="tag failed">Due now</span>` : ld.next && s.i === ld.next.i ? `<span class="tag prepared">Next</span>` : s.i <= ld.dueIdx ? `<span class="tag closed">Skipped</span>` : "";
+  return `<details class="panel acc" id="cs-price" ${secOpen("cs-price") || !c.asking_price || ld.due ? "open" : ""}><summary><h2>Pricing</h2><span class="muted">${c.asking_price ? `${money(c.asking_price)}${pr.profitAtAsking != null ? ` · ${money(pr.profitAtAsking)} profit` : ""}` : `recommended ${money(pr.rec)}`}${ld.due ? " · <b>price drop due</b>" : ""}</span></summary>
+    <div class="ptiles">
+      <div class="hero"><span class="k">Recommended price</span><span class="v">${money(pr.rec)}</span><span class="s">${pr.profitAtRec != null ? `${money(pr.profitAtRec)} profit${pr.basis !== "cost" && pr.profitAtRec < pr.ps.target_margin ? ` · ${money(pr.ps.target_margin - pr.profitAtRec)} under your target: the market won't pay more, so it was bought too dear` : ""}` : "add the purchase price to see profit"}</span></div>
+      <div><span class="k">Your price</span><span class="v">${c.asking_price ? money(c.asking_price) : "Not set"}</span><span class="s">${pr.profitAtAsking != null ? `${money(pr.profitAtAsking)} profit` : ""} ${posTag(pr.position)}</span></div>
+      <div><span class="k">Floor</span><span class="v">${pr.floor ? money(pr.floor) : "–"}</span><span class="s">${pr.floor ? `cost + ${money(pr.ps.min_margin)}, never below` : "needs the purchase price"}</span></div>
+    </div>
+    <p class="muted" style="margin:0">${basisNote}${stale ? " <b>These comparables are over a month old: check the market again.</b>" : ""}</p>
+    ${marketBar(pr)}
+    ${pr.options.length ? `<div class="list popts" style="margin:0 -16px">${pr.options.map(o => `<div><div class="grow"><div class="t">${o.label} · ${money(o.price)}</div><div class="s">${esc(o.note)}${o.profit != null ? ` · <b>${money(o.profit)} profit</b>` : ""}${o.belowFloor ? ` · <span class="neg">below your floor</span>` : ""}</div></div><button class="btn sm" data-use="${o.price}" ${o.price === Number(c.asking_price) ? "disabled" : ""}>Use</button></div>`).join("")}</div>` : ""}
+    <div class="btns"><button class="btn primary" data-use="${pr.rec}" ${pr.rec === Number(c.asking_price) ? "disabled" : ""}>Use ${money(pr.rec)}</button><button class="btn" id="psetown">Set my own price</button></div>
+
+    <h3 style="margin-top:6px">Similar cars for sale <span class="muted">${comps.length}</span></h3>
+    <p class="muted" style="margin:0">Open a search, copy 3 to 6 similar ads (price, year, miles) and paste them in. Dealer ads count most: private ads are lifted ${pr.ps.private_uplift_pct}% to a dealer price.</p>
+    <div class="slinks">${searchLinks(c).map(([l, u]) => `<a class="btn sm" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div>
+    <button class="btn block" id="pcomps">${comps.length ? "Add or edit similar cars" : "Add similar cars"}</button>
+    ${pr.comps.length ? `<details class="how"><summary>How the price was worked out</summary>
+      <table class="t"><thead><tr><th>Similar car</th><th class="r">Advertised</th><th class="r">As if it were ours</th></tr></thead><tbody>
+      ${pr.comps.map(x => `<tr><td>${[x.year, x.mileage ? Number(x.mileage).toLocaleString("en-GB") + " mi" : "", x.seller === "private" ? "private" : "dealer", x.source].filter(Boolean).map(esc).join(" · ")}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">ad ↗</a>` : ""}${x.lines.length ? `<div class="muted">${x.lines.map(([k, v]) => `${esc(k)} ${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`).join("; ")}</div>` : ""}</td><td class="r num">${money(x.price)}</td><td class="r num">${money(x.adjusted)}</td></tr>`).join("")}
+      </tbody></table>
+      ${pr.mods.length ? `<p class="muted">This car: ${pr.mods.map(([k, v]) => `${esc(k)} ${v > 0 ? "+" : ""}${v}%`).join(" · ")} (applied to the market figures).</p>` : ""}
+      <p class="muted">Rules: ${pr.ps.year_pct}% per year, ${pr.ps.mile_pct_per_10k}% per 10,000 miles, launch at ${pr.ps.launch_pctl}% up the market, prices end in ${pr.ps.ending === "none" ? "round tens" : pr.ps.ending.replace("/", " or ")}${pr.ps.snap_bands ? `, just under each £${pr.ps.band} search band` : ""}. Change them in Admin > Pricing rules.</p>
+    </details>` : ""}
+
+    <h3 style="margin-top:6px">Price drops while it's for sale</h3>
+    ${c.asking_price ? `<p class="muted" style="margin:0">${ld.from ? `On sale ${ld.onSale} day${ld.onSale === 1 ? "" : "s"} (since ${fmtDate(ld.from)}), from a launch price of ${money(ld.launch)}.` : "The ladder starts when the car goes on sale."} ${auto ? "Drops happen automatically and the website updates." : "Drops wait for you to approve them."}</p>
+    <table class="t ladder"><thead><tr><th>Day</th><th>Date</th><th class="r">Price</th><th class="r">Profit</th><th></th></tr></thead><tbody>
+      <tr><td>0</td><td>${ld.from ? fmtDate(ld.from) : "–"}</td><td class="r num">${money(ld.launch)}</td><td class="r num">${pr.cost ? money(ld.launch - pr.cost) : "–"}</td><td>Launch</td></tr>
+      ${ld.steps.map(s => `<tr class="${ld.due && s.i === ld.due.i ? "due" : ""}"><td>${s.day}</td><td>${s.date ? fmtDate(s.date) : "–"}</td><td class="r num">${money(s.price)}</td><td class="r num">${pr.cost ? money(s.price - pr.cost) : "–"}</td><td>${esc(s.label)}${s.floor ? " (floor)" : ""} ${stepState(s)}</td></tr>`).join("")}
+    </tbody></table>
+    ${ld.due ? `<button class="btn primary block" id="pdue">Drop to ${money(ld.due.price)} now</button>` : ""}
+    ${ld.tradeOut ? `<div class="flag red"><b>On sale ${ld.onSale} days.</b> ${money(pr.cost)} is tied up in it. Think about trading it out or sending it to auction to free the cash for a fresher car.</div>` : ""}
+    <label class="row"><input type="checkbox" id="pauto" ${c.auto_price !== false ? "checked" : ""} ${pr.ps.auto ? "" : "disabled"}> Drop this car's price automatically${pr.ps.auto ? "" : " (turned off for all cars in Admin)"}</label>` : `<p class="muted" style="margin:0">Set a price first.</p>`}
+    ${(c.price_history || []).length ? `<details class="how"><summary>Price history</summary><div class="calc">${[...c.price_history].reverse().map(h => `<div class="l"><span>${fmtDate(h.at)} · ${esc(h.reason || "")}${h.by === "auto" ? " (automatic)" : ""}</span><span class="num">${h.from ? money(h.from) + " → " : ""}${money(h.to)}</span></div>`).join("")}</div></details>` : ""}
+  </details>`;
+}
+
+// Change a car's price, keep the history and restart the ladder from today when it's on sale.
+async function setPrice(c, price, reason, { step = null, by = S.user.email } = {}) {
+  price = Math.round(Number(price)); if (!price || price < 0) return;
+  const cur = await S.store.get("cars", c.id);
+  const hist = [...(cur.price_history || []), { at: nowIso(), from: Number(cur.asking_price) || null, to: price, reason, by }];
+  const patch = { asking_price: price, price_history: hist.slice(-40) };
+  if (step == null) { patch.price_launch = price; patch.price_step = -1; if (cur.status === "available" || cur.published) patch.price_launch_at = todayISO(); }
+  else { patch.price_step = step; if (!cur.price_launch) patch.price_launch = Number(cur.asking_price) || price; if (!cur.price_launch_at) patch.price_launch_at = onSaleFrom(cur); }
+  if (cur.published) patch.web_dirty = true;
+  await S.store.update("cars", c.id, patch);
+  await audit(by === "auto" ? "price_auto" : "price_set", { car_id: c.id, from: cur.asking_price, to: price, reason });
+  return { ...cur, ...patch };
+}
+async function pushPrice(carId) {
+  if (S.mode !== "github") return false;
+  const cur = await S.store.get("cars", carId); if (!cur.published || OUT.includes(cur.status)) return false;
+  await syncWebsite(carId); return true;
+}
+
+function mountPricing(c, pr, ld) {
+  const box = $("#cs-price"); if (!box) return;
+  $$("[data-use]", box).forEach(b => b.onclick = async () => {
+    const p = Number(b.dataset.use);
+    const low = pr.floor && p < pr.floor && !confirm(`${money(p)} is below your floor of ${money(pr.floor)}. Use it anyway?`); if (low) return;
+    await setPrice(c, p, "Price set from the market check");
+    try { if (await pushPrice(c.id)) toast(`Price set to ${money(p)}. Website updated.`); else toast(`Price set to ${money(p)}`); } catch (e) { toast("Price saved, website not updated: " + e.message, true); }
+    render();
+  });
+  const own = $("#psetown"); if (own) own.onclick = () => sheet(`<h2>Set the price</h2><form id="pf" style="display:grid;gap:12px">
+      <label class="f">Price (£)<input class="i" name="price" type="number" inputmode="numeric" value="${esc(c.asking_price || pr.rec)}" required></label>
+      <p class="muted" id="pmsg"></p>
+      <label class="f">Why <span class="hint">optional, kept in the price history</span><input class="i" name="reason" placeholder="e.g. new tyres fitted"></label>
+      <button class="btn primary block">Save price</button><button class="btn block" type="button" data-close>Cancel</button></form>`, (el, close) => {
+      const f = $("#pf", el); const msg = () => { const p = Number(f.price.value) || 0; $("#pmsg", el).innerHTML = p ? `${pr.cost ? `Profit <b>${money(p - pr.cost)}</b>. ` : ""}Shop price: <b>${money(shopPrice(p, pr.ps, "near"))}</b>.${pr.floor && p < pr.floor ? ` <span class="neg">Below your floor of ${money(pr.floor)}.</span>` : ""}${pr.market ? ` ${esc(positionOf(p, pr.market).label)}.` : ""}` : ""; };
+      f.price.oninput = msg; msg();
+      f.onsubmit = async e => { e.preventDefault(); const d = formData(f); close(); await setPrice(c, d.price, d.reason || "Price set by hand"); try { if (await pushPrice(c.id)) toast("Price saved. Website updated."); else toast("Price saved"); } catch (err) { toast("Price saved, website not updated: " + err.message, true); } render(); };
+    });
+  const pc = $("#pcomps"); if (pc) pc.onclick = () => compsSheet(c);
+  const pd = $("#pdue"); if (pd) pd.onclick = async () => { pd.disabled = true; await setPrice(c, ld.due.price, `Day ${ld.due.day} drop (${ld.due.label})`, { step: ld.due.i }); try { if (await pushPrice(c.id)) toast(`Dropped to ${money(ld.due.price)}. Website updated.`); else toast(`Dropped to ${money(ld.due.price)}`); } catch (e) { toast("Price saved, website not updated: " + e.message, true); } render(); };
+  const pa = $("#pauto"); if (pa) pa.onchange = async e => { await S.store.update("cars", c.id, { auto_price: e.target.checked }); toast(e.target.checked ? "Price drops are automatic for this car" : "Price drops will wait for you"); };
+}
+
+function compsSheet(c) {
+  const rows = (Array.isArray(c.comps) ? c.comps : []).map(x => ({ ...x }));
+  const rowHtml = (x, i) => `<div class="crow" data-i="${i}">
+    <label class="f">Price<input class="i" name="price" type="number" inputmode="numeric" value="${esc(x.price ?? "")}"></label>
+    <label class="f">Year<input class="i" name="year" type="number" inputmode="numeric" value="${esc(x.year ?? "")}"></label>
+    <label class="f">Miles<input class="i" name="mileage" type="number" inputmode="numeric" value="${esc(x.mileage ?? "")}"></label>
+    <label class="f">Seller<select class="i" name="seller"><option value="dealer" ${x.seller !== "private" ? "selected" : ""}>Dealer</option><option value="private" ${x.seller === "private" ? "selected" : ""}>Private</option></select></label>
+    <button class="btn sm danger" type="button" data-del="${i}" aria-label="Remove">✕</button></div>`;
+  sheet(`<h2>Similar cars for sale</h2>
+    <p class="muted">Paste ad text from Autotrader, eBay, Facebook or Gumtree. Each price starts a new car, and the year and miles near it are picked up. Or type them in below.</p>
+    <textarea class="i" id="cpaste" placeholder="£1,490  2009  103,000 miles&#10;£1,590  2009  100,000 miles  private"></textarea>
+    <button class="btn" type="button" id="cparse">Read the pasted ads</button>
+    <div id="crows" class="crows"></div>
+    <button class="btn" type="button" id="cadd">Add a car by hand</button>
+    <button class="btn primary block" id="csave">Save similar cars</button><button class="btn block" type="button" data-close>Cancel</button>`, (el, close) => {
+    const paint = () => { $("#crows", el).innerHTML = rows.length ? rows.map(rowHtml).join("") : `<p class="muted">None yet.</p>`; $$("[data-del]", el).forEach(b => b.onclick = () => { read(); rows.splice(Number(b.dataset.del), 1); paint(); }); };
+    const read = () => $$(".crow", el).forEach(r => { const i = Number(r.dataset.i); const g = n => r.querySelector(`[name=${n}]`).value; Object.assign(rows[i], { price: Number(g("price")) || null, year: Number(g("year")) || null, mileage: Number(g("mileage")) || null, seller: g("seller") }); });
+    paint();
+    $("#cparse", el).onclick = () => { read(); const found = parseComps($("#cpaste", el).value); if (!found.length) return toast("No prices found. Each car needs a £ price.", true); rows.push(...found.map(x => ({ ...x, at: todayISO() }))); $("#cpaste", el).value = ""; paint(); toast(`${found.length} car${found.length > 1 ? "s" : ""} read. Check the years and miles.`); };
+    $("#cadd", el).onclick = () => { read(); rows.push({ price: null, year: c.year || null, mileage: null, seller: "dealer", at: todayISO() }); paint(); };
+    $("#csave", el).onclick = async () => { read(); const clean = rows.filter(x => x.price > 0).map(x => ({ ...x, at: x.at || todayISO() })); close(); await S.store.update("cars", c.id, { comps: clean, comps_at: todayISO() }); await audit("comps_saved", { car_id: c.id, count: clean.length }); toast(`${clean.length} similar car${clean.length === 1 ? "" : "s"} saved`); render(); };
+  });
+}
+
+// Apply any price drops that are due, once a day, on whichever phone opens the Desk first.
+async function runLadder({ force = false } = {}) {
+  const ps = pricingSettings(S.settings); if (!ps.auto && !force) return [];
+  const key = "mw-ladder-" + todayISO();
+  try { if (!force && localStorage.getItem(key)) return []; localStorage.setItem(key, "1"); } catch { }
+  const [carsL, txs] = await Promise.all([S.store.list("cars"), S.store.list("transactions")]);
+  const done = [];
+  for (const c of carsL.filter(c => c.status === "available" && (!c.sample || !S.live) && (force || c.auto_price !== false))) {
+    const { ld } = pricingFor(c, txs);
+    if (!ld.due) continue;
+    await setPrice(c, ld.due.price, `Day ${ld.due.day} drop (${ld.due.label})`, { step: ld.due.i, by: force ? S.user.email : "auto" });
+    let web = false; try { web = await pushPrice(c.id); } catch (e) { console.warn(e); }
+    done.push({ c, to: ld.due.price, web });
+  }
+  if (done.length) toast(`${done.length} price drop${done.length > 1 ? "s" : ""} applied: ${done.map(d => `${d.c.stock_id || d.c.reg} → ${money(d.to)}`).join(", ")}`);
+  return done;
+}
+
+// The pricing board: every car for sale, how long it's been in, where its price sits and what happens next.
+async function pricingBoard() {
+  const [carsL, txs] = await Promise.all([S.store.list("cars"), S.store.list("transactions")]);
+  const stock = carsL.filter(c => !OUT.includes(c.status)).map(c => ({ c, ...pricingFor(c, txs), days: ageDays(c) })).sort((a, b) => b.days - a.days);
+  const ps = pricingSettings(S.settings);
+  const due = stock.filter(x => x.ld.due && x.c.status === "available");
+  const tot = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+  const avg = stock.length ? Math.round(tot(stock, x => x.days) / stock.length) : 0;
+  const atAsk = tot(stock, x => x.pr.profitAtAsking);
+  const noComps = stock.filter(x => !x.pr.market).length;
+  const kpi = (k, v, s) => `<div class="kpi"><span class="k">${k}</span><span class="v">${v}</span><span class="muted">${s}</span></div>`;
+  return {
+    title: "Pricing", back: "#cars",
+    html: `
+    <div class="kpis">
+      ${kpi("For sale", stock.length, `${stock.filter(x => x.c.status === "available").length} live, ${stock.filter(x => x.c.status === "preparing").length} being prepared`)}
+      ${kpi("Average days in stock", avg, `${stock.filter(x => x.days >= 45).length} over 45 days`)}
+      ${kpi("Profit at asking prices", money(atAsk), `target ${money(ps.target_margin)} a car`)}
+      ${kpi("Need a market check", noComps, noComps ? "no similar cars added" : "all checked")}
+    </div>
+    ${due.length ? `<div class="flag red"><b>${due.length} price drop${due.length > 1 ? "s" : ""} due:</b> ${due.map(x => `${esc(x.c.stock_id || x.c.reg)} → ${money(x.ld.due.price)}`).join(", ")}<button class="btn primary" id="applyall">Apply ${due.length > 1 ? "all " + due.length : "it"} now</button></div>` : ""}
+    <section class="panel tight"><div class="ptable"><table class="t board"><thead><tr><th>Car</th><th class="r">In stock</th><th class="r">Price</th><th class="r">Recommended</th><th class="r">Profit</th><th>Next</th></tr></thead><tbody>
+    ${stock.length ? stock.map(({ c, pr, ld, days }) => `<tr data-car="${c.id}"><td><a href="#car/${c.id}"><b>${esc(c.stock_id || "")}</b> ${esc(carTitle(c))}</a><div class="muted"><span class="plate sm">${esc(c.reg)}</span> ${stageLabel(CAR_STAGES, c.status)} ${posTag(pr.position)}${!pr.market ? ` <span class="tag new">No market check</span>` : ""}</div></td>
+      <td class="r">${ageTag(days)}${ld.from && c.status === "available" ? `<div class="muted">on sale ${ld.onSale}</div>` : ""}</td>
+      <td class="r num">${c.asking_price ? money(c.asking_price) : "–"}</td>
+      <td class="r num">${money(pr.rec)}<div class="muted">${pr.market ? `mkt ${money(pr.market.mid)}` : "from cost"}</div></td>
+      <td class="r num ${pr.profitAtAsking != null && pr.profitAtAsking < ps.min_margin ? "neg" : ""}">${pr.profitAtAsking != null ? money(pr.profitAtAsking) : "–"}</td>
+      <td>${c.status !== "available" ? `<span class="muted">starts when on sale</span>` : ld.due ? `<b class="neg">Due: ${money(ld.due.price)}</b>` : ld.next ? `${fmtShort(ld.next.date)} → ${money(ld.next.price)}` : ld.tradeOut ? `<b class="neg">Trade it out</b>` : `<span class="muted">at floor</span>`}${ld.tradeOut && (ld.due || ld.next) ? `<div class="neg small">${ld.onSale} days: trade out?</div>` : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">No cars in stock.</td></tr>`}
+    </tbody></table></div></section>
+    <p class="muted">Days in stock: <span class="age ok">under 21</span> <span class="age amber">21 to 44</span> <span class="age red">45 or more</span>. Price drops count from the day a car goes on sale. ${ps.auto ? "They're applied automatically each morning when the Desk is first opened." : "Automatic drops are off: apply them here."} Rules are in <a href="#admin/pricing">Admin > Pricing rules</a>.</p>`,
+    mount() {
+      const b = $("#applyall"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = "Applying…"; await runLadder({ force: true }); render(); };
     },
   };
 }
