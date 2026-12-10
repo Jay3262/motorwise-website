@@ -1,39 +1,57 @@
 {
  "images/mini-mw57xxp/fit-01.jpg": {
   "at": "2026-12-10 20:50",
-  "result": "images/mini-mw57xxp/ai-01.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-01.jpg"
  },
  "images/mini-mw57xxp/fit-02.jpg": {
   "at": "2026-12-10 20:51",
-  "result": "images/mini-mw57xxp/ai-02.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-02.jpg"
  },
  "images/mini-mw57xxp/fit-03.jpg": {
   "at": "2026-12-10 20:52",
-  "result": "images/mini-mw57xxp/ai-03.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-03.jpg"
  },
  "images/mini-mw57xxp/fit-04.jpg": {
   "at": "2026-12-10 20:52",
-  "result": "images/mini-mw57xxp/ai-04.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-04.jpg"
  },
  "images/mini-mw57xxp/fit-05.jpg": {
   "at": "2026-12-10 20:53",
-  "result": "images/mini-mw57xxp/ai-05.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-05.jpg"
  },
  "images/mini-mw57xxp/fit-06.jpg": {
   "at": "2026-12-10 20:54",
-  "result": "images/mini-mw57xxp/ai-06.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-06.jpg"
  },
  "images/mini-mw57xxp/fit-07.jpg": {
   "at": "2026-12-10 20:55",
-  "result": "images/mini-mw57xxp/ai-07.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/mini-mw57xxp/ai-07.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-01.jpg": {
   "at": "2026-12-10 20:39",
-  "result": "images/skoda-fabia-gd08tev/ai-01.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-01.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-02.jpg": {
   "at": "2026-12-10 20:40",
-  "result": "images/skoda-fabia-gd08tev/ai-02.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-02.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-03.jpg": {
   "at": "2026-12-10 20:40",
@@ -43,134 +61,200 @@
  },
  "images/skoda-fabia-gd08tev/fit-04.jpg": {
   "at": "2026-12-10 20:40",
-  "result": "images/skoda-fabia-gd08tev/ai-04.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-04.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-05.jpg": {
   "at": "2026-12-10 20:41",
-  "result": "images/skoda-fabia-gd08tev/ai-05.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-05.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-06.jpg": {
   "at": "2026-12-10 20:41",
-  "result": "images/skoda-fabia-gd08tev/ai-06.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-06.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-08.jpg": {
   "at": "2026-12-10 20:42",
-  "result": "images/skoda-fabia-gd08tev/ai-08.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-08.jpg"
  },
  "images/skoda-fabia-gd08tev/fit-20.jpg": {
   "at": "2026-12-10 20:43",
-  "result": "images/skoda-fabia-gd08tev/ai-20.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/skoda-fabia-gd08tev/ai-20.jpg"
  },
  "images/stock/bc11wgk/2ad9489b-101.jpg": {
   "at": "2026-12-10 20:33",
-  "result": "images/stock/bc11wgk/ai-2ad9489b-101.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-2ad9489b-101.jpg"
  },
  "images/stock/bc11wgk/58bc6d0f-44c.jpg": {
   "at": "2026-12-10 20:32",
-  "result": "images/stock/bc11wgk/ai-58bc6d0f-44c.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-58bc6d0f-44c.jpg"
  },
  "images/stock/bc11wgk/731e7e4a-bf9.jpg": {
   "at": "2026-12-10 20:32",
-  "result": "images/stock/bc11wgk/ai-731e7e4a-bf9.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-731e7e4a-bf9.jpg"
  },
  "images/stock/bc11wgk/7a961613-5f8.jpg": {
   "at": "2026-12-10 20:31",
-  "result": "images/stock/bc11wgk/ai-7a961613-5f8.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-7a961613-5f8.jpg"
  },
  "images/stock/bc11wgk/7e2e8211-0d2.jpg": {
   "at": "2026-12-10 20:34",
-  "result": "images/stock/bc11wgk/ai-7e2e8211-0d2.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-7e2e8211-0d2.jpg"
  },
  "images/stock/bc11wgk/f4e9d9c9-03c.jpg": {
   "at": "2026-12-10 20:34",
-  "result": "images/stock/bc11wgk/ai-f4e9d9c9-03c.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/bc11wgk/ai-f4e9d9c9-03c.jpg"
  },
  "images/stock/ck11kyb/28cec841-eaf.jpg": {
   "at": "2026-12-10 20:30",
-  "result": "images/stock/ck11kyb/ai-28cec841-eaf.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/ck11kyb/ai-28cec841-eaf.jpg"
  },
  "images/stock/cv12nrn/studio-fabia-34.jpg": {
   "at": "2026-12-10 20:36",
-  "result": "images/stock/cv12nrn/ai-studio-fabia-34.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/cv12nrn/ai-studio-fabia-34.jpg"
  },
  "images/stock/cv12nrn/studio-fabia-front.jpg": {
   "at": "2026-12-10 20:36",
-  "result": "images/stock/cv12nrn/ai-studio-fabia-front.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/cv12nrn/ai-studio-fabia-front.jpg"
  },
  "images/stock/cv12nrn/studio-fabia-rear.jpg": {
   "at": "2026-12-10 20:38",
-  "result": "images/stock/cv12nrn/ai-studio-fabia-rear.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/cv12nrn/ai-studio-fabia-rear.jpg"
  },
  "images/stock/cv12nrn/studio-fabia-rear34.jpg": {
   "at": "2026-12-10 20:37",
-  "result": "images/stock/cv12nrn/ai-studio-fabia-rear34.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/cv12nrn/ai-studio-fabia-rear34.jpg"
  },
  "images/stock/hx66wlj/2039a108.jpg": {
   "at": "2026-12-10 20:44",
-  "result": "images/stock/hx66wlj/ai-2039a108.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/hx66wlj/ai-2039a108.jpg"
  },
  "images/stock/hx66wlj/42a2c343.jpg": {
   "at": "2026-12-10 20:45",
-  "result": "images/stock/hx66wlj/ai-42a2c343.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/hx66wlj/ai-42a2c343.jpg"
  },
  "images/stock/hx66wlj/cfb15a59.jpg": {
   "at": "2026-12-10 20:44",
-  "result": "images/stock/hx66wlj/ai-cfb15a59.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/hx66wlj/ai-cfb15a59.jpg"
  },
  "images/stock/hx66wlj/d9459df8.jpg": {
   "at": "2026-12-10 20:45",
-  "result": "images/stock/hx66wlj/ai-d9459df8.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/hx66wlj/ai-d9459df8.jpg"
  },
  "images/stock/hy59ymk/fit-54c1091c-717.jpg": {
   "at": "2026-12-10 20:43",
-  "result": "images/stock/hy59ymk/ai-54c1091c-717.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/hy59ymk/ai-54c1091c-717.jpg"
  },
  "images/stock/kv59mvp/studio-astra-front.jpg": {
   "at": "2026-12-10 20:35",
-  "result": "images/stock/kv59mvp/ai-studio-astra-front.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/kv59mvp/ai-studio-astra-front.jpg"
  },
  "images/stock/kv59mvp/studio-astra-rear.jpg": {
   "at": "2026-12-10 20:35",
-  "result": "images/stock/kv59mvp/ai-studio-astra-rear.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/kv59mvp/ai-studio-astra-rear.jpg"
  },
  "images/stock/lr10cfy/fit-0d2d3ffc-802.jpg": {
   "at": "2026-12-10 20:38",
-  "result": "images/stock/lr10cfy/ai-0d2d3ffc-802.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/lr10cfy/ai-0d2d3ffc-802.jpg"
  },
  "images/stock/rv61kxd/fit-63f1b1b8-5e4.jpg": {
   "at": "2026-12-10 20:31",
-  "result": "images/stock/rv61kxd/ai-63f1b1b8-5e4.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/stock/rv61kxd/ai-63f1b1b8-5e4.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-01.jpg": {
   "at": "2026-12-10 20:47",
-  "result": "images/vw-tiguan-vk10odl/ai-01.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-01.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-02.jpg": {
   "at": "2026-12-10 20:46",
-  "result": "images/vw-tiguan-vk10odl/ai-02.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-02.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-03.jpg": {
   "at": "2026-12-10 20:47",
-  "result": "images/vw-tiguan-vk10odl/ai-03.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-03.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-04.jpg": {
   "at": "2026-12-10 20:48",
-  "result": "images/vw-tiguan-vk10odl/ai-04.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-04.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-05.jpg": {
   "at": "2026-12-10 20:48",
-  "result": "images/vw-tiguan-vk10odl/ai-05.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-05.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-06.jpg": {
   "at": "2026-12-10 20:49",
-  "result": "images/vw-tiguan-vk10odl/ai-06.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-06.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-08.jpg": {
   "at": "2026-12-10 20:49",
-  "result": "images/vw-tiguan-vk10odl/ai-08.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-08.jpg"
  },
  "images/vw-tiguan-vk10odl/fit-09.jpg": {
   "at": "2026-12-10 20:50",
-  "result": "images/vw-tiguan-vk10odl/ai-09.jpg"
+  "flag": "paused: AI changed some cars and framing covered the logo",
+  "result": null,
+  "review": "images/vw-tiguan-vk10odl/ai-09.jpg"
  }
 }
