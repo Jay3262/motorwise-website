@@ -24,6 +24,15 @@ def prep_photo(path, crop=False):
     global LAST_RATIO; LAST_RATIO = im.size[0] / im.size[1]
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=95, subsampling=0); return base64.b64encode(buf.getvalue()).decode()
 LAST_RATIO = 1.4
+HOOKS_FILE = os.path.join(ROOT, "tools/social/hooks.json")  # {"MW007": ["£20 road tax", "Apple CarPlay"]} selling points shown as chips
+HOOKS = json.load(open(HOOKS_FILE)) if os.path.exists(HOOKS_FILE) else {}
+CASE = {"SRI": "SRi", "VVT SRi": "VVT SRi"}
+def tidy(t):
+    for a, b in CASE.items(): t = t.replace(a, b)
+    return t
+def hooks(c):
+    h = HOOKS.get(c["id"]) or [x for x in (c.get("equip") or []) if len(x) <= 22][:3]
+    return h[:3]
 def fit(area_w, area_h):  # whole car visible: wide photos fit the width instead of being cropped at the sides
     return "100% auto" if LAST_RATIO > (area_w / area_h) * 1.02 else "cover"
 def photo_b64(c):
@@ -39,28 +48,29 @@ def facts(c):
     return f[:4]
 def card_html(c, kind):
     tag, tbg, tfg = TAGS[kind]
-    PH = photo_b64(c); FIT = fit(1080, 760)
+    PH = photo_b64(c); FIT = fit(1080, 690)
     title = f'{c["make"]} {c["model"]}'
     eng = (c.get("engine") or "").split(" (")[0].replace(" litre", "L")
     tr = c.get("trim") or ""
     if eng and tr and eng.split("L")[0] in tr: tr = tr.replace(eng.split("L")[0], "").strip()
-    trim = " · ".join(x for x in [tr, eng] if x)
+    trim = tidy(" · ".join(x for x in [tr, eng] if x))
+    hk = "".join(f'<span>{e(x)}</span>' for x in hooks(c)) if kind != "sold" else ""
     price = "Sold" if kind == "sold" else (f'£{int(c["price"]):,}' if c.get("price") else "Call us")
     sub = f'{c.get("year","")} · {c.get("colour","")}'.strip(" ·")
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     fx = "".join(f'<div class="fact"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in facts(c))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:760px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{PH}) no-repeat center 62%/{FIT}}}
-.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
+.ph{{position:absolute;left:0;right:0;top:168px;height:690px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 58%,transparent 97%);background:#101F32 url(data:image/jpeg;base64,{PH}) no-repeat center 70%/{FIT}}}
 .tag{{position:absolute;z-index:2;top:64px;left:64px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
-.logo{{position:absolute;z-index:2;top:60px;right:64px;display:flex;align-items:center;gap:14px}}
+.logo{{position:absolute;z-index:2;top:52px;right:52px;display:flex;align-items:center;gap:14px;background:rgba(16,31,50,.78);padding:10px 22px 10px 10px;border-radius:22px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:72px;right:72px;top:690px}}
+.panel{{position:absolute;left:72px;right:72px;top:790px}}
 .sub{{font-size:30px;color:#A9E6D8;font-weight:700;letter-spacing:.02em}}
 h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-.025em;line-height:1;margin-top:10px}}
 .trim{{font-size:34px;color:#C9D6E2;font-weight:500;margin-top:12px}}
+.hooks{{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}} .hooks span{{background:#087C70;color:#fff;font-weight:800;font-size:27px;padding:10px 20px;border-radius:12px;letter-spacing:.005em}}
 .prow{{display:flex;align-items:flex-end;gap:22px;margin-top:26px}}
 .price{{font-size:{150 if kind != "sold" else 130}px;font-weight:800;letter-spacing:-.04em;line-height:.85;color:{"#E5484D" if kind=="sold" else "#A9E6D8"}}}
 .nofee{{font-size:26px;font-weight:700;color:#fff;border:2px solid rgba(169,230,216,.55);border-radius:999px;padding:9px 18px;margin-bottom:10px}}
@@ -76,7 +86,7 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 <div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
 <div class="panel"><div class="sub">{e(sub)}</div><h1>{e(title)}</h1>{f'<div class="trim">{e(trim)}</div>' if trim else ""}
 <div class="prow"><div class="price">{e(price)}</div>{f'<div class="wasb"><s>£{int(c["was"]):,}</s><span>Save £{int(c["was"])-int(c["price"]):,}</span></div>' if kind!="sold" and c.get("was") and c.get("price") and c["was"]>c["price"] else ('<div class="nofee">No admin fees</div>' if kind!="sold" else "")}</div>
-<div class="facts">{fx}</div></div>
+{f'<div class="hooks">{hk}</div>' if hk else f'<div class="facts">{fx}</div>'}</div>
 <div class="foot"><div>WhatsApp 07424 947219</div><span>{"Sale ends Christmas Eve" if kind=="xmas" else "Ramsden Road, Hereford"}</span></div>
 </body></html>'''
 def main(args):
@@ -92,18 +102,17 @@ def main(args):
 
 # ---- brand cards (non-car posts): python3 tools/social/make_cards.py --brand slug "Tag" "Headline" "Sub line" images/path.jpg [crop]
 def brand_html(tag, head, sub, photo, crop=False):
-    b64 = prep_photo(photo, crop); FIT = fit(1080, 820)
+    b64 = prep_photo(photo, crop); FIT = fit(1080, 720)
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;inset:0 0 auto 0;height:820px;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);background:#101F32 url(data:image/jpeg;base64,{b64}) no-repeat center 62%/{FIT}}}
-.ph:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,50,.55) 0,rgba(16,31,50,0) 22%,rgba(16,31,50,0) 30%)}}
+.ph{{position:absolute;left:0;right:0;top:168px;height:720px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 62%,transparent 98%);background:#101F32 url(data:image/jpeg;base64,{b64}) no-repeat center 72%/{FIT}}}
 .tag{{position:absolute;z-index:2;top:64px;left:64px;background:#A9E6D8;color:#0B2A26;font-weight:800;font-size:34px;padding:14px 26px;border-radius:999px}}
-.logo{{position:absolute;z-index:2;top:60px;right:64px;display:flex;align-items:center;gap:14px}}
+.logo{{position:absolute;z-index:2;top:52px;right:52px;display:flex;align-items:center;gap:14px;background:rgba(16,31,50,.78);padding:10px 22px 10px 10px;border-radius:22px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:72px;right:72px;bottom:150px}}
-h1{{font-size:{104 if len(head) < 34 else 86}px;font-weight:800;letter-spacing:-.03em;line-height:1.02}}
+.panel{{position:absolute;left:72px;right:72px;top:870px;bottom:120px;display:flex;flex-direction:column;justify-content:center}}
+h1{{font-size:{104 if len(head) < 34 else 86}px;font-weight:800;letter-spacing:-.03em;line-height:1.02;text-wrap:balance}}
 h1 em{{font-style:normal;color:#A9E6D8}}
 p{{font-size:38px;color:#C9D6E2;font-weight:500;margin-top:22px;line-height:1.25}}
 .foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:#087C70;display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
@@ -123,18 +132,18 @@ def brand(slug, tag, head, sub, photo, crop=""):
 
 # ---- showcase: python3 tools/social/make_cards.py --showcase slug "Head line 1" "Head line 2 (mint)" "sub" photo1 photo2 photo3
 def showcase(slug, h1, h2, sub, *photos):
-    grid4 = len(photos) >= 4
-    tiles = "".join(f'<div class="t{"" if grid4 else f" t{i}"}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:4]))
+    grid4 = len(photos) >= 4; grid6 = len(photos) >= 6
+    tiles = "".join(f'<div class="t{"" if grid4 else f" t{i}"}" style="background-image:url(data:image/jpeg;base64,{prep_photo(p)})"></div>' for i, p in enumerate(photos[:6 if grid6 else 4]))
     fonts = "".join(f'@font-face{{font-family:A;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "fonts", f"ahn-{w}.woff2"), "rb").read()).decode()}) format("woff2");font-weight:{w}}}' for w in (400, 500, 700, 800))
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}}
 body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;display:flex;flex-direction:column;padding:80px 64px 40px}}
 .brand{{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:800;line-height:1}}
 .brand i{{width:72px;height:72px;border-radius:18px;background:#fff;display:grid;place-items:center}}
-h1{{font-size:96px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:46px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
+h1{{font-size:{80 if grid6 else 96}px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:{36 if grid6 else 46}px;white-space:nowrap}} h1 span{{display:block;color:#A9E6D8}}
 p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}}
-.rule{{height:6px;background:#A9E6D8;margin:44px -64px 0}}
-.strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:{"1fr 1fr" if grid4 else "1.3fr 1fr"};gap:14px;margin-top:20px}}
+.rule{{height:6px;background:#A9E6D8;margin:{30 if grid6 else 44}px -64px 0}}
+.strip{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:{"1fr 1fr 1fr" if grid6 else "1fr 1fr" if grid4 else "1.3fr 1fr"};gap:14px;margin-top:20px}}
 .t{{background-size:cover;background-position:center center;border-radius:14px}} .t0{{grid-column:1/-1;background-position:center 55%}}
 .url{{margin-top:32px;height:96px;flex:none;border-radius:20px;background:#A9E6D8;color:#101F32;display:grid;place-items:center;font-size:50px;font-weight:800;letter-spacing:-.01em}}
 .foot{{margin-top:24px;text-align:center;font-size:25px;color:#C9D6E2}}
