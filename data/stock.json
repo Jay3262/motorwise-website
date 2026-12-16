@@ -2,7 +2,7 @@
   "cars": [
     {
       "id": "MW010",
-      "status": "sold",
+      "status": "available",
       "plate": "CV12 NRN",
       "make": "Skoda",
       "model": "Fabia",
@@ -23,13 +23,13 @@
         "Stone chips to bonnet, scratches to rear bumper, passenger-side rear door and tailgate. Corrosion to roof, both front wipers and driver's side rear alloy wheel. Scratched driver's side front alloy. Delamination to front and rear screens, damaged driver's door seal and tailgate opening/closing fault. Torn driver's seat back upholstery and scratches to all four door shuts"
       ],
       "photos": [
-        "/images/stock/cv12nrn/fit-b2ad7c43-c14.jpg"
+        "/images/stock/cv12nrn/b2ad7c43-c14.jpg"
       ],
       "photoKinds": [
         "exterior"
       ],
       "featured": false,
-      "added": "2026-12-10"
+      "added": "2026-12-16"
     },
     {
       "id": "MW005",
