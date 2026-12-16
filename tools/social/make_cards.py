@@ -66,7 +66,7 @@ def card_html(c, kind):
 .logo{{position:absolute;z-index:2;top:52px;right:52px;display:flex;align-items:center;gap:14px;background:rgba(16,31,50,.78);padding:10px 22px 10px 10px;border-radius:22px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:72px;right:72px;top:790px}}
+.panel{{position:absolute;left:72px;right:72px;top:{740 if kind=='sold' else 790}px}}
 .sub{{font-size:30px;color:#A9E6D8;font-weight:700;letter-spacing:.02em}}
 h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-.025em;line-height:1;margin-top:10px}}
 .trim{{font-size:34px;color:#C9D6E2;font-weight:500;margin-top:12px}}
@@ -74,7 +74,7 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 .prow{{display:flex;align-items:flex-end;gap:22px;margin-top:26px}}
 .price{{font-size:{150 if kind != "sold" else 130}px;font-weight:800;letter-spacing:-.04em;line-height:.85;color:{"#E5484D" if kind=="sold" else "#A9E6D8"}}}
 .nofee{{font-size:26px;font-weight:700;color:#fff;border:2px solid rgba(169,230,216,.55);border-radius:999px;padding:9px 18px;margin-bottom:10px}}
-.facts{{display:grid;grid-template-columns:repeat({max(1,len(facts(c)))},1fr);gap:12px;margin-top:38px}}
+.facts{{display:grid;grid-template-columns:repeat({max(1,len(facts(c)))},1fr);gap:12px;margin-top:{26 if kind=='sold' else 38}px}}
 .fact{{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 20px}}
 .fact span{{display:block;font-size:22px;color:#9FB2C4;font-weight:500}} .fact b{{display:block;font-size:31px;font-weight:800;margin-top:4px;white-space:nowrap}}
 .foot{{position:absolute;left:0;right:0;bottom:0;height:104px;background:{"#B3122E" if kind=="xmas" else "#087C70"};display:flex;align-items:center;justify-content:space-between;padding:0 72px;font-size:31px;font-weight:800}}
