@@ -14,6 +14,8 @@ def prep_photo(path, crop=False):
     box = None
     if "@" in path:  # path@x0,y0,x1,y1 = exact pixel crop so cars sit at the same scale
         path, b = path.split("@"); box = tuple(int(v) for v in b.split(","))
+    raw = path.replace("/fit-", "/")  # a padded fit- copy of a "Coming soon" card: use the card itself, never the blurred padding
+    if raw != path and not box and os.path.exists(os.path.join(ROOT, raw.lstrip("/"))): path = raw
     im = Image.open(os.path.join(ROOT, path.lstrip("/"))).convert("RGB")
     if box: im = im.crop(box)
     w, h = im.size
@@ -61,7 +63,7 @@ def card_html(c, kind):
     fx = "".join(f'<div class="fact"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in facts(c))
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>{fonts}
 *{{margin:0;box-sizing:border-box}} body{{width:1080px;height:1350px;font-family:A;background:#101F32;color:#fff;overflow:hidden;position:relative}}
-.ph{{position:absolute;left:0;right:0;top:168px;height:690px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 58%,transparent 97%);background:#101F32 url(data:image/jpeg;base64,{PH}) no-repeat center 70%/{FIT}}}
+.ph{{position:absolute;left:0;right:0;top:168px;height:690px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 58%,transparent 97%);background:#101F32 url(data:image/jpeg;base64,{PH}) no-repeat center {'12%' if LAST_RATIO > 1.6 else '70%'}/{FIT}}}
 .tag{{position:absolute;z-index:2;top:64px;left:64px;background:{tbg};color:{tfg};font-weight:800;font-size:34px;letter-spacing:.01em;padding:14px 26px;border-radius:999px}}
 .logo{{position:absolute;z-index:2;top:52px;right:52px;display:flex;align-items:center;gap:14px;background:rgba(16,31,50,.78);padding:10px 22px 10px 10px;border-radius:22px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
