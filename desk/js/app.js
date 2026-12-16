@@ -279,11 +279,45 @@ async function customers() {
     mount() { const q = $("#cq"); if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); $$("tr[data-q]").forEach(tr => tr.hidden = v && !tr.dataset.q.includes(v)); }; },
   };
 }
+/* ---------------- Postcode → address finder for customer details (used on every form with address + postcode) ---------------- */
+function postcodeFinder(form) {
+  const pcI = form.querySelector('[name="postcode"]'), adI = form.querySelector('[name="address"]');
+  if (!pcI || !adI || pcI.dataset.finder) return; pcI.dataset.finder = 1;
+  const pcL = pcI.closest("label"), adL = adI.closest("label");
+  const box = document.createElement("div"); box.className = "pcfind";
+  box.innerHTML = `<div class="row" style="gap:8px;align-items:flex-end"></div><div class="pcres"></div>`;
+  const row = box.firstChild; adL.before(box);
+  pcL.style.flex = "1"; row.append(pcL);
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn"; btn.textContent = "Find address"; btn.style.marginBottom = "12px"; row.append(btn);
+  const res = box.querySelector(".pcres");
+  const go = async () => {
+    const v = pcI.value.trim(); if (!v) { pcI.focus(); return; }
+    btn.disabled = true; btn.textContent = "Finding…"; res.innerHTML = "";
+    try {
+      const d = await S.store.invoke("address-lookup", { postcode: v });
+      if (d.error) throw new Error(d.error);
+      pcI.value = d.postcode;
+      if (d.addresses?.length) {
+        res.innerHTML = `<label class="f">Pick the address<select class="i"><option value="">${d.addresses.length} addresses at ${esc(d.postcode)}</option>${d.addresses.map((a, i) => `<option value="${i}">${esc(a.join(", "))}</option>`).join("")}</select></label>`;
+        res.querySelector("select").onchange = e => { const a = d.addresses[e.target.value]; if (a) { adI.value = a.join("\n"); res.innerHTML = ""; toast("Address filled in"); } };
+      } else {
+        const tail = [d.town, d.county].filter(Boolean);
+        if (!adI.value.trim() && tail.length) adI.value = "\n" + tail.join("\n");
+        res.innerHTML = `<p class="muted small" style="margin:0 0 10px">${esc(d.postcode)} is a real postcode${d.town ? ` in ${esc(d.town)}` : ""}. Type the house number and street on the first line.${d.full ? "" : " (Full address lists need a lookup key in Netlify.)"}</p>`;
+        adI.focus(); adI.setSelectionRange(0, 0);
+      }
+    } catch (e) { res.innerHTML = `<p class="small" style="margin:0 0 10px;color:#B3261E">${esc(e.message || "Couldn't look that up")}</p>`; }
+    btn.disabled = false; btn.textContent = "Find address";
+  };
+  btn.onclick = go;
+  pcI.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+}
+
 async function customerPage(id) {
   if (id === "new") return {
     title: "Add customer", back: "#customers",
     html: `<form class="panel" id="f"><label class="f">Full name<input class="i" name="name" required></label><div class="btns"><label class="f">Phone<input class="i" name="phone" type="tel"></label><label class="f">Email<input class="i" name="email" type="email"></label></div><label class="f">Address<textarea class="i" name="address" style="min-height:72px"></textarea></label><label class="f">Postcode<input class="i" name="postcode" autocapitalize="characters"></label><button class="btn primary block">Save customer</button></form>`,
-    mount() { $("#f").onsubmit = async e => { e.preventDefault(); const dd = formData(e.target); dd.postcode = (dd.postcode || "").toUpperCase(); const c = await S.store.insert("customers", { ...dd, added_by: S.user.email }); location.hash = `#customer/${c.id}`; }; },
+    mount() { postcodeFinder($("#f")); $("#f").onsubmit = async e => { e.preventDefault(); const dd = formData(e.target); dd.postcode = (dd.postcode || "").toUpperCase(); const c = await S.store.insert("customers", { ...dd, added_by: S.user.email }); location.hash = `#customer/${c.id}`; }; },
   };
   const d = await custData(); const c = d.custs.find(x => x.id === id);
   if (!c) return { title: "Not found", back: "#customers", html: `<div class="empty">Customer not found.</div>` };
@@ -322,6 +356,7 @@ async function customerPage(id) {
         <button class="btn block">Save changes</button></form>
     </div></div>`,
     mount() {
+      postcodeFinder($("#f"));
       $("#f").onsubmit = async ev => { ev.preventDefault(); const dd = formData(ev.target); dd.postcode = (dd.postcode || "").toUpperCase(); await S.store.update("customers", id, dd); toast("Saved"); render(); };
       $("#startsale").onclick = () => { S.nextCustomer = id; location.hash = "#handover/new"; };
       $$("[data-copy]").forEach(b => b.onclick = async () => { const e = d.esL.find(x => x.id === b.dataset.copy); try { await navigator.clipboard.writeText(esignLink(e)); toast("Link copied"); } catch { prompt("Copy this link", esignLink(e)); } });
@@ -1081,6 +1116,7 @@ const HSTEP = {
         <button class="btn primary block">Next: price and payments</button>
       </form>`,
       mount() {
+        postcodeFinder($("#f"));
         $("#f").onsubmit = async e => { e.preventDefault(); const d = formData(e.target); d.postcode = d.postcode.toUpperCase(); let cid = h.customer_id; if (cid) await S.store.update("customers", cid, d); else cid = (await S.store.insert("customers", { ...d, lead_id: lead?.id || null })).id; await S.store.update("handovers", h.id, { customer_id: cid, lead_id: lead?.id || h.lead_id || null }); next("price"); };
       },
     };
