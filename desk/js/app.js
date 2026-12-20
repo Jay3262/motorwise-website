@@ -469,7 +469,7 @@ async function car(id, tab) {
         <div><span class="k">Website</span><span class="v">${c.published ? (c.status === "sold" ? "Shown as SOLD" : c.web_dirty ? "Needs update" : "Live") : "Not listed"}</span></div>
       </div>
       <div class="btns" style="align-items:end"><label class="f" style="flex:1">Stage<select class="i" id="stage">${CAR_STAGES.filter(([k]) => k !== "returned" || c.sor || c.status === "returned").map(([k, l]) => `<option value="${k}" ${c.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a>` : c.sold_to_trade ? `<button class="btn" id="tradeinv" type="button">Trade invoice (PDF)</button>` : ""}</div>
+      ${c.status !== "sold" ? `<a class="btn navy" href="#handover/new/${c.id}">Start sale paperwork</a><button class="btn" id="tradesold" type="button">Sold to trade</button>` : c.sold_to_trade ? `<button class="btn" id="tradeinv" type="button">Trade invoice (PDF)</button>` : ""}</div>
       ${c.sold_to_trade ? `<p class="muted" style="margin:0">Sold to the trade${c.trade_buyer ? `: <b>${esc(c.trade_buyer)}</b>` : ""}. No customer paperwork needed.</p>` : ""}
     </section>
     <nav class="ctabs" role="tablist" aria-label="Car sections">${CAR_TABS.map(([k, l]) => `<button role="tab" data-tab-btn="${k}" aria-selected="${k === (CAR_TABS.some(t => t[0] === tab) ? tab : "overview")}">${l}${k === "price" && ld.due ? ' <i class="dotr"></i>' : ""}</button>`).join("")}</nav>
@@ -548,6 +548,7 @@ async function car(id, tab) {
       mountWebsite(c, photos);
       mountPricing(c, pr, ld);
       $$("details.acc").forEach(d => d.ontoggle = () => secSave(d.id, d.open));
+      const ts = $("#tradesold"); if (ts) ts.onclick = () => soldSheet(c, { trade: true });
       const ti = $("#tradeinv"); if (ti) ti.onclick = async () => { const ctx = { biz: S.settings, car: c, buyer: { name: c.trade_buyer, contact: c.trade_contact }, figures: f, invoiceNo: `${c.stock_id || c.reg}-T`, issuedAt: c.sold_date }; const blob = await buildPdf(ctx, ["trade"]); const n = `Trade-invoice-${(c.reg || "").replace(/ /g, "")}.pdf`; await saveOrShare(new File([blob], n, { type: "application/pdf" }), n); };
       const ar = $("#arrange"); if (ar) ar.onclick = async () => { await arrangePhotos(id); toast("Photos arranged: exterior first, then interior, dash, boot and damage"); render(); };
       $("#relook").onclick = async () => {
@@ -619,12 +620,12 @@ async function car(id, tab) {
 // Quick "mark as sold" for sales done without the handover flow.
 let RECV = {};
 const recvd = id => RECV[id] || 0;
-async function soldSheet(c) {
+async function soldSheet(c, opts = {}) {
   const txs = await S.store.list("transactions"); RECV = {}; for (const t of txs) if (t.car_id && IN_TYPES.includes(t.type)) RECV[t.car_id] = (RECV[t.car_id] || 0) + Number(t.amount || 0); else if (t.car_id && t.type === "refund") RECV[t.car_id] = (RECV[t.car_id] || 0) - Number(t.amount || 0);
   sheet(`<h2>Mark ${esc(c.reg)} as sold</h2><p class="muted">For the full paperwork (order form, terms, signatures) use <b>Start handover</b> instead.</p>
     <form id="sf" style="display:grid;gap:12px">
-      <label class="row" style="background:#F4F7F8;padding:10px;border-radius:8px"><input type="checkbox" name="trade" id="sftrade"> <span><b>Sold to the trade</b> (another dealer or trader). No order form, terms or signatures needed.</span></label>
-      <div class="btns" id="sftradebox" hidden><label class="f">Trade buyer<input class="i" name="trade_buyer" placeholder="e.g. Smith Motors"></label><label class="f">Their phone or email <span class="hint">optional</span><input class="i" name="trade_contact"></label></div>
+      <label class="row" style="background:#F4F7F8;padding:10px;border-radius:8px"><input type="checkbox" name="trade" id="sftrade" ${opts.trade ? "checked" : ""}> <span><b>Sold to the trade</b> (another dealer or trader). No order form, terms or signatures needed.</span></label>
+      <div class="btns" id="sftradebox" ${opts.trade ? "" : "hidden"}><label class="f">Trade buyer<input class="i" name="trade_buyer" placeholder="e.g. Smith Motors" ${opts.trade ? "required" : ""}></label><label class="f">Their phone or email <span class="hint">optional</span><input class="i" name="trade_contact"></label></div>
       <div class="btns"><label class="f">Sold for (£)<input class="i" name="sold_price" type="number" inputmode="decimal" step="0.01" value="${esc(c.asking_price || "")}" required></label><label class="f">Date sold<input class="i" name="sold_date" type="date" value="${todayISO()}" required></label></div>
       <div class="btns"><label class="f">Part exchange value (£) <span class="hint">blank if none</span><input class="i" name="px_value" type="number" inputmode="decimal"></label><label class="f">Delivery charge (£) <span class="hint">blank if none</span><input class="i" name="delivery_fee" type="number" inputmode="decimal"></label></div>
       ${(() => { const got = recvd(c.id); return got ? `<p class="muted" style="margin:0">Already received: ${money2(got)} (deposits). Only the rest is recorded as the balance.</p>` : ""; })()}
