@@ -1543,11 +1543,7 @@ PAGES.home=()=>{
   </form>
  </div></div>
 
- ${!eventLive()&&live.some(cut)?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price));return `
- <section class="reduced" aria-labelledby="rdh"><div class="wrap">
-  <div class="rdtop"><div><p class="rdkick">Price drops</p><h2 id="rdh">Just reduced</h2><p class="muted">${deals.length} car${deals.length>1?"s":""} cheaper than ${deals.length>1?"they were":"it was"}. Save up to ${gbp(Math.max(...deals.map(v=>v.was-v.price)))}.</p></div><a class="btn btn-line" href="#used-cars--sort-reduced">See all reduced cars</a></div>
-  ${Grid(deals.slice(0,4))}
- </div></section>`})():""}
+
  ${eventLive()?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price)),rest=live.filter(v=>!cut(v)),pick=[...deals,...rest].slice(0,4),maxs=Math.max(0,...deals.map(v=>v.was-v.price));return `
  <section class="xsale" id="christmas-sale" aria-labelledby="xh"><div class="wrap">
   <div class="xtop"><div><p class="xkick">🎄 ${esc(EVENT.name)}</p><h2 id="xh">${esc(EVENT.headline||EVENT.name)}</h2><p class="xsub">${esc(EVENT.sub||"")}${maxs?` Save up to ${gbp(maxs)}.`:""}</p></div>

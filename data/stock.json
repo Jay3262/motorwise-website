@@ -22,7 +22,7 @@
       "body": "Hatchback",
       "keys": 2,
       "motNotes": "Sold with a fresh MOT, valid until December 2027.",
-      "desc": "A 2016 DS 3 Prestige BlueHDi 120 in blue: a 1.6 litre diesel with a manual gearbox, first registered in September 2016. It's just been serviced, comes with lots of service history and a fresh 12-month MOT, and it's very economical, with road tax of just £20 a year. Equipment includes Apple CarPlay, front and rear parking sensors, cruise control, Bluetooth and automatic lights. It comes with 2 keys. Every fault we know about is listed below.",
+      "desc": "A 2016 DS 3 Prestige BlueHDi 120 in blue: a 1.6 litre diesel with a manual gearbox, first registered in September 2016. It's just been serviced, comes with lots of service history and a fresh 12-month MOT, and it's very economical, with road tax of just \u00a320 a year. Equipment includes Apple CarPlay, front and rear parking sensors, cruise control, Bluetooth and automatic lights. It comes with 2 keys. Every fault we know about is listed below.",
       "equip": [
         "Apple CarPlay",
         "Front and rear parking sensors",
@@ -32,10 +32,16 @@
       ],
       "issues": [],
       "photos": [
-        "/images/stock/hx66wlj/fit-5b3bcd4e-116.jpg"
+        "/images/stock/hx66wlj/cfb15a59.jpg",
+        "/images/stock/hx66wlj/2039a108.jpg",
+        "/images/stock/hx66wlj/42a2c343.jpg",
+        "/images/stock/hx66wlj/d9459df8.jpg"
       ],
       "photoKinds": [
-        "exterior"
+        "studio",
+        "studio",
+        "studio",
+        "studio"
       ],
       "featured": true,
       "valetPreview": true,
@@ -68,10 +74,14 @@
         "Various bodywork dents, scratches, paint chips and bumper damage. Corrosion to both sills, front wings and driver's side rear quarter panel. Damaged passenger-side wing mirror, scratched driver's mirror and alloy wheels. Torn driver's seat upholstery and rear door trim, interior scuffs and missing front passenger and passenger-side rear headrests"
       ],
       "photos": [
-        "/images/stock/kv59mvp/fit-bf14649d-65e.jpg"
+        "/images/stock/kv59mvp/app-1-front-os.jpg",
+        "/images/stock/kv59mvp/app-2-front-ns.jpg",
+        "/images/stock/kv59mvp/app-3-rear-ns.jpg"
       ],
       "photoKinds": [
-        "exterior"
+        "studio",
+        "studio",
+        "studio"
       ],
       "featured": false,
       "added": "2026-12-05"
