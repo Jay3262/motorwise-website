@@ -1604,7 +1604,7 @@ PAGES.home=()=>{
  const under=m=>live.filter(v=>v.price&&v.price<=m).length;
  return `
  <section class="hero3" aria-labelledby="h1">
-  <div class="hx-bg" aria-hidden="true"><img src="${isrc("/images/site-forecourt.jpg",1600)}" ${CDN?`srcset="${[800,1200,1600].map(x=>`${isrc("/images/site-forecourt.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async"></div>
+  <div class="hx-bg" aria-hidden="true"><img src="${isrc("/images/site-forecourt-hd.jpg",2172)}" ${CDN?`srcset="${[900,1400,2172].map(x=>`${isrc("/images/site-forecourt-hd.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async"></div>
   <div class="hx-shade" aria-hidden="true"></div>
   <div class="wrap hx-in">
    <p class="hx-kk">${ICON.pin}<span>Mortimer Road Trading Centre, Hereford</span></p>
@@ -1638,10 +1638,7 @@ PAGES.home=()=>{
   <div class="rprog" aria-hidden="true"><i id="rprog"></i></div>
  </div></section>
  <section class="s2 tint" aria-labelledby="bgh"><div class="wrap">
-  <div class="hd"><h2 id="bgh">Shop your way</h2></div>
-  <div class="ways">
-   ${bodies.map(bd=>{const c=live.find(v=>v.body===bd&&v.photos.length);const k=live.filter(v=>v.body===bd).length;return `<a class="way" href="#used-cars--body-${slug(bd)}">${c?img(c.photos[0],600,""):""}<span class="way-sh"></span><b>${esc(bd)}s</b><small>${k} in stock</small></a>`}).join("")}
-  </div>
+  <div class="hd"><h2 id="bgh">Shop by budget</h2></div>
   <div class="budget">${[1000,1500,2000,3000,5000].filter(m=>under(m)).map(m=>`<a href="#used-cars--pmax-${m}"><small>Up to</small><b>${gbp(m)}</b><span>${under(m)} car${under(m)===1?"":"s"}</span></a>`).join("")}</div>
  </div></section>
 
