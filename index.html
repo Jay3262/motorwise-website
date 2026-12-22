@@ -1026,6 +1026,85 @@ a.wb.ask{text-decoration:underline}
  .fab{height:52px;width:52px;padding:0;justify-content:center}.fab span{display:none}
  .wband .waacts{display:grid;grid-template-columns:1fr}
 }
+
+/* v3: full-bleed hero, ticker, stock rail, motion */
+.hero3{position:relative;isolation:isolate;color:#fff;min-height:min(86vh,820px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#101F32}
+.hx-bg{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.hx-bg img{width:100%;height:115%;object-fit:cover;object-position:50% 62%;transform:translate3d(0,calc(var(--py,0px)*-1),0) scale(1.06);animation:kb 18s ease-out both}
+@keyframes kb{from{scale:1.12}to{scale:1}}
+.hx-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(9,18,30,.88) 0%,rgba(9,18,30,.62) 45%,rgba(9,18,30,.18) 100%),linear-gradient(0deg,rgba(9,18,30,.85) 0%,rgba(9,18,30,0) 45%)}
+.hx-in{padding-top:88px;padding-bottom:36px;max-width:1240px;width:100%}
+.hx-in>*{max-width:720px}
+.hx-kk{display:inline-flex;align-items:center;gap:8px;font:700 15px/1 var(--head);color:#dff3ee;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:9px 14px;border-radius:999px;margin:0 0 22px}
+.hx-kk svg{width:16px;color:var(--mint)}
+.hero3 h1{font:800 clamp(44px,6.4vw,96px)/.98 var(--head);letter-spacing:-.04em;color:#fff;max-width:13ch}
+.hero3 h1 mark{background:var(--mint);color:var(--navy);border-radius:.18em;padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hx-sub{font-size:clamp(17px,1.3vw,21px);line-height:1.5;color:#e2eaf2;margin:24px 0 30px;max-width:48ch}
+.hx-ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hx-b1{background:var(--mint)!important;color:var(--navy)!important;border:0!important;font:800 17px/1 var(--head)!important;min-height:58px;padding:0 28px!important;gap:10px}
+.hx-b1 svg{width:20px;transition:transform .25s}.hx-b1:hover svg{transform:translateX(4px)}
+.hx-b2{background:#fff!important;color:var(--navy)!important;border:0!important;font:800 17px/1 var(--head)!important;min-height:58px;padding:0 26px!important}
+.hx-b1,.hx-b2{transition:transform .2s,box-shadow .2s}.hx-b1:hover,.hx-b2:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}
+.hx-pills{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font:700 14px/1.2 var(--head);color:#e9f1f7}
+.hx-pills li{display:inline-flex;align-items:center;gap:7px}.hx-pills svg{width:16px;color:var(--mint)}
+.hx-sw{padding-bottom:34px;width:100%}
+.hx-search{background:#fff;color:var(--navy);border-radius:22px;padding:14px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;box-shadow:0 30px 60px -30px rgba(0,0,0,.7);max-width:880px}
+.hx-search label{font:700 13px/1.2 var(--head);color:#46566a;display:grid;gap:6px}
+.hx-search .inp{border-radius:12px;height:52px}
+.hx-search .btn{height:52px;padding:0 28px;background:var(--navy);color:#fff;border:0;font-weight:800}
+.hx-search .btn:hover{background:#087C70}
+.hx-in>*,.hx-search{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
+.hx-in>:nth-child(2){animation-delay:.08s}.hx-in>:nth-child(3){animation-delay:.18s}.hx-in>:nth-child(4){animation-delay:.28s}.hx-in>:nth-child(5){animation-delay:.36s}.hx-search{animation-delay:.46s}
+@keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.tick{background:var(--mint);color:var(--navy);overflow:hidden;font:800 15px/1 var(--head);padding:15px 0}
+.tick-track{display:flex;width:max-content;animation:tick 38s linear infinite}
+.tick:hover .tick-track{animation-play-state:paused}
+.tick ul{list-style:none;margin:0;padding:0;display:flex;gap:44px;padding-right:44px}
+.tick li{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}.tick svg{width:17px}
+@keyframes tick{to{transform:translateX(-50%)}}
+.hd-sub{margin:8px 0 0;color:#4b5b6c}
+.hd-r{display:flex;gap:10px;align-items:center;flex:none}.railsec .hd>div:first-child{flex:1;min-width:0}
+.rbtn{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--navy);background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.rbtn svg{width:20px}.rbtn[data-rail="-1"] svg{transform:rotate(180deg)}
+.rbtn:hover:not(:disabled){background:var(--navy);color:#fff}.rbtn:disabled{opacity:.3;cursor:default}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,16px);margin:0 calc(-1*max(4vw,16px));padding:6px max(4vw,16px) 22px;scrollbar-width:none;outline:0}
+.rail::-webkit-scrollbar{display:none}
+.rail>.card{flex:0 0 clamp(270px,23vw,320px);scroll-snap-align:start}
+.railend{display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;padding:28px;background:var(--navy)!important;color:#fff;text-decoration:none;border:0!important;border-radius:22px}
+.railend span{width:52px;height:52px;border-radius:50%;background:var(--mint);color:var(--navy);display:grid;place-items:center}.railend span svg{width:24px}
+.railend b{font:800 24px/1.1 var(--head)}.railend small{color:#c9d6e3;font-size:15px}
+.rprog{height:4px;background:#e6ebef;border-radius:4px;overflow:hidden;max-width:320px}
+.rprog i{display:block;height:100%;background:var(--navy);transform-origin:left;transform:scaleX(.2);transition:transform .2s}
+.c2 .ph{overflow:hidden}.c2 .ph img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.c2:hover .ph img{transform:scale(1.06)}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}
+.way{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;padding:20px;isolation:isolate;background:var(--navy)}
+.way img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.way:hover img{transform:scale(1.08)}
+.way-sh{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(9,18,30,.85),rgba(9,18,30,0) 60%)}
+.way b{font:800 26px/1.05 var(--head)}.way small{font:700 14px/1.2 var(--head);color:var(--mint);margin-top:4px}
+.why2 div{transition:transform .25s,box-shadow .25s}.why2 div:hover{transform:translateY(-3px);box-shadow:0 18px 36px -24px rgba(16,31,50,.45)}
+@media (max-width:980px){.hero3{min-height:auto}.hx-in{padding-top:90px}.hx-shade{background:linear-gradient(0deg,rgba(9,18,30,.92) 0%,rgba(9,18,30,.6) 55%,rgba(9,18,30,.35) 100%)}}
+@media (max-width:640px){
+ .hx-in{padding-top:64px;padding-bottom:22px}
+ .hero3 h1{font-size:44px}
+ .hx-kk{font-size:13px;padding:8px 12px;margin-bottom:16px}
+ .hx-sub{font-size:16.5px;margin:16px 0 22px}
+ .hx-ctas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .hx-b1,.hx-b2{min-height:52px;padding:0 10px!important;font-size:15px!important;justify-content:center}
+ .hx-pills{gap:8px 14px;font-size:13px;margin-top:18px}
+ .hx-sw{padding-bottom:20px}
+ .hx-search{grid-template-columns:1fr 1fr;padding:12px;gap:10px;border-radius:18px}
+ .hx-search .btn{grid-column:1/-1}
+ .hx-search .inp{height:48px}
+ .tick{font-size:14px;padding:13px 0}
+ .hd-r .rbtn{display:none}
+ .rail{gap:12px;scroll-padding-inline:16px;margin:0 -16px;padding:4px 16px 18px}
+ .rail>.card{flex:0 0 82%}
+ .ways{grid-template-columns:1fr 1fr;gap:10px}
+ .way{min-height:150px;padding:14px;border-radius:18px}.way b{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){.hx-bg img{animation:none;transform:none}.tick-track{animation:none;flex-wrap:wrap}.hx-in>*,.hx-search{animation:none}}
 </style>
 </head>
 <body>
@@ -1524,24 +1603,25 @@ PAGES.home=()=>{
  const chip=(href,label,c)=>c?`<a class="qchip" href="#${href}">${esc(label)}<small>${c}</small></a>`:"";
  const under=m=>live.filter(v=>v.price&&v.price<=m).length;
  return `
- <section class="h2v" aria-labelledby="h1"><div class="wrap">
-  <div>
-   <p class="kk">Mortimer Road Trading Centre, Hereford HR4 9SP</p>
+ <section class="hero3" aria-labelledby="h1">
+  <div class="hx-bg" aria-hidden="true"><img src="${isrc("/images/site-forecourt.jpg",1600)}" ${CDN?`srcset="${[800,1200,1600].map(x=>`${isrc("/images/site-forecourt.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async"></div>
+  <div class="hx-shade" aria-hidden="true"></div>
+  <div class="wrap hx-in">
+   <p class="hx-kk">${ICON.pin}<span>Mortimer Road Trading Centre, Hereford</span></p>
    <h1 id="h1">Used cars from <mark>£500 to £5,000</mark></h1>
-   <p class="sub">Every car on our Hereford forecourt with real photos, one clear price and no admin fees. Cars over £1,500 come with a 3-month warranty as standard.</p>
-   <div class="ctas"><a class="btn b1" href="#used-cars">View all ${n} car${n===1?"":"s"}</a>${waBtn("WhatsApp us","","b2")}</div>
-   <p class="small">Viewings by appointment · Call ${contactLine("phone")}</p>
+   <p class="hx-sub">Real photos, one clear price and no admin fees. Every car over £1,500 comes with a 3-month warranty.</p>
+   <div class="hx-ctas"><a class="btn hx-b1" href="#used-cars">Browse all ${n} cars ${ICON.arrow}</a>${waBtn("WhatsApp us","","hx-b2")}</div>
+   <ul class="hx-pills"><li>${ICON.check}3-month warranty over £1,500</li><li>${ICON.check}12 months MOT if due soon</li><li>${ICON.check}No admin fees</li><li>${ICON.check}Part exchange welcome</li></ul>
   </div>
-  <figure><img src="${isrc("/images/site-forecourt-1200.jpg",1200)}" ${CDN?`srcset="${[600,900,1200].map(x=>`${isrc("/images/site-forecourt-1200.jpg",x)} ${x}w`).join(", ")}" sizes="(max-width:980px) 100vw, 45vw"`:""} alt="The Motorwise Hereford forecourt at Mortimer Road Trading Centre with cars for sale" fetchpriority="high" decoding="async">
-   <figcaption class="float"><strong>${n}</strong><span>cars in stock<br>right now</span></figcaption></figure>
- </div></section>
- <div class="sbar"><div class="wrap">
-  <form id="qs" role="search" aria-label="Find a car">
-   <label for="qs-make">Make<select class="inp" id="qs-make"><option value="">Any make</option>${mk.map(m=>`<option value="${slug(m)}">${esc(m)} (${live.filter(v=>v.make===m).length})</option>`).join("")}</select></label>
-   <label for="qs-max">Max price<select class="inp" id="qs-max"><option value="">Any price</option>${[1000,1500,2000,3000,5000].map(p=>`<option value="${p}">${gbp(p)}</option>`).join("")}</select></label>
-   <button class="btn" type="submit" id="qs-go">${ICON.search} Show ${n} car${n===1?"":"s"}</button>
-  </form>
- </div></div>
+  <div class="wrap hx-sw">
+   <form class="hx-search" id="qs" role="search" aria-label="Find a car">
+    <label for="qs-make">Make<select class="inp" id="qs-make"><option value="">Any make</option>${mk.map(m=>`<option value="${slug(m)}">${esc(m)} (${live.filter(v=>v.make===m).length})</option>`).join("")}</select></label>
+    <label for="qs-max">Max price<select class="inp" id="qs-max"><option value="">Any price</option>${[1000,1500,2000,3000,5000].map(p=>`<option value="${p}">${gbp(p)}</option>`).join("")}</select></label>
+    <button class="btn" type="submit" id="qs-go">${ICON.search} Show ${n} car${n===1?"":"s"}</button>
+   </form>
+  </div>
+ </section>
+ <div class="tick" aria-label="Why buy from Motorwise"><div class="tick-track">${[0,1].map(k=>`<ul${k?' aria-hidden="true"':""}>${["3-month Warranty Assist warranty on cars over £1,500","Fresh 12-month MOT if it's due within 3 months","No admin or preparation fees","Every known fault listed","Part exchange welcome","Viewings by appointment in Hereford"].map(t=>`<li>${ICON.check}${t}</li>`).join("")}</ul>`).join("")}</div></div>
 
 
  ${eventLive()?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price)),rest=live.filter(v=>!cut(v)),pick=[...deals,...rest].slice(0,4),maxs=Math.max(0,...deals.map(v=>v.was-v.price));return `
@@ -1551,13 +1631,18 @@ PAGES.home=()=>{
   ${Grid(pick)}
   <div class="xfoot"><a class="btn btn-go" href="#used-cars">See every car</a>${waBtn("Reserve on WhatsApp","","btn-wa")}<span>${esc(EVENT.small||"")}</span></div>
  </div></section>`})():""}
- <section class="s2" aria-labelledby="inh"><div class="wrap">
-  <div class="hd"><h2 id="inh">In stock now</h2>${n?`<a class="pill-link" href="#used-cars">See all ${n} cars ${ICON.arrow}</a>`:""}</div>
-  ${Grid(shown.slice(0,8))}
+ <section class="s2 railsec" aria-labelledby="inh"><div class="wrap">
+  <div class="hd"><div><h2 id="inh">In stock now</h2><p class="hd-sub">${n} car${n===1?"":"s"} ready to view in Hereford. Swipe to browse.</p></div>
+   <div class="hd-r"><button class="rbtn" type="button" data-rail="-1" aria-label="Previous cars">${ICON.arrow}</button><button class="rbtn" type="button" data-rail="1" aria-label="Next cars">${ICON.arrow}</button><a class="pill-link" href="#used-cars">See all ${ICON.arrow}</a></div></div>
+  <div class="rail" id="rail" tabindex="0" aria-label="Cars in stock">${shown.slice(0,12).map(VehicleCard).join("")}<a class="card railend" href="#used-cars"><span>${ICON.search}</span><b>See every car</b><small>Filter by make, price, fuel and more</small></a></div>
+  <div class="rprog" aria-hidden="true"><i id="rprog"></i></div>
  </div></section>
  <section class="s2 tint" aria-labelledby="bgh"><div class="wrap">
-  <div class="hd"><h2 id="bgh">Shop by budget</h2></div>
-  <div class="budget">${[1000,1500,2000,3000,5000].map(m=>`<a href="#used-cars--pmax-${m}"><small>UP TO</small><b>${gbp(m)}</b><span>${under(m)} car${under(m)===1?"":"s"}</span></a>`).join("")}</div>
+  <div class="hd"><h2 id="bgh">Shop your way</h2></div>
+  <div class="ways">
+   ${bodies.map(bd=>{const c=live.find(v=>v.body===bd&&v.photos.length);const k=live.filter(v=>v.body===bd).length;return `<a class="way" href="#used-cars--body-${slug(bd)}">${c?img(c.photos[0],600,""):""}<span class="way-sh"></span><b>${esc(bd)}s</b><small>${k} in stock</small></a>`}).join("")}
+  </div>
+  <div class="budget">${[1000,1500,2000,3000,5000].filter(m=>under(m)).map(m=>`<a href="#used-cars--pmax-${m}"><small>Up to</small><b>${gbp(m)}</b><span>${under(m)} car${under(m)===1?"":"s"}</span></a>`).join("")}</div>
  </div></section>
 
  <section class="s2 wband" aria-labelledby="wah"><div class="wrap"><div class="wapanel">
@@ -1622,6 +1707,13 @@ PAGES.home=()=>{
   </dl>
  </div></section>`};
 PAGES.home.after=()=>{
+ const rail=$("#rail");if(rail){const step=()=>{const c=rail.querySelector(".card");return c?c.getBoundingClientRect().width+18:300};
+  $$("[data-rail]").forEach(b=>b.onclick=()=>rail.scrollBy({left:step()*(+b.dataset.rail)*(innerWidth<700?1:2),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}));
+  const pr=$("#rprog"),upd=()=>{const m=rail.scrollWidth-rail.clientWidth;const f=m>0?rail.scrollLeft/m:1;pr.style.transform=`scaleX(${Math.max(.08,Math.min(1,(rail.clientWidth+rail.scrollLeft)/rail.scrollWidth))})`;$$("[data-rail]").forEach(b=>b.disabled=+b.dataset.rail<0?rail.scrollLeft<4:rail.scrollLeft>m-4)};
+  rail.addEventListener("scroll",upd,{passive:true});addEventListener("resize",upd);upd();
+  rail.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();rail.scrollBy({left:step()*(e.key==="ArrowRight"?1:-1),behavior:"smooth"})}})}
+ const hb=$(".hx-bg img");if(hb&&!matchMedia("(prefers-reduced-motion:reduce)").matches){let tk=0;const par=()=>{tk=0;const y=Math.min(scrollY,900);hb.style.setProperty("--py",(y*0.25)+"px")};addEventListener("scroll",()=>{if(!tk){tk=1;requestAnimationFrame(par)}},{passive:true})}
+
  const upd=()=>{const f={make:$("#qs-make").value,pmax:$("#qs-max").value},n=applyFilters(f).length;$("#qs-go").innerHTML=`${ICON.search} Show ${n} car${n===1?"":"s"}`;return f};
  $("#qs-make").onchange=upd;$("#qs-max").onchange=upd;
  $("#qs").onsubmit=e=>{e.preventDefault();location.hash=buildHash(upd())};
