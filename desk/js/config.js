@@ -23,7 +23,7 @@ export const BUSINESS_DEFAULTS = {
   phone: "07424 947219",
   whatsapp: "447424947219",
   email: "enquiries@motorwisehereford.co.uk",
-  viewing_location: "Ramsden Road, Hereford HR2 6RQ (by appointment)",
+  viewing_location: "Mortimer Road Trading Centre, Hereford HR4 9SP (by appointment)",
   invoice_address: "",       // to confirm
   company_number: "",        // to confirm if limited
   vat_number: "",            // to confirm

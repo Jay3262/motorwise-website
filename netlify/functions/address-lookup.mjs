@@ -5,7 +5,7 @@
 //   GETADDRESS_API_KEY      getAddress.io  (returns every address at the postcode)
 //   IDEAL_POSTCODES_API_KEY Ideal Postcodes (returns every address at the postcode)
 // With no key it still works using the free postcodes.io service: it checks the postcode, tidies it
-// (hr26rq → HR2 6RQ) and fills in the town and county; you type the house number and street.
+// (hr49sp → HR4 9SP) and fills in the town and county; you type the house number and street.
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const env = k => (globalThis.Netlify?.env?.get?.(k)) ?? process.env[k];
 const clean = a => a.map(s => String(s || "").trim()).filter(Boolean);

@@ -24,9 +24,9 @@ function shell(title, inner) {
   return `<!doctype html><html><body style="margin:0;background:#F3F6F8;font-family:Arial,Helvetica,sans-serif;color:#17222F">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F6F8;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #D5DDE4">
-<tr><td style="background:#101F32;padding:18px 24px;color:#ffffff;font-size:18px;font-weight:bold">Motorwise Hereford<div style="font-size:12px;font-weight:normal;color:#A9E6D8;margin-top:2px">Ramsden Road, Hereford HR2 6RQ · ${PHONE}</div></td></tr>
+<tr><td style="background:#101F32;padding:18px 24px;color:#ffffff;font-size:18px;font-weight:bold">Motorwise Hereford<div style="font-size:12px;font-weight:normal;color:#A9E6D8;margin-top:2px">Mortimer Road Trading Centre, Hereford HR4 9SP · ${PHONE}</div></td></tr>
 <tr><td style="padding:24px;font-size:15px;line-height:1.55">${inner}</td></tr>
-<tr><td style="padding:14px 24px;background:#F3F6F8;font-size:12px;color:#5B6675">Motorwise Hereford · Ramsden Road, Hereford HR2 6RQ · ${PHONE} · enquiries@motorwisehereford.co.uk</td></tr>
+<tr><td style="padding:14px 24px;background:#F3F6F8;font-size:12px;color:#5B6675">Motorwise Hereford · Mortimer Road Trading Centre, Hereford HR4 9SP · ${PHONE} · enquiries@motorwisehereford.co.uk</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const button = (href, label) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td style="background:#087C70;border-radius:8px"><a href="${esc(href)}" style="display:inline-block;padding:14px 24px;color:#ffffff;font-weight:bold;text-decoration:none;font-size:16px">${label}</a></td></tr></table>`;

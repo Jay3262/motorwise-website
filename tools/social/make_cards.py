@@ -89,7 +89,7 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 <div class="panel"><div class="sub">{e(sub)}</div><h1>{e(title)}</h1>{f'<div class="trim">{e(trim)}</div>' if trim else ""}
 <div class="prow"><div class="price">{e(price)}</div>{f'<div class="wasb"><s>£{int(c["was"]):,}</s><span>Save £{int(c["was"])-int(c["price"]):,}</span></div>' if kind!="sold" and c.get("was") and c.get("price") and c["was"]>c["price"] else ('<div class="nofee">No admin fees</div>' if kind!="sold" else "")}</div>
 {f'<div class="hooks">{hk}</div>' if hk else f'<div class="facts">{fx}</div>'}</div>
-<div class="foot"><div>WhatsApp 07424 947219</div><span>{"Sale ends Christmas Eve" if kind=="xmas" else "Ramsden Road, Hereford"}</span></div>
+<div class="foot"><div>WhatsApp 07424 947219</div><span>{"Sale ends Christmas Eve" if kind=="xmas" else "Mortimer Road Trading Centre, Hereford"}</span></div>
 </body></html>'''
 def main(args):
     out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); done = []
@@ -122,7 +122,7 @@ p{{font-size:38px;color:#C9D6E2;font-weight:500;margin-top:22px;line-height:1.25
 </style></head><body><div class="ph"></div><div class="tag">{e(tag)}</div>
 <div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
 <div class="panel"><h1>{head}</h1><p>{e(sub)}</p></div>
-<div class="foot"><div>WhatsApp 07424 947219</div><span>Ramsden Road, Hereford</span></div></body></html>'''
+<div class="foot"><div>WhatsApp 07424 947219</div><span>Mortimer Road Trading Centre, Hereford</span></div></body></html>'''
 def brand(slug, tag, head, sub, photo, crop=""):
     out = os.path.join(ROOT, "images/social"); os.makedirs(out, exist_ok=True); path = os.path.join(out, f"{slug}.jpg")
     with sync_playwright() as p:
@@ -152,7 +152,7 @@ p{{font-size:40px;color:#C9D6E2;margin-top:22px;font-weight:500;line-height:1.2}
 </style></head><body><div class="brand"><i><svg width="52" height="52" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Motorwise Hereford</div>
 <h1>{e(h1)}<span>{e(h2)}</span></h1><p>{e(sub)}</p>
 <div class="rule"></div><div class="strip">{tiles}</div><div class="url">motorwisehereford.co.uk</div>
-<div class="foot">Ramsden Road, Hereford · Viewings by appointment · WhatsApp 07424 947219</div></body></html>'''
+<div class="foot">Mortimer Road Trading Centre, Hereford · Viewings by appointment · WhatsApp 07424 947219</div></body></html>'''
     out = os.path.join(ROOT, "images/social"); path = os.path.join(out, f"{slug}.jpg")
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=SCALE)

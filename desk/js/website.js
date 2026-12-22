@@ -38,7 +38,7 @@ export function writeUp(c, opts = {}) {
   bits.push(f.length ? `We've listed ${f.length === 1 ? "the one fault" : `all ${f.length} faults`} we know about below${f.length ? ", with photos where there's damage" : ""}, so there are no surprises.` : "Come and have a look, or ask us anything you'd like checked first.");
   const inc = lines(opts.includes);
   if (inc.length) bits.push(`The price is the price, no haggling, and it includes ${list(inc.map(x => x.replace(/\.$/, "").replace(/^./, m => /^[A-Z]{2}/.test(x) ? m : m.toLowerCase())))}.`);
-  bits.push("Viewings by appointment on Ramsden Road, Hereford.");
+  bits.push("Viewings by appointment on Mortimer Road Trading Centre, Hereford.");
   return bits.join(" ");
 }
 

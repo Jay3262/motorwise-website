@@ -1135,7 +1135,7 @@ const HSTEP = {
         <div class="btns"><label class="f">Delivery charge (£) <span class="hint">blank if collecting</span><input class="i" name="delivery_fee" type="number" inputmode="decimal" step="0.01" value="${esc(h.delivery_fee)}"></label><label class="f">Handover date <span class="hint">collection or delivery</span><input class="i" name="delivery_date" type="date" value="${esc(h.delivery_date)}"></label></div>
         <label class="f">Delivery address <span class="hint">blank = customer's address</span><input class="i" name="delivery_address" value="${esc(h.delivery_address)}"></label>
         <label class="f">How was the sale agreed?<select class="i" name="sale_type">
-          <option value="on_premises" ${h.sale_type === "on_premises" ? "selected" : ""}>In person at Ramsden Road</option>
+          <option value="on_premises" ${h.sale_type === "on_premises" ? "selected" : ""}>In person at Mortimer Road Trading Centre</option>
           <option value="distance" ${h.sale_type === "distance" ? "selected" : ""}>Remotely (phone, WhatsApp, online) without visiting</option>
           <option value="off_premises" ${h.sale_type === "off_premises" ? "selected" : ""}>In person, away from our site</option></select>
           <span class="hint">Remote and off-site sales give the buyer extra cancellation rights. The pack adds that information.</span></label>
@@ -1610,7 +1610,7 @@ function marketplaceText(c) {
   const bits = [c.year, c.make, c.model, c.variant].filter(Boolean).join(" ");
   const spec = [c.mileage ? `${Number(c.mileage).toLocaleString("en-GB")} miles` : "", c.fuel, c.gearbox, c.engine, c.colour, c.mot_expiry ? `MOT until ${fmtDate(c.mot_expiry)}` : ""].filter(Boolean).join(" · ");
   return { title: bits, price: c.asking_price ? String(c.asking_price) : "",
-    body: `${c.description || ""}\n\n${spec}\n\nNo admin fees: the price is the price. Every fault we know about is written down before you visit.\nViewings by appointment at Ramsden Road, Hereford HR2 6RQ.\nMessage us here or WhatsApp ${S.settings.phone || "07424 947219"}.\nMore photos: ${siteCarUrl(c)}` };
+    body: `${c.description || ""}\n\n${spec}\n\nNo admin fees: the price is the price. Every fault we know about is written down before you visit.\nViewings by appointment at Mortimer Road Trading Centre, Hereford HR4 9SP.\nMessage us here or WhatsApp ${S.settings.phone || "07424 947219"}.\nMore photos: ${siteCarUrl(c)}` };
 }
 async function marketplaceSheet(c, photos) {
   const t = marketplaceText(c);

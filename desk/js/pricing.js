@@ -175,7 +175,7 @@ export function ladder(car, pr, settings, today = isoDay(Date.now())) {
 }
 
 // Search links for checking the market by hand, pre-filled with the car.
-export function searchLinks(car, postcode = "HR2 6RQ") {
+export function searchLinks(car, postcode = "HR4 9SP") {
   const y = num(car.year), m = num(car.mileage);
   const q = [car.make, car.model].filter(Boolean).join(" ");
   const enc = encodeURIComponent;
