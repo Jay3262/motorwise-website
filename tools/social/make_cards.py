@@ -87,7 +87,7 @@ h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-
 <div class="ph"></div><div class="tag">{e(tag)}</div>
 <div class="logo"><i><svg width="46" height="46" viewBox="0 0 40 40"><path d="M9.5 27.5V13l6 8.2 4.5-5.6 4.5 5.6 6-8.2v14.5" stroke="#101F32" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Motorwise</b><small>Hereford</small></div></div>
 <div class="panel"><div class="sub">{e(sub)}</div><h1>{e(title)}</h1>{f'<div class="trim">{e(trim)}</div>' if trim else ""}
-<div class="prow"><div class="price">{e(price)}</div>{f'<div class="wasb"><s>£{int(c["was"]):,}</s><span>Save £{int(c["was"])-int(c["price"]):,}</span></div>' if kind!="sold" and c.get("was") and c.get("price") and c["was"]>c["price"] else ('<div class="nofee">No admin fees</div>' if kind!="sold" else "")}</div>
+<div class="prow"><div class="price">{e(price)}</div>{f'<div class="wasb"><s>£{int(c["was"]):,}</s><span>Save £{int(c["was"])-int(c["price"]):,}</span></div>' if kind!="sold" and c.get("was") and c.get("price") and c["was"]>c["price"] else (('<div class="nofee">3-month warranty included</div>' if int(c.get("price") or 0) > 1500 else '<div class="nofee">No admin fees</div>') if kind!="sold" else "")}</div>
 {f'<div class="hooks">{hk}</div>' if hk else f'<div class="facts">{fx}</div>'}</div>
 <div class="foot"><div>WhatsApp 07424 947219</div><span>{"Sale ends Christmas Eve" if kind=="xmas" else "Mortimer Road Trading Centre, Hereford"}</span></div>
 </body></html>'''
