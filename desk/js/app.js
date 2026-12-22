@@ -1610,7 +1610,7 @@ function marketplaceText(c) {
   const bits = [c.year, c.make, c.model, c.variant].filter(Boolean).join(" ");
   const spec = [c.mileage ? `${Number(c.mileage).toLocaleString("en-GB")} miles` : "", c.fuel, c.gearbox, c.engine, c.colour, c.mot_expiry ? `MOT until ${fmtDate(c.mot_expiry)}` : ""].filter(Boolean).join(" · ");
   return { title: bits, price: c.asking_price ? String(c.asking_price) : "",
-    body: `${c.description || ""}\n\n${spec}\n\nNo admin fees: the price is the price. Every fault we know about is written down before you visit.\nViewings by appointment at Mortimer Road Trading Centre, Hereford HR4 9SP.\nMessage us here or WhatsApp ${S.settings.phone || "07424 947219"}.\nMore photos: ${siteCarUrl(c)}` };
+    body: `${c.description || ""}\n\n${spec}\n\nNo admin fees: the price is the price. Free 3-month warranty on cars over £1,500.\nViewings by appointment at Mortimer Road Trading Centre, Hereford HR4 9SP.\nMessage us here or WhatsApp ${S.settings.phone || "07424 947219"}.\nMore photos: ${siteCarUrl(c)}` };
 }
 async function marketplaceSheet(c, photos) {
   const t = marketplaceText(c);
