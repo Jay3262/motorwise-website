@@ -78,6 +78,12 @@ export async function publishCar(store, c, photos, deskCars, { remove = false } 
     }
     paths.push(path); kinds.push(p.slot || "");
   }
+  // Finished studio photos already on the website win over the Desk's own photos, so updating a car never swaps them back.
+  const prev = cars.find(x => x.id === stockId);
+  if (!remove && prev && (prev.photoKinds || []).some(k => k === "studio")) {
+    paths.length = 0; kinds.length = 0;
+    (prev.photos || []).forEach((ph, i) => { if ((prev.photoKinds || [])[i] === "studio") { paths.push(ph.replace(/^\//, "")); kinds.push("studio"); } });
+  }
   // Taking a car off the website keeps its photo files, so putting it back on later still shows them.
   if (!remove) for (const old of c.web_paths || []) if (!paths.includes(old)) files[old] = null;
   const others = cars.filter(x => x.id !== stockId);
