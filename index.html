@@ -873,10 +873,107 @@ s.was{font-size:.5em;font-weight:600;color:#8a96a3;text-decoration-thickness:2px
 .reduced h2{margin:0 0 6px}
 .card .ph img,.card:hover .ph img{animation:none!important;transform:none!important;object-position:50% 50%!important}
 .gal .main img{object-fit:cover;object-position:50% 50%;width:100%;height:100%}.thumbs img{object-fit:cover;aspect-ratio:4/3}
+/* ===== v2: Carsa-style refresh (clean white, pill buttons, rounded cards, bold type) ===== */
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/pjs-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/pjs-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/pjs-800.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{--head:"Plus Jakarta Sans","Atkinson Hyperlegible Next",system-ui,sans-serif;--bg:#ffffff;--stone:#F3F6F7;--mint:#A9E6D8;--mint-soft:#E5F6F1;--navy:#101F32;--r:12px}
+body{background:#fff}
+h1,h2,h3{letter-spacing:-.025em}
+.btn{border-radius:999px!important}
+.promo{background:var(--navy);color:#fff;font:600 14px/1 var(--head);text-align:center;padding:10px 16px}
+.promo .wrap{display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap}
+.promo b{background:var(--mint);color:var(--navy);border-radius:999px;padding:4px 9px;font-size:12px}
+.promo a{color:#fff;text-decoration:none}
+header.top{background:#fff;border-bottom:1px solid #eef1f3}
+header.top .hwa{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+/* hero */
+.h2v{background:var(--navy);color:#fff;overflow:hidden}
+.h2v .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:56px;padding-bottom:56px}
+.h2v .kk{font:700 15px/1.3 var(--head);color:#cfe9e2;margin:0 0 14px}
+.h2v h1{font:800 clamp(40px,5vw,72px)/1.02 var(--head);color:#fff;letter-spacing:-.035em}
+.h2v h1 mark{background:var(--mint);color:var(--navy);border-radius:14px;padding:0 .18em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.h2v .sub{font-size:19px;line-height:1.55;color:#dbe4ee;max-width:46ch;margin:22px 0 28px}
+.h2v .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.h2v .b1{background:var(--mint)!important;color:var(--navy)!important;border:0!important;font-weight:800}
+.h2v .b2{background:#fff!important;color:var(--navy)!important;border:0!important;font-weight:800}
+.h2v .small{margin-top:18px;color:#b8c6d6;font-size:15px}.h2v .small a{color:#fff}
+.h2v figure{margin:0;position:relative}
+.h2v figure img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 60%;border-radius:28px}
+.h2v .float{position:absolute;left:-28px;bottom:28px;background:#fff;color:var(--navy);border-radius:18px;padding:14px 18px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5);font:700 15px/1.3 var(--head);display:flex;gap:12px;align-items:center}
+.h2v .float strong{font:800 28px/1 var(--head)}
+/* search bar */
+.sbar{position:relative;margin-top:-34px;z-index:3}
+.sbar form{background:#fff;border-radius:22px;box-shadow:0 18px 48px -22px rgba(16,31,50,.45);border:1px solid #edf0f2;padding:16px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.sbar label{font:700 13px/1.2 var(--head);color:#46566a;display:grid;gap:6px}
+.sbar .inp{border-radius:12px;height:50px}
+.sbar .btn{height:50px;padding:0 28px;background:var(--navy);color:#fff;border:0;font-weight:800}
+/* section heads */
+.s2{padding:72px 0}.s2.tint{background:var(--stone)}
+.s2 .hd{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}
+.s2 .eyebrow{font:800 13px/1 var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--go);margin:0 0 10px}
+.s2 h2{font:800 clamp(30px,3vw,44px)/1.08 var(--head)}
+.pill-link{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--navy);color:var(--navy);border-radius:999px;padding:11px 20px;font:800 15px/1 var(--head);text-decoration:none;white-space:nowrap}
+.pill-link:hover{background:var(--navy);color:#fff}
+/* cards */
+.cards{gap:20px!important}
+.card.c2{border:1px solid #e6eaee;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(16,31,50,.04);transition:box-shadow .2s,transform .2s;display:flex;flex-direction:column}
+.card.c2:hover{box-shadow:0 18px 40px -22px rgba(16,31,50,.45);transform:translateY(-2px)}
+.c2 .ph{position:relative;aspect-ratio:4/3;background:#eef2f4;border-radius:0}
+.c2 .ph img,.c2 .ph svg{width:100%;height:100%;object-fit:cover}
+.c2 .chips{position:absolute;inset:12px 12px auto 12px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.c2 .chip{font:800 12px/1 var(--head);border-radius:999px;padding:7px 10px;background:#fff;color:var(--navy)}
+.c2 .chip.off{background:var(--mint);color:var(--navy)}
+.c2 .chip.sold{background:#B3122E;color:#fff}.c2 .chip.res{background:#E8A317;color:#1d1300}
+.c2 .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.c2 h3{font:800 19px/1.2 var(--head);margin:0}.c2 h3 a{text-decoration:none}.c2 h3 a::after{content:"";position:absolute;inset:0}
+.c2{position:relative}
+.c2 .trim{color:#5c6b7c;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px}
+.c2 .tg{display:flex;flex-wrap:wrap;gap:6px}
+.c2 .tg span{font:700 12px/1 var(--head);background:#F1F4F6;color:#33475c;border-radius:999px;padding:7px 10px}
+.c2 .tg .mot{background:var(--mint-soft);color:#05574f}
+.c2 .pr{display:flex;align-items:baseline;justify-content:space-between;margin-top:auto;padding-top:6px}
+.c2 .pr b{font:800 28px/1 var(--head);color:var(--navy)}
+.c2 .pr s{color:#7b8794;font-size:14px;margin-right:6px}
+.c2 .pr small{color:#5c6b7c;font-size:13px}
+.c2 .vb{display:block;text-align:center;background:var(--mint-soft);color:var(--navy);border-radius:999px;padding:12px;font:800 15px/1 var(--head);position:relative;z-index:1;text-decoration:none}
+.c2.is-sold .ph{filter:grayscale(.35)}
+/* budget tiles */
+.budget{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.budget a{display:block;border-radius:20px;background:#fff;border:1px solid #e3e8ec;padding:20px;text-decoration:none;color:var(--navy);transition:.2s}
+.budget a:hover{border-color:var(--navy);transform:translateY(-2px)}
+.budget small{display:block;font:800 12px/1 var(--head);letter-spacing:.08em;color:#5c6b7c}
+.budget b{display:block;font:800 34px/1.1 var(--head);margin:8px 0 4px}
+.budget span{font-size:14px;color:#5c6b7c}
+/* value my car */
+.val{background:var(--navy);color:#fff;border-radius:28px;padding:44px;display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.val h2{color:#fff}.val p{color:#cfdae6}
+.val ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;color:#e6eef5}.val li::before{content:"✓";color:var(--mint);font-weight:800;margin-right:10px}
+.val form{background:#fff;border-radius:20px;padding:20px;display:grid;gap:12px}
+.val form label{color:#46566a;font:700 13px/1.2 var(--head);display:grid;gap:6px}
+.val .plate{height:60px;font-size:26px;border-radius:12px}
+.val .btn{height:54px;background:var(--mint)!important;color:var(--navy)!important;border:0!important;font-weight:800}
+/* why */
+.why2{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.why2 div{background:#fff;border-radius:22px;padding:26px;border:1px solid #e6eaee}
+.why2 .ic{width:46px;height:46px;border-radius:14px;background:var(--mint-soft);color:var(--go);display:grid;place-items:center;margin-bottom:14px}
+.why2 .ic svg{width:24px;height:24px}
+.why2 h3{font:800 20px/1.2 var(--head);margin:0 0 8px}.why2 p{margin:0;color:#4b5b6c;font-size:16px}
+/* talk */
+.talk{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.talk a{display:block;border-radius:22px;padding:24px;background:var(--stone);text-decoration:none;color:var(--navy)}
+.talk a:hover{background:var(--mint-soft)}
+.talk h3{font:800 20px/1.2 var(--head);margin:8px 0 4px}.talk p{margin:0;color:#4b5b6c}.talk b{display:block;margin-top:12px;font:800 17px/1 var(--head)}
+.val .pxq{grid-template-columns:1fr}.val .pxq .err{color:#a12a2a}
+.talk svg{width:28px;height:28px;color:var(--go)}
+.h2v .ctas .btn svg{width:20px}
+.c2 .ph .soonart,.c2 .ph>svg{display:block}
+@media (max-width:980px){.h2v .wrap{grid-template-columns:1fr;gap:28px;padding-top:36px}.h2v figure img{aspect-ratio:4/3}.h2v .float{left:12px;bottom:12px}.sbar form{grid-template-columns:1fr}.budget{grid-template-columns:repeat(2,1fr)}.val{grid-template-columns:1fr;padding:26px}.why2,.talk{grid-template-columns:1fr}.s2{padding:52px 0}.s2 .hd{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
+<div class="promo"><div class="wrap"><b>New</b><span>Every car on the forecourt with real photos, clear prices and no admin fees</span><a href="#used-cars">See the cars &rarr;</a></div></div>
 <div class="demo" role="note" id="demobar" hidden>Test copy of the website: forms here are not sent.</div>
 <header class="top">
   <div class="wrap bar">
@@ -1162,14 +1259,18 @@ const MotBadge=v=>v.mot?`<span class="wb">MOT until ${esc(v.mot)}</span>`:/^No c
 const motLink=v=>CONFIG.motCheckUrl+(v.plate?`?registration=${encodeURIComponent(v.plate.replace(/\s/g,""))}`:"");
 const statusTag=v=>v.status==="reserved"?`<span class="tag res">Reserved</span>`:v.status==="sold"?`<span class="tag sold">Sold</span>`:"";
 function VehicleCard(v){
- return `<article class="card rv${v.status==="sold"?" is-sold":""}">
-  <div class="ph">${pic(v)}${redRib(v)}<div class="tags">${["sold","reserved"].includes(v.status)?"":statusTag(v)}</div>${v.status==="sold"?`<div class="soldband" aria-hidden="true">Sold</div>`:v.status==="reserved"?`<div class="soldband resband" aria-hidden="true">Reserved</div>`:`<div class="soldband avband" aria-hidden="true">Available</div>`}</div>
-  <div class="body">
+ const sold=v.status==="sold",res=v.status==="reserved";
+ const chipL=sold?`<span class="chip sold">Sold</span>`:res?`<span class="chip res">Reserved</span>`:cut(v)?`<span class="chip off">£${(v.was-v.price).toLocaleString("en-GB")} off</span>`:`<span class="chip">Available</span>`;
+ const chipR=v.mot&&!sold?`<span class="chip">MOT ${esc(v.mot)}</span>`:"";
+ const price=sold?`<b>Sold</b>`:`<span>${cut(v)?`<s>${gbp(v.was)}</s>`:""}<b>${vprice(v)}</b></span>`;
+ return `<article class="card c2${sold?" is-sold":""}">
+  <div class="ph">${pic(v)}<div class="chips">${chipL}${chipR}</div></div>
+  <div class="bd">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
-   <div class="foot"><div class="price${v.price?"":" poa"}">${v.status==="sold"?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}</div>${saveTag(v)}
-   ${v.trim?`<div class="variant">${esc(v.trim)}</div>`:""}
-   <div class="specs"><span>${esc(v.reg)}</span>${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}</div>
-   ${v.status==="sold"?`<span class="view">View car ${ICON.arrow}</span>`:`<button type="button" class="btn enqbtn" data-enq="${esc(v.id)}">${ICON.chat} Enquire now</button>`}
+   ${v.trim?`<div class="trim">${esc(v.trim)}</div>`:""}
+   <div class="tg">${v.year?`<span>${esc(v.year)}</span>`:""}${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}</div>
+   <div class="pr">${price}<small>${esc(v.reg||"")}</small></div>
+   <a class="vb" href="#car-${vSlug(v)}" tabindex="-1" aria-hidden="true">View car</a>
   </div></article>`}
 const WishCard=()=>`<article class="card wish"><div class="body"><h3>Looking for something else?</h3><p>New cars arrive regularly. Tell us your budget and what you need, and we'll message you when something suitable comes in.</p><div class="wbtns">${CONFIG.whatsapp?`<a class="btn btn-wa" href="https://wa.me/${CONFIG.whatsapp}">${ICON.chat} WhatsApp us</a>`:""}<a class="btn btn-ghost-light" href="#contact">Send a message</a></div></div></article>`;
 const stars=n=>`<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`;
@@ -1345,33 +1446,24 @@ PAGES.home=()=>{
  const chip=(href,label,c)=>c?`<a class="qchip" href="#${href}">${esc(label)}<small>${c}</small></a>`:"";
  const under=m=>live.filter(v=>v.price&&v.price<=m).length;
  return `
- <section class="hero" aria-labelledby="h1">
-  <img class="hbg" src="${isrc("/images/hero-forecourt.jpg",1600)}" ${CDN?`srcset="${[640,1024,1600].map(x=>`${isrc("/images/hero-forecourt.jpg",x)} ${x}w`).join(", ")}" sizes="100vw"`:""} alt="" fetchpriority="high" decoding="async">
-  <span class="hlabel">Illustration</span>
-  <div class="wrap hin">
-   <div class="htxt">
-    <p class="kick">${ICON.pin}<span>Ramsden Road, Hereford</span></p>
-    <h1 id="h1">Affordable used cars in Hereford</h1>
-    <p class="sub">Honest everyday cars from £500 to £5,000. Clear prices, no admin fees, and every fault we know about written down.</p>
-    <div class="reach"><a class="btn btn-go" href="#used-cars">Browse cars</a>${waBtn("WhatsApp us","","btn-wa")}</div>
-    <p class="loc">Viewings by appointment · Call ${contactLine("phone")}</p>
-   </div>
-   <form class="qsearch" id="qs" role="search" aria-label="Find a car">
-    <h2>Find your next car</h2>
-    <label class="f" for="qs-make">Make<select class="inp" id="qs-make"><option value="">Any make</option>${mk.map(m=>`<option value="${slug(m)}">${esc(m)} (${live.filter(v=>v.make===m).length})</option>`).join("")}</select></label>
-    <label class="f" for="qs-max">Max price<select class="inp" id="qs-max"><option value="">Any price</option>${[1000,1500,2000,3000,5000].map(p=>`<option value="${p}">${gbp(p)}</option>`).join("")}</select></label>
-    <button class="btn btn-go btn-block" type="submit" id="qs-go">${ICON.search} Show ${n} car${n===1?"":"s"}</button>
-    <div class="qchips">${chip("used-cars--pmax-1500","Under £1,500",under(1500))}${bodies.map(b=>chip("used-cars--body-"+slug(b),b,live.filter(v=>v.body===b).length)).join("")}${fuels.map(f=>chip("used-cars--fuel-"+slug(f),f,live.filter(v=>v.fuel===f).length)).join("")}</div>
-   </form>
+ <section class="h2v" aria-labelledby="h1"><div class="wrap">
+  <div>
+   <p class="kk">Ramsden Road, Hereford HR2 6RQ</p>
+   <h1 id="h1">Used cars from <mark>£500 to £5,000</mark></h1>
+   <p class="sub">Every car on our Hereford forecourt with real photos, one clear price and every fault we know about written down. No admin fees.</p>
+   <div class="ctas"><a class="btn b1" href="#used-cars">View all ${n} car${n===1?"":"s"}</a>${waBtn("WhatsApp us","","b2")}</div>
+   <p class="small">Viewings by appointment · Call ${contactLine("phone")}</p>
   </div>
- </section>
-
- <div class="tstrip"><div class="wrap"><ul>
-  <li>${ICON.check}<span>No admin fees</span></li>
-  <li>${ICON.doc}<span>Every known fault listed</span></li>
-  <li>${ICON.wrench}<span>${CONFIG.aftercare.days}-day goodwill look-over</span></li>
-  <li>${ICON.swap}<span>Part exchange welcome</span></li>
- </ul></div></div>
+  <figure><img src="${isrc("/images/site-forecourt-1200.jpg",1200)}" ${CDN?`srcset="${[600,900,1200].map(x=>`${isrc("/images/site-forecourt-1200.jpg",x)} ${x}w`).join(", ")}" sizes="(max-width:980px) 100vw, 45vw"`:""} alt="The Motorwise Hereford forecourt on Ramsden Road with cars for sale" fetchpriority="high" decoding="async">
+   <figcaption class="float"><strong>${n}</strong><span>cars in stock<br>right now</span></figcaption></figure>
+ </div></section>
+ <div class="sbar"><div class="wrap">
+  <form id="qs" role="search" aria-label="Find a car">
+   <label for="qs-make">Make<select class="inp" id="qs-make"><option value="">Any make</option>${mk.map(m=>`<option value="${slug(m)}">${esc(m)} (${live.filter(v=>v.make===m).length})</option>`).join("")}</select></label>
+   <label for="qs-max">Max price<select class="inp" id="qs-max"><option value="">Any price</option>${[1000,1500,2000,3000,5000].map(p=>`<option value="${p}">${gbp(p)}</option>`).join("")}</select></label>
+   <button class="btn" type="submit" id="qs-go">${ICON.search} Show ${n} car${n===1?"":"s"}</button>
+  </form>
+ </div></div>
 
  ${!eventLive()&&live.some(cut)?(()=>{const deals=live.filter(cut).sort((a,b)=>(b.was-b.price)-(a.was-a.price));return `
  <section class="reduced" aria-labelledby="rdh"><div class="wrap">
@@ -1385,28 +1477,34 @@ PAGES.home=()=>{
   ${Grid(pick)}
   <div class="xfoot"><a class="btn btn-go" href="#used-cars">See every car</a>${waBtn("Reserve on WhatsApp","","btn-wa")}<span>${esc(EVENT.small||"")}</span></div>
  </div></section>`})():""}
- <section class="sec" aria-labelledby="inh"><div class="wrap">
-  <div class="shead"><div><h2 id="inh">In stock now</h2><p class="lede">Fresh on the yard. Prices include everything, with nothing added on.</p></div>${n?`<a class="arrow" href="#used-cars">See all ${n} cars ${ICON.arrow}</a>`:""}</div>
+ <section class="s2" aria-labelledby="inh"><div class="wrap">
+  <div class="hd"><h2 id="inh">In stock now</h2>${n?`<a class="pill-link" href="#used-cars">See all ${n} cars ${ICON.arrow}</a>`:""}</div>
   ${Grid(shown.slice(0,8))}
  </div></section>
+ <section class="s2 tint" aria-labelledby="bgh"><div class="wrap">
+  <div class="hd"><h2 id="bgh">Shop by budget</h2></div>
+  <div class="budget">${[1000,1500,2000,3000,5000].map(m=>`<a href="#used-cars--pmax-${m}"><small>UP TO</small><b>${gbp(m)}</b><span>${under(m)} car${under(m)===1?"":"s"}</span></a>`).join("")}</div>
+ </div></section>
 
- <section class="sec px" aria-labelledby="pxh"><div class="wrap"><div class="pxgrid">
-  <div><h2 id="pxh">What's your car worth?</h2><p class="lede">Sell it to us or part exchange it against one of ours. You don't have to buy anything. Had a quote from We Buy Any Car or Motorway? Send it over and we'll aim to beat it.</p></div>
+ <section class="s2" aria-labelledby="pxh"><div class="wrap"><div class="val">
+  <div><h2 id="pxh">What's your car worth?</h2><p class="lede" style="margin-top:12px">Sell it to us or part exchange it against one of ours. You don't have to buy anything.</p>
+   <ul><li>Quote back the same day</li><li>We'll aim to beat a We Buy Any Car or Motorway quote</li><li>Paid by bank transfer when we collect</li></ul></div>
   <form class="pxq" id="pxq" novalidate>
-   <label class="sr" for="pxq-reg">Your registration</label>
-   <input class="inp plate" id="pxq-reg" data-rule="reg" aria-describedby="pxq-reg-err" placeholder="ENTER REG" autocomplete="off">
-   <button class="btn btn-go" type="submit">Get a quote</button>
+   <label for="pxq-reg">Your registration<input class="inp plate" id="pxq-reg" data-rule="reg" aria-describedby="pxq-reg-err" placeholder="ENTER REG" autocomplete="off"></label>
+   <button class="btn" type="submit">Get my quote</button>
    <span class="err" id="pxq-reg-err"></span>
   </form>
  </div></div></section>
 
- <section class="sec stone" aria-labelledby="why"><div class="wrap">
-  <h2 id="why">Why buy from Motorwise</h2>
-  <div class="pillars">
-   <div>${ICON.hand}<h3>Local and independent</h3><p>A small Hereford dealer. You deal with the people who bought and checked the car.</p></div>
-   <div>${ICON.doc}<h3>Nothing hidden</h3><p>Every fault we know about is on the listing, so there are no surprises when you visit.</p></div>
-   <div>${ICON.check}<h3>One clear price</h3><p>The price you see is the price you pay. No admin or preparation fees.</p></div>
-   <div>${ICON.wrench}<h3>${CONFIG.aftercare.days}-day look-over</h3><p>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. A goodwill check, not a warranty.</p></div>
+ <section class="s2 tint" aria-labelledby="why"><div class="wrap">
+  <div class="hd"><h2 id="why">Why buy from Motorwise</h2></div>
+  <div class="why2">
+   <div><span class="ic">${ICON.check}</span><h3>One clear price</h3><p>The price you see is the price you pay. No admin or preparation fees.</p></div>
+   <div><span class="ic">${ICON.doc}</span><h3>Every known fault listed</h3><p>Anything we know about is on the listing, so there are no surprises when you visit.</p></div>
+   <div><span class="ic">${ICON.wrench}</span><h3>${CONFIG.aftercare.days}-day look-over</h3><p>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. A goodwill check, not a warranty.</p></div>
+   <div><span class="ic">${ICON.swap}</span><h3>Part exchange welcome</h3><p>Bring your old car along. We'll value it against the one you want.</p></div>
+   <div><span class="ic">${ICON.hand}</span><h3>Local and independent</h3><p>You deal with the people who bought and checked the car, on Ramsden Road.</p></div>
+   <div><span class="ic">${ICON.pin}</span><h3>Viewings that suit you</h3><p>Book a time and the car is ready and waiting when you arrive.</p></div>
   </div>
  </div></section>
 
@@ -1426,6 +1524,14 @@ PAGES.home=()=>{
   ${REVIEWS.length?ReviewsMarquee():""}
  </div></section>
 
+ <section class="s2" aria-labelledby="tk"><div class="wrap">
+  <div class="hd"><h2 id="tk">Talk to us</h2></div>
+  <div class="talk">
+   <a href="${waHref()}" target="_blank" rel="noopener">${ICON.chat}<h3>WhatsApp</h3><p>Questions, photos, viewings. The quickest way to reach us.</p><b>${esc(CONFIG.phone)}</b></a>
+   <a href="tel:${CONFIG.phone.replace(/\s/g,"")}">${ICON.phone||ICON.chat}<h3>Phone</h3><p>Ring us about any car, or to book a viewing.</p><b>${esc(CONFIG.phone)}</b></a>
+   <a href="#part-exchange">${ICON.swap}<h3>Sell your car</h3><p>Send your reg and mileage for a quote.</p><b>Get a quote</b></a>
+  </div>
+ </div></section>
  <section class="sec navy" aria-labelledby="fu"><div class="wrap findus">
   <div><h2 id="fu">Find us</h2><p>Ramsden Road, Hereford ${esc(CONFIG.address.postcode)}. The cars are in the parking bays behind the fence. Viewings are by appointment, so please message or call before you come.</p>
    <div class="reach"><a class="btn btn-go" href="${CONFIG.mapsUrl}" target="_blank" rel="noopener noreferrer">${ICON.pin} Get directions</a>${waBtn("WhatsApp us")}</div></div>
