@@ -969,11 +969,68 @@ header.top .hwa{background:var(--navy)!important;color:#fff!important;border-col
 .h2v .ctas .btn svg{width:20px}
 .c2 .ph .soonart,.c2 .ph>svg{display:block}
 @media (max-width:980px){.h2v .wrap{grid-template-columns:1fr;gap:28px;padding-top:36px}.h2v figure img{aspect-ratio:4/3}.h2v .float{left:12px;bottom:12px}.sbar form{grid-template-columns:1fr}.budget{grid-template-columns:repeat(2,1fr)}.val{grid-template-columns:1fr;padding:26px}.why2,.talk{grid-template-columns:1fr}.s2{padding:52px 0}.s2 .hd{flex-direction:column;align-items:flex-start}}
+
+/* v2.1 warranty, MOT, mobile */
+.promo img{border-radius:50%}.promo .ps{display:none}
+.c2 .wstrip{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:7px;background:rgba(16,31,50,.92);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font:800 12px/1 var(--head)}
+.c2 .wstrip .wabadge{width:26px;height:26px;border-radius:50%}
+.c2 .assure{display:flex;flex-wrap:wrap;gap:6px 14px;font:700 13px/1.2 var(--head);color:#33475c}
+.c2 .assure span{display:inline-flex;align-items:center;gap:5px}
+.c2 .assure svg{width:15px;height:15px;color:var(--go);flex:none}
+.c2 .assure .ok{color:#05574f}
+.wb.fresh{background:var(--mint-soft)!important;color:#05574f!important}
+a.wb.ask{text-decoration:underline}
+.wbox.wa{align-items:flex-start;background:var(--mint-soft);border-color:transparent}
+.wbox.wa .wabadge{width:52px;height:52px;flex:none;border-radius:50%}
+.wband .wapanel{display:grid;grid-template-columns:auto 1fr auto;gap:32px;align-items:center;background:#0f4f7a;color:#fff;border-radius:28px;padding:36px 40px}
+.wband h2{color:#fff}.wband p{color:#dbe8f3;margin:10px 0 0;max-width:56ch}
+.wband .waacts{display:flex;flex-direction:column;gap:10px}
+.wband .b1{background:#fff!important;color:#0f4f7a!important;border:0!important;font-weight:800}
+.wband .b2{background:transparent!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.6)!important;font-weight:800}
+@media (max-width:980px){.wband .wapanel{grid-template-columns:1fr;text-align:left;padding:26px;gap:18px}.wband .wapanel>img{width:84px;height:84px}}
+@media (max-width:640px){
+ .promo{font-size:13px;padding:8px 12px}.promo .pl{display:none}.promo .ps{display:inline}
+ .wrap{padding-left:16px;padding-right:16px}
+ .h2v .wrap{padding-top:28px;padding-bottom:28px;gap:22px}
+ .h2v .kk{font-size:13px;margin-bottom:10px}
+ .h2v h1{font-size:40px}
+ .h2v h1 mark{border-radius:10px}
+ .h2v .sub{font-size:16.5px;margin:16px 0 20px}
+ .h2v .ctas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .h2v .ctas .btn{justify-content:center;min-height:52px;padding:0 12px;font-size:15px}
+ .h2v .small{font-size:14px;margin-top:14px}
+ .h2v figure img{aspect-ratio:16/11;border-radius:20px}
+ .h2v .float{padding:10px 14px;border-radius:14px;font-size:13px}.h2v .float strong{font-size:22px}
+ .sbar{margin-top:-20px}
+ .sbar form{grid-template-columns:1fr 1fr;padding:12px;gap:10px;border-radius:18px}
+ .sbar .btn{grid-column:1/-1;height:52px}
+ .sbar .inp{height:48px}
+ .s2{padding:44px 0}
+ .s2 .hd{flex-direction:row;align-items:center;margin-bottom:18px}
+ .s2 h2,.s2 .hd h2{font-size:28px}
+ .pill-link{padding:9px 14px;font-size:14px}
+ .s2 .cards,.reduced .cards,.xsale .cards{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:12px!important;margin:0 -16px!important;padding:4px 16px 12px!important;scrollbar-width:none;width:auto!important;max-width:none!important}
+ .s2 .cards::-webkit-scrollbar,.reduced .cards::-webkit-scrollbar{display:none}
+ .s2 .cards>.card,.reduced .cards>.card,.xsale .cards>.card{flex:0 0 84%;scroll-snap-align:start}
+ .c2 .bd{padding:14px 14px 16px;gap:9px}
+ .c2 .pr b{font-size:25px}
+ .budget{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 8px;scroll-padding-inline:16px;scroll-snap-type:x mandatory;scrollbar-width:none}
+ .budget a{flex:0 0 40%;scroll-snap-align:start;padding:16px}
+ .budget b{font-size:26px}
+ .val{padding:22px;border-radius:22px;gap:20px}
+ .why2{grid-template-columns:1fr 1fr;gap:10px}
+ .why2 div{padding:16px;border-radius:18px}
+ .why2 .ic{width:38px;height:38px;border-radius:12px;margin-bottom:10px}
+ .why2 h3{font-size:16px}.why2 p{font-size:14px;line-height:1.45}
+ .talk{gap:10px}.talk a{padding:18px}
+ .fab{height:52px;width:52px;padding:0;justify-content:center}.fab span{display:none}
+ .wband .waacts{display:grid;grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
-<div class="promo"><div class="wrap"><b>New</b><span>Every car on the forecourt with real photos, clear prices and no admin fees</span><a href="#used-cars">See the cars &rarr;</a></div></div>
+<div class="promo"><div class="wrap"><img src="/images/brand/warranty-assist-approved.png" width="22" height="22" alt=""><span class="pl">3-month warranty on every car over £1,500 · Warranty Assist approved dealer</span><span class="ps">3-month warranty over £1,500</span><a href="#used-cars">See the cars &rarr;</a></div></div>
 <div class="demo" role="note" id="demobar" hidden>Test copy of the website: forms here are not sent.</div>
 <header class="top">
   <div class="wrap bar">
@@ -1025,10 +1082,11 @@ const CONFIG = {
   hours: [["Viewings","By appointment only"]],
   siteUrl: "https://motorwisehereford.co.uk",
   priceRange: [500, 5000],
-  features: { finance:false, deposits:false, reviews:true, valuationApi:false, warranty:false, demoAdmin:false },
-  aftercare: { days: 14 },   // goodwill look-over, NOT a warranty
+  features: { finance:false, deposits:false, reviews:true, valuationApi:false, warranty:true, demoAdmin:false },
+  aftercare: { days: 14 },   // goodwill look-over on cars without the warranty
+  warranty: { months: 3, over: 1500, provider: "Warranty Assist", url: "https://www.warrantyassist.co.uk", badge: "/images/brand/warranty-assist-approved.png" },
   motCheckUrl: "https://www.gov.uk/check-mot-history",
-  googleReviews: null, // paste the Google Business Profile review link here to show the reviews section
+  googleReviews: "https://g.page/r/Cb1zCJw8vho-ECE/review",
   pricePolicy: "The price shown is the price you pay. There are no admin or preparation fees added on."
 };
 
@@ -1065,6 +1123,25 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB");
 const vprice=v=>v.price?gbp(v.price):"Call for price";
+/* Warranty: cars priced over £1,500 come with a 3-month Warranty Assist warranty as standard. */
+const hasWarranty=v=>!!(v&&v.price&&v.price>CONFIG.warranty.over);
+const wMonths=()=>CONFIG.warranty.months;
+const WA_BADGE=(sz=44)=>`<img class="wabadge" src="${CONFIG.warranty.badge}" width="${sz}" height="${sz}" alt="Warranty Assist approved dealer" loading="lazy">`;
+/* MOT: date from motFull, mot or the MOT note. Under 3 months left (or none) = sold with a fresh 12-month MOT. */
+const MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
+function motInfo(v){
+ const notes=v.motNotes||"";
+ if(/^No current MOT/i.test(notes))return {fresh:true,label:"12 months MOT",long:"No current MOT, so it will be sold with a new 12-month MOT."};
+ const src=[v.motFull,v.mot,(notes.match(/until\s+((?:\d{1,2}\s+)?[A-Za-z]+\s+\d{4})/i)||[])[1]].find(Boolean);
+ if(!src)return null;
+ const m=String(src).trim().match(/(?:(\d{1,2})\s+)?([A-Za-z]+)\s+(\d{4})$/);if(!m)return {fresh:false,label:"MOT until "+src,long:"MOT until "+src+"."};
+ const mi=MONTHS.indexOf(m[2].toLowerCase());if(mi<0)return {fresh:false,label:"MOT until "+src,long:"MOT until "+src+"."};
+ const exp=m[1]?new Date(+m[3],mi,+m[1]):new Date(+m[3],mi+1,0);
+ const left=(exp-new Date())/864e5/30.44;
+ const nice=m[2][0].toUpperCase()+m[2].slice(1).toLowerCase()+" "+m[3];
+ if(left<3)return {fresh:true,label:"12 months MOT",long:`The current MOT runs out ${m[1]?m[1]+" ":""}${nice}, so it will be sold with a new 12-month MOT.`};
+ return {fresh:false,label:"MOT until "+nice,long:`MOT until ${m[1]?m[1]+" ":""}${nice}.`};
+}
 let EVENT=null;
 const eventLive=()=>!!(EVENT&&EVENT.ends&&new Date(EVENT.ends)>new Date()&&(!EVENT.starts||new Date(EVENT.starts)<=new Date()));
 const cut=v=>v.status!=="sold"&&v.was&&v.price&&v.was>v.price;
@@ -1216,7 +1293,7 @@ $("#footer").innerHTML=`<div class="wrap"><div class="fg">
  <div><h4>Contact</h4><ul><li>${contactLine("phone")}</li><li>${contactLine("email")}</li><li>${contactLine("address")}</li><li>Viewings by appointment only</li><li><a href="https://whatsapp.com/channel/0029VbDz4f29Bb687SOpeq1y" target="_blank" rel="noopener">New stock first: our WhatsApp channel</a></li></ul></div>
 </div>
 <div class="legal"><div style="display:flex;flex-wrap:wrap;gap:8px 20px"><a href="#privacy">Privacy policy</a><a href="#cookies">Cookie policy</a><a href="#terms">Terms of sale</a><a href="#buying-with-confidence">Your rights</a><a href="#legal">Legal notices</a><a href="/desk/" rel="nofollow">Staff login</a>${CONFIG.features.demoAdmin?`<a href="#stock-admin">Stock admin (demo)</a>`:""}</div>
-<p style="margin:8px 0 0">${esc(CONFIG.legalName)}, ${esc(Object.values(CONFIG.address).join(", "))}. ${CONFIG.companyNumber?`Registered in England and Wales, company number ${esc(CONFIG.companyNumber)}.`:"Company registration details will be shown here once confirmed."} Our cars are sold without a warranty. Your statutory rights under the Consumer Rights Act 2015 are not affected. We do not currently offer or arrange finance.</p>
+<p style="margin:8px 0 0">${esc(CONFIG.legalName)}, ${esc(Object.values(CONFIG.address).join(", "))}. ${CONFIG.companyNumber?`Registered in England and Wales, company number ${esc(CONFIG.companyNumber)}.`:"Company registration details will be shown here once confirmed."} Cars priced over £${CONFIG.warranty.over.toLocaleString("en-GB")} come with a ${CONFIG.warranty.months}-month ${CONFIG.warranty.provider} warranty; cars at £${CONFIG.warranty.over.toLocaleString("en-GB")} or under are sold without a warranty. Your statutory rights under the Consumer Rights Act 2015 are not affected. We do not currently offer or arrange finance.</p>
 <p style="margin:0">© ${new Date().getFullYear()} ${esc(CONFIG.legalName)}.</p></div></div>`;
 
 /* ============================================================
@@ -1255,20 +1332,21 @@ const PRICES=[500,1000,1500,2000,2500,3000,4000,5000];
 /* ============================================================
    5. COMPONENTS
    ============================================================ */
-const MotBadge=v=>v.mot?`<span class="wb">MOT until ${esc(v.mot)}</span>`:/^No current MOT/.test(v.motNotes||"")?`<span class="wb nomot">No current MOT</span>`:"";
+const MotBadge=v=>{const m=motInfo(v);return m?`<span class="wb${m.fresh?" fresh":""}">${esc(m.label)}</span>`:`<a class="wb ask" href="${motLink(v)}" target="_blank" rel="noopener">MOT history</a>`};
 const motLink=v=>CONFIG.motCheckUrl+(v.plate?`?registration=${encodeURIComponent(v.plate.replace(/\s/g,""))}`:"");
 const statusTag=v=>v.status==="reserved"?`<span class="tag res">Reserved</span>`:v.status==="sold"?`<span class="tag sold">Sold</span>`:"";
 function VehicleCard(v){
  const sold=v.status==="sold",res=v.status==="reserved";
  const chipL=sold?`<span class="chip sold">Sold</span>`:res?`<span class="chip res">Reserved</span>`:cut(v)?`<span class="chip off">£${(v.was-v.price).toLocaleString("en-GB")} off</span>`:`<span class="chip">Available</span>`;
- const chipR=v.mot&&!sold?`<span class="chip">MOT ${esc(v.mot)}</span>`:"";
+ const mi=motInfo(v),chipR="";
  const price=sold?`<b>Sold</b>`:`<span>${cut(v)?`<s>${gbp(v.was)}</s>`:""}<b>${vprice(v)}</b></span>`;
  return `<article class="card c2${sold?" is-sold":""}">
-  <div class="ph">${pic(v)}<div class="chips">${chipL}${chipR}</div></div>
+  <div class="ph">${pic(v)}<div class="chips">${chipL}${chipR}</div>${!sold&&hasWarranty(v)?`<div class="wstrip">${WA_BADGE(30)}<span>${wMonths()}-month warranty included</span></div>`:""}</div>
   <div class="bd">
    <h3><a href="#car-${vSlug(v)}">${esc(title(v))}</a></h3>
    ${v.trim?`<div class="trim">${esc(v.trim)}</div>`:""}
    <div class="tg">${v.year?`<span>${esc(v.year)}</span>`:""}${v.mileage!=null?`<span>${miles(v.mileage,v.mileageApprox)}</span>`:""}${v.trans?`<span>${esc(v.trans)}</span>`:""}${v.fuel?`<span>${esc(v.fuel)}</span>`:""}</div>
+   ${sold?"":`<div class="assure"><span class="${mi&&mi.fresh?"ok":""}">${ICON.check}${mi?esc(mi.label):"MOT details on request"}</span>${hasWarranty(v)?`<span class="ok">${ICON.check}${wMonths()}-month warranty</span>`:`<span>${ICON.check}${CONFIG.aftercare.days}-day look-over</span>`}</div>`}
    <div class="pr">${price}<small>${esc(v.reg||"")}</small></div>
    <a class="vb" href="#car-${vSlug(v)}" tabindex="-1" aria-hidden="true">View car</a>
   </div></article>`}
@@ -1435,7 +1513,7 @@ const setMeta=(t,d)=>{document.title=t?`${t} | ${CONFIG.legalName}`:`${CONFIG.le
 
 /* ---------- HOME ---------- */
 const FAQ=[
- ["Warranty","Do your cars come with a warranty?",`No. Our cars are £500 to £5,000 and sold without a warranty. If something goes wrong in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. That's a goodwill check, not a promise of a free repair, and your legal rights still apply.`],
+ ["Warranty","Do your cars come with a warranty?",`Every car priced over £${CONFIG.warranty.over.toLocaleString("en-GB")} comes with a ${CONFIG.warranty.months}-month ${CONFIG.warranty.provider} warranty as standard. We're a ${CONFIG.warranty.provider} approved dealer. Cars at £${CONFIG.warranty.over.toLocaleString("en-GB")} or under come with our ${CONFIG.aftercare.days}-day goodwill look-over instead. Your legal rights apply to every car.`],
  ["Faults","How do I know what's wrong with a car?","Every car's page lists the faults we know about. Ask us anything else before you come, and look the car over properly when you visit."],
  ["Viewings","Can I just turn up?",`Viewings are by appointment, so someone is there and the car is ready. Book on the car's page, or call or WhatsApp us.`],
  ["Selling","Will you buy my car if I don't buy one?","Yes. Send us the details and we'll give you a quote, whether you're buying from us or not. If you've had a quote from We Buy Any Car or Motorway, tell us and we'll aim to beat it."]];
@@ -1450,7 +1528,7 @@ PAGES.home=()=>{
   <div>
    <p class="kk">Ramsden Road, Hereford HR2 6RQ</p>
    <h1 id="h1">Used cars from <mark>£500 to £5,000</mark></h1>
-   <p class="sub">Every car on our Hereford forecourt with real photos, one clear price and every fault we know about written down. No admin fees.</p>
+   <p class="sub">Every car on our Hereford forecourt with real photos, one clear price and no admin fees. Cars over £1,500 come with a 3-month warranty as standard.</p>
    <div class="ctas"><a class="btn b1" href="#used-cars">View all ${n} car${n===1?"":"s"}</a>${waBtn("WhatsApp us","","b2")}</div>
    <p class="small">Viewings by appointment · Call ${contactLine("phone")}</p>
   </div>
@@ -1486,6 +1564,11 @@ PAGES.home=()=>{
   <div class="budget">${[1000,1500,2000,3000,5000].map(m=>`<a href="#used-cars--pmax-${m}"><small>UP TO</small><b>${gbp(m)}</b><span>${under(m)} car${under(m)===1?"":"s"}</span></a>`).join("")}</div>
  </div></section>
 
+ <section class="s2 wband" aria-labelledby="wah"><div class="wrap"><div class="wapanel">
+  <img src="${CONFIG.warranty.badge}" width="120" height="120" alt="Warranty Assist approved dealer">
+  <div><h2 id="wah">${wMonths()}-month warranty, included</h2><p>Every car we sell over £${CONFIG.warranty.over.toLocaleString("en-GB")} comes with a ${wMonths()}-month ${CONFIG.warranty.provider} warranty at no extra cost. We're a ${CONFIG.warranty.provider} approved dealer, and longer cover is available. Just ask.</p></div>
+  <div class="waacts"><a class="btn b1" href="#used-cars--pmin-1501">See cars with a warranty</a><a class="btn b2" href="${CONFIG.warranty.url}" target="_blank" rel="noopener">About ${CONFIG.warranty.provider}</a></div>
+ </div></div></section>
  <section class="s2" aria-labelledby="pxh"><div class="wrap"><div class="val">
   <div><h2 id="pxh">What's your car worth?</h2><p class="lede" style="margin-top:12px">Sell it to us or part exchange it against one of ours. You don't have to buy anything.</p>
    <ul><li>Quote back the same day</li><li>We'll aim to beat a We Buy Any Car or Motorway quote</li><li>Paid by bank transfer when we collect</li></ul></div>
@@ -1501,10 +1584,10 @@ PAGES.home=()=>{
   <div class="why2">
    <div><span class="ic">${ICON.check}</span><h3>One clear price</h3><p>The price you see is the price you pay. No admin or preparation fees.</p></div>
    <div><span class="ic">${ICON.doc}</span><h3>Every known fault listed</h3><p>Anything we know about is on the listing, so there are no surprises when you visit.</p></div>
-   <div><span class="ic">${ICON.wrench}</span><h3>${CONFIG.aftercare.days}-day look-over</h3><p>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. A goodwill check, not a warranty.</p></div>
+   <div><span class="ic">${ICON.wrench}</span><h3>${wMonths()}-month warranty</h3><p>Every car over £${CONFIG.warranty.over.toLocaleString("en-GB")} comes with a ${wMonths()}-month ${CONFIG.warranty.provider} warranty as standard. We're an approved dealer.</p></div>
    <div><span class="ic">${ICON.swap}</span><h3>Part exchange welcome</h3><p>Bring your old car along. We'll value it against the one you want.</p></div>
    <div><span class="ic">${ICON.hand}</span><h3>Local and independent</h3><p>You deal with the people who bought and checked the car, on Ramsden Road.</p></div>
-   <div><span class="ic">${ICON.pin}</span><h3>Viewings that suit you</h3><p>Book a time and the car is ready and waiting when you arrive.</p></div>
+   <div><span class="ic">${ICON.doc}</span><h3>MOT sorted</h3><p>If a car's MOT has less than 3 months left, we put a new 12-month MOT on it before you drive away.</p></div>
   </div>
  </div></section>
 
@@ -1520,7 +1603,7 @@ PAGES.home=()=>{
 
  <section class="sec stone" aria-labelledby="rvh"><div class="wrap">
   <div class="revline"><div><h2 id="rvh">Reviews</h2><p class="lede" style="margin-top:10px;max-width:52ch">${REVIEWS.length?"What people say about us on Facebook, copied word for word.":"We're a new, local dealer, so we're collecting our first reviews. Bought from us or sold us your car? We'd really appreciate a few honest words."}</p></div>
-   <div class="reach">${CONFIG.googleReviews?`<a class="btn btn-line" href="${CONFIG.googleReviews}" target="_blank" rel="noopener noreferrer">Read our reviews on Google</a>`:""}${CONFIG.facebookReviews?fbBtn("Review us on Facebook","btn-line"):""}</div></div>
+   <div class="reach">${CONFIG.googleReviews?`<a class="btn btn-line" href="${CONFIG.googleReviews}" target="_blank" rel="noopener noreferrer"><svg width="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4Z"/></svg> Review us on Google</a>`:""}${CONFIG.facebookReviews?fbBtn("Review us on Facebook","btn-line"):""}</div></div>
   ${REVIEWS.length?ReviewsMarquee():""}
  </div></section>
 
@@ -1634,7 +1717,7 @@ PAGES.car=(h)=>{
   <aside class="buy" aria-label="Price and enquiry">
    <div class="title">${isNew(v)&&!sold?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pill("grey","New arrival")}</div>`:""}
     <h1>${esc(v.year)} ${esc(title(v))}</h1><p>${esc(v.trim)}</p></div>
-   <div class="pricebox">${sold?"":saveTag(v)}<div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
+   <div class="pricebox">${sold?"":saveTag(v)}<div class="price${v.price?"":" poa"}">${sold?`<span class="soldword">Sold</span>`:pricehtml(v)}</div>${MotBadge(v)}${!sold&&hasWarranty(v)?`<span class="wb fresh">3-month warranty</span>`:""}${sold?"":`<div class="pricenote">${v.price?esc(CONFIG.pricePolicy):"Call or WhatsApp us for the price. Whatever we quote is the full price, with no fees added."}</div>`}</div>
    <dl class="keyspec">${[["Registered",v.reg],["Mileage",miles(v.mileage,v.mileageApprox)],["Fuel",v.fuel],["Gearbox",v.trans],["Engine",v.engineCc?litres(v.engineCc):(v.engine||"").replace(/ litre.*/i,"L")],["Body",v.body],["Colour",v.colour],["Keys",v.keys?`${v.keys} key${v.keys>1?"s":""}`:""],["MOT until",v.motFull]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
    ${sold?`<div class="callout">This car has been sold. Tell us what you're after and we'll let you know when something similar comes in.</div><div class="actions"><button type="button" class="btn enqbtn big" data-enq="${esc(v.id)}">${ICON.chat} Find me one like this</button></div>`:`
    <div class="actions">
@@ -1643,7 +1726,7 @@ PAGES.car=(h)=>{
     <p class="alt">Viewings by appointment on Ramsden Road, Hereford. <a href="#part-exchange" id="pxlink">Part exchanging?</a></p>
    </div>`}
    <div class="issues"><h3>${ICON.doc.replace("<svg",'<svg width="20"')} Known issues</h3>${v.issues&&v.issues.length?`<ul>${v.issues.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:`<p style="margin:0">Ask us anything you want checked before you visit.</p>`}</div>
-   <div class="wbox">${ICON.wrench}<div><b>${CONFIG.aftercare.days}-day look-over</b>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. This is a goodwill check, not a warranty. Your legal rights still apply. <a class="link" href="#buying-with-confidence">How it works</a></div></div>
+   ${sold?"":hasWarranty(v)?`<div class="wbox wa">${WA_BADGE(52)}<div><b>${wMonths()}-month warranty included</b>This car comes with a ${wMonths()}-month ${CONFIG.warranty.provider} warranty as standard. We're a ${CONFIG.warranty.provider} approved dealer. Ask us what it covers. <a class="link" href="${CONFIG.warranty.url}" target="_blank" rel="noopener">About ${CONFIG.warranty.provider}</a></div></div>`:`<div class="wbox">${ICON.wrench}<div><b>${CONFIG.aftercare.days}-day look-over</b>If something comes up in the first ${CONFIG.aftercare.days} days, bring it back and we'll take a look. This is a goodwill check, not a warranty. Your legal rights still apply. <a class="link" href="#buying-with-confidence">How it works</a></div></div>`}
   </aside>
  </div>
 
@@ -1657,9 +1740,9 @@ PAGES.car=(h)=>{
 
  <section class="dsec"><h2>Good to know</h2>
   <div class="hist">
-   ${v.mot||v.motNotes?`<div class="hrow"><b>MOT</b><span>${v.mot?`MOT until ${esc(v.motFull||v.mot)}. `:""}${esc(v.motNotes||"")}</span></div>`:""}
+   ${(()=>{const m=motInfo(v);return `<div class="hrow"><b>MOT</b><span>${m?esc(m.long):"Ask us for the MOT details."}${v.motNotes&&!/^No current MOT|valid until/i.test(v.motNotes)?" "+esc(v.motNotes):""}</span></div>`})()}
    <div class="hrow"><b>Service history</b><span>${v.serviceHistory?esc(v.serviceHistory):"Ask us what paperwork comes with this car."}</span></div>
-   <div class="hrow"><b>After you buy</b><span>${CONFIG.aftercare.days}-day goodwill look-over. Sold without a warranty; your legal rights still apply.</span></div>
+   <div class="hrow"><b>After you buy</b><span>${hasWarranty(v)?`${wMonths()}-month ${CONFIG.warranty.provider} warranty included. Your legal rights also apply.`:`${CONFIG.aftercare.days}-day goodwill look-over. Your legal rights still apply.`}</span></div>
   </div></section>
 
  
@@ -1714,11 +1797,11 @@ PAGES["buying-with-confidence"]=()=>{setMeta("Buying with confidence","How Motor
  <div class="wrap">
   <div class="ed"><h2>Every fault, written down</h2><div class="txt"><p>Each listing has a Known issues list: dents, scratches, worn seats, warning lights, anything we know about. We would rather you read it at home than find it on the forecourt.</p><p>If there is something you want checked before you make the trip, ask us and we'll look.</p></div></div>
   <div class="ed" id="look-over"><h2>Your ${D}-day look-over</h2><div class="txt">
-   <p>Our cars are priced from £500 to £5,000 and are <b>sold without a warranty</b>. If something goes wrong in the first ${D} days, get in touch and bring the car back, and we'll take a look.</p>
+   <p>Every car priced over £${CONFIG.warranty.over.toLocaleString("en-GB")} comes with a <b>${CONFIG.warranty.months}-month ${CONFIG.warranty.provider} warranty</b> as standard. We're a ${CONFIG.warranty.provider} approved dealer.</p><p>Cars at £${CONFIG.warranty.over.toLocaleString("en-GB")} or under are sold without a warranty. If something goes wrong in the first ${D} days, get in touch and bring the car back, and we'll take a look.</p>
    <p>This is a goodwill check, not a guarantee of a free repair. We will tell you what we find and what we can do.</p>
    <ol class="steps"><li><div><h3>Get in touch first</h3><p>Ring or message us before any work is done elsewhere, with the registration and what has happened.</p></div></li><li><div><h3>Bring the car to us</h3><p>We'll arrange a time to look at it at Ramsden Road.</p></div></li><li><div><h3>We tell you straight</h3><p>We'll explain what we found and your options, including your legal rights below.</p></div></li></ol></div></div>
   <div class="ed" id="rights"><h2>Your legal rights</h2><div class="txt">
-   <div class="callout go" style="margin-bottom:24px"><b>No warranty doesn't mean no rights.</b> When you buy from a trader, the Consumer Rights Act 2015 applies. The car must be of satisfactory quality, fit for purpose and as described. For a used car, satisfactory quality takes its age, mileage and price into account, along with any faults pointed out before you buy.</div>
+   <div class="callout go" style="margin-bottom:24px"><b>Warranty or not, you have rights.</b> When you buy from a trader, the Consumer Rights Act 2015 applies. The car must be of satisfactory quality, fit for purpose and as described. For a used car, satisfactory quality takes its age, mileage and price into account, along with any faults pointed out before you buy.</div>
    <div class="timeline">
     <div><b>Up to 30 days</b><p>If the car has a fault that was there when you bought it, you can reject it and ask for a refund.</p></div>
     <div><b>30 days to 6 months</b><p>You can ask for a repair or replacement. If that doesn't fix it, you can ask for a price reduction or reject the car, with a deduction for use.</p></div>
@@ -1888,7 +1971,7 @@ const legal=(t,intro,secs)=>()=>{setMeta(t,intro);return `<div class="phead"><di
  <p class="lede">${intro}</p>${secs.map(([h,p])=>`<h2 style="font-size:var(--fs-h3);margin:32px 0 10px">${h}</h2><p>${p}</p>`).join("")}</div>`};
 PAGES.privacy=legal("Privacy policy","How we collect, use and protect your personal information under UK GDPR and the Data Protection Act 2018.",[["Who we are",`${esc(CONFIG.legalName)} is the controller of your personal data. Our registered details and contact information will be listed here, along with our ICO registration number.`],["What we collect","Details you give us through enquiry, viewing and part exchange forms: your name, contact details, your vehicle details and any message or photos you send."],["Why we use it","To reply to your enquiry, arrange viewings, prepare part exchange estimates and complete a sale. Our lawful basis for each will be set out here."],["Marketing","We will only send marketing messages if you have opted in, in line with PECR. You can opt out at any time."],["How long we keep it","Retention periods for enquiries and sales records will be stated here."],["Your rights","You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. You can also complain to the Information Commissioner's Office."]]);
 PAGES.cookies=legal("Cookie policy","How this website uses cookies and similar technologies.",[["What we use","This website does not use analytics, advertising or tracking cookies. It only keeps a few small settings in your own browser (for example, details you have typed into a form) so the site works. Nothing is shared with anyone else."],["If this changes","If we ever add analytics, we will ask for your permission first and update this page."]]);
-PAGES.terms=legal("Terms of sale","The terms that apply when you buy a car from us.",[["Prices","Advertised prices are the full price. We do not add admin or preparation fees."],["Vehicle descriptions","We take care to describe each car accurately. Please let us know if anything you rely on is not listed."],["Viewings and reservations","Viewings are by appointment. A viewing request is not a reservation, and we do not take deposits online."],["Warranty and after-sale","Cars are sold without a warranty. We offer a goodwill 14-day look-over, which is not a guarantee of repair. Faults we disclose before sale are listed on each car's page and on your invoice."],["Finance","We do not currently offer or arrange finance."],["Your statutory rights","Nothing in these terms affects your rights under the Consumer Rights Act 2015."]]);
+PAGES.terms=legal("Terms of sale","The terms that apply when you buy a car from us.",[["Prices","Advertised prices are the full price. We do not add admin or preparation fees."],["Vehicle descriptions","We take care to describe each car accurately. Please let us know if anything you rely on is not listed."],["Viewings and reservations","Viewings are by appointment. A viewing request is not a reservation, and we do not take deposits online."],["Warranty and after-sale","Cars priced over £1,500 come with a 3-month Warranty Assist warranty, subject to Warranty Assist's terms. Cars at £1,500 or under are sold without a warranty and come with a goodwill 14-day look-over, which is not a guarantee of repair. If a car's MOT has less than 3 months left, we fit a new 12-month MOT before handover. Faults we disclose before sale are listed on each car's page and on your invoice."],["Finance","We do not currently offer or arrange finance."],["Your statutory rights","Nothing in these terms affects your rights under the Consumer Rights Act 2015."]]);
 PAGES.legal=legal("Legal notices","Company and regulatory information.",[["Business details","Trading name, legal entity, company number, registered office and VAT number will be shown here once confirmed."],["Finance","We are not authorised by the Financial Conduct Authority and do not offer, arrange or advertise consumer credit."],["Complaints","Our complaints procedure and contact details will be published here."]]);
 
 /* ---------- STOCK ADMIN (demo only) ---------- */
