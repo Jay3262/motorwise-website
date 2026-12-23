@@ -43,7 +43,7 @@ export function sheet(html, mount) {
 }
 
 export function formData(form) {
-  const o = {}; for (const el of form.elements) { if (!el.name) continue; if (el.type === "checkbox") o[el.name] = el.checked; else if (el.type === "number") o[el.name] = el.value === "" ? null : Number(el.value); else o[el.name] = el.value.trim(); } return o;
+  const o = {}; for (const el of form.elements) { if (!el.name) continue; if (el.type === "radio") { if (el.checked) o[el.name] = el.value; continue; } if (el.type === "checkbox") o[el.name] = el.checked; else if (el.type === "number") o[el.name] = el.value === "" ? null : Number(el.value); else o[el.name] = el.value.trim(); } return o;
 }
 
 export async function saveOrShare(blob, name, title) {

@@ -3,7 +3,7 @@ import { GitHubStore } from "./github.js";
 import { LocalStore, SupaStore, isLiveConfigured, seedSample, TEMPLATE_DEFAULTS, uid, nowIso } from "./data.js";
 import { esc, money, money2, todayISO, fmtDate, fmtDay, fmtTime, fmtDT, localDT, endOfToday, plateFmt, telHref, waHref, I, toast, sheet, formData, saveOrShare, resizeImage, signaturePad, downloadText, csv } from "./ui.js";
 import { carFigures, summary, forecast, avgDaysToSell, ageDays, IN_TYPES, monthly, monthLabel, stockValuation, projection, sorStatement, soldRows } from "./calc.js";
-import { buildPdf, sha256, DOCS } from "./pdf.js";
+import { buildPdf, sha256, DOCS, WARRANTY_PLANS, wKey, wPlan, wPrice, hasW } from "./pdf.js";
 import { writeUp, publishCar, importFromSite, longDate, nextStockId } from "./website.js";
 import { priceCar, ladder, onSaleFrom, verdict, VERDICTS, motState, pricingSettings, parseComps, searchLinks, shopPrice, positionOf, daysSince, ladderToText, ladderFromText } from "./pricing.js";
 
@@ -1126,7 +1126,8 @@ const HSTEP = {
     const [c, txs] = await Promise.all([S.store.get("cars", h.car_id), S.store.list("transactions")]);
     const pays = txs.filter(t => t.car_id === h.car_id && [...IN_TYPES, "refund"].includes(t.type));
     const paid = pays.reduce((s, t) => s + (t.type === "refund" ? -1 : 1) * Number(t.amount), 0);
-    const bal = (Number(h.price) || 0) + (Number(h.delivery_fee) || 0) - (Number(h.px_value) || 0) - paid;
+    if (!h.warranty && Number(h.price || c.price) > 1500) { h.warranty = "free3"; await S.store.update("handovers", h.id, { warranty: "free3", warranty_price: 0 }); }
+    const bal = (Number(h.price) || 0) + (Number(h.delivery_fee) || 0) + wPrice(h) - (Number(h.px_value) || 0) - paid;
     const warrantyOk = (await S.store.list("templates")).some(t => t.key === "warranty" && t.status === "approved");
     return {
       html: `<form class="panel" id="f">
@@ -1139,17 +1140,20 @@ const HSTEP = {
           <option value="distance" ${h.sale_type === "distance" ? "selected" : ""}>Remotely (phone, WhatsApp, online) without visiting</option>
           <option value="off_premises" ${h.sale_type === "off_premises" ? "selected" : ""}>In person, away from our site</option></select>
           <span class="hint">Remote and off-site sales give the buyer extra cancellation rights. The pack adds that information.</span></label>
-        <label class="f">Warranty<select class="i" name="warranty"><option value="none">No warranty</option><option value="included" ${h.warranty === "included" ? "selected" : ""} ${warrantyOk ? "" : "disabled"}>Warranty included${warrantyOk ? "" : " (approve warranty wording in Admin first)"}</option></select></label>
+        <fieldset class="f wpick"><legend>Warranty${warrantyOk ? "" : ` <span class="hint">approve the warranty wording in Admin first</span>`}</legend>
+          ${Object.entries(WARRANTY_PLANS).map(([k, p]) => `<label class="wopt${wKey(h) === k ? " on" : ""}${k === "plus12" ? " rec" : ""}"><input type="radio" name="warranty" value="${k}" ${wKey(h) === k ? "checked" : ""} ${k !== "none" && !warrantyOk ? "disabled" : ""}><span class="wn">${k === "none" ? "No warranty" : k === "free3" ? "3 months" : p.short.split(",")[0]}</span><span class="wm">${p.months ? p.months + " months" : "–"}</span><span class="wpz">${k === "none" ? "" : p.price ? money(p.price) : "Free"}</span>${k === "plus12" ? `<span class="wtag">Recommended</span>` : ""}</label>`).join("")}
+          <span class="hint">${wKey(h) === "essential6" ? "Upgrade to Plus: double the cover for £50 more." : Number(h.price) > 1500 ? "3 months is free on cars over £1,500. Offer the upgrade." : "Cars at £1,500 or under don't get the free 3 months."}</span>
+        </fieldset>
         <details ${h.px_value ? "open" : ""}><summary class="btn block">Part exchange</summary><div class="btns" style="margin-top:12px"><label class="f">PX registration<input class="i" name="px_reg" value="${esc(h.px_reg)}" autocapitalize="characters"></label><label class="f">PX value (£)<input class="i" name="px_value" type="number" value="${esc(h.px_value)}"></label></div><label class="f" style="margin-top:12px">PX vehicle<input class="i" name="px_desc" value="${esc(h.px_desc)}" placeholder="e.g. 2008 Ford Focus"></label></details>
       </form>
       <section class="panel"><h2>Payments</h2>
         ${pays.length ? pays.map(p => `<div class="row between"><span>${fmtDate(p.date)} · ${esc(p.type.replace("_", "-"))} · ${esc(p.method)}</span><span class="num">${p.type === "refund" ? "−" : ""}${money2(p.amount)}</span></div>`).join("") : `<p class="muted">No payments yet.</p>`}
-        <div class="calc"><div class="l"><span>Price</span><span class="num">${money2(h.price)}</span></div>${Number(h.delivery_fee) ? `<div class="l"><span>+ Delivery</span><span class="num">${money2(h.delivery_fee)}</span></div>` : ""}${h.px_value ? `<div class="l"><span>− Part exchange</span><span class="num">${money2(h.px_value)}</span></div>` : ""}<div class="l"><span>− Paid</span><span class="num">${money2(paid)}</span></div><div class="l tot"><span>Balance</span><span class="num">${money2(bal)}</span></div></div>
+        <div class="calc"><div class="l"><span>Price</span><span class="num">${money2(h.price)}</span></div>${Number(h.delivery_fee) ? `<div class="l"><span>+ Delivery</span><span class="num">${money2(h.delivery_fee)}</span></div>` : ""}${wPrice(h) ? `<div class="l"><span>+ Warranty (${esc(wPlan(h).short)})</span><span class="num">${money2(wPrice(h))}</span></div>` : ""}${h.px_value ? `<div class="l"><span>− Part exchange</span><span class="num">${money2(h.px_value)}</span></div>` : ""}<div class="l"><span>− Paid</span><span class="num">${money2(paid)}</span></div><div class="l tot"><span>Balance</span><span class="num">${money2(bal)}</span></div></div>
         <div class="btns"><button class="btn" data-pay="balance">Balance paid</button><button class="btn" data-pay="part_payment">Part-payment</button></div>
       </section>
       <button class="btn primary block" id="go">Next: checklist</button>`,
       mount() {
-        const f = $("#f"); const save = async () => { const d = formData(f); d.px_reg = plateFmt(d.px_reg); await S.store.update("handovers", h.id, d); return d; };
+        const f = $("#f"); const save = async () => { const d = formData(f); d.px_reg = plateFmt(d.px_reg); if (d.warranty) d.warranty_price = (WARRANTY_PLANS[d.warranty] || WARRANTY_PLANS.none).price; await S.store.update("handovers", h.id, d); return d; };
         f.onchange = async () => { await save(); render(); };
         $$("[data-pay]").forEach(b => b.onclick = async () => { await save(); txSheet({ car_id: h.car_id, type: b.dataset.pay, amount: b.dataset.pay === "balance" && bal > 0 ? Math.round(bal * 100) / 100 : "", method: "bank", note: "Payment at handover" }); });
         $("#go").onclick = async () => { const d = await save(); if (!d.price) return toast("Enter the agreed price", true); next("checklist"); };
@@ -1331,8 +1335,8 @@ async function packContext(h, { preview, invoiceNo, issuedAt, version } = {}) {
   const templates = Object.fromEntries(tpls.map(t => [t.key, t]));
   const payments = txs.filter(t => t.car_id === h.car_id && [...IN_TYPES, "refund"].includes(t.type)).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   const paid = payments.reduce((s, t) => s + (t.type === "refund" ? -1 : 1) * Number(t.amount), 0);
-  const balance = Math.round(((Number(h.price) || 0) + (Number(h.delivery_fee) || 0) - (Number(h.px_value) || 0) - paid) * 100) / 100;
-  const used = ["tcs", ...(h.warranty === "included" ? ["warranty"] : [])];
+  const balance = Math.round(((Number(h.price) || 0) + (Number(h.delivery_fee) || 0) + wPrice(h) - (Number(h.px_value) || 0) - paid) * 100) / 100;
+  const used = ["tcs", ...(hasW(h) ? ["warranty"] : [])];
   const draft = used.some(k => !templates[k] || templates[k].status !== "approved");
   const sigImages = {}; for (const r of ["customer", "staff"]) { const s = h.signatures?.[r]; if (s?.path) { const b = await S.store.fileBlob(s.path); if (b) sigImages[r] = await blobToDataURL(b); } }
   const no = invoiceNo || "Not issued yet";
@@ -1384,7 +1388,7 @@ async function issuePack(hid, via) {
     for (const d of DOCS) { const b = await buildPdf(ctx, [d.key]); const n = `${invoiceNo}-${reg}-${d.key.replace("_", "-")}.pdf`; files.push({ name: n, path: `${base}/${n}`, hash: await sha256(b), kind: d.key }); await S.store.putFile(`${base}/${n}`, b); }
     const issue = await S.store.insert("issues", { kind: "invoice", number: invoiceNo, handover_id: hid, car_id: h.car_id, customer_id: h.customer_id, price: Number(h.price), version: h.version, issued_by: S.user.email, issued_at: issuedAt, files, templates: Object.fromEntries(ctx.used.map(k => [k, ctx.templates[k].version])), signatures: h.signatures, delivery_status: "prepared", recipient: ctx.customer.email || "" });
     // Record the sale
-    await S.store.update("cars", h.car_id, { status: "sold", sold_price: Number(h.price), delivery_fee: Number(h.delivery_fee) || 0, sold_date: issuedAt.slice(0, 10), px_value: Number(h.px_value) || 0, customer_id: h.customer_id, invoice_number: invoiceNo });
+    await S.store.update("cars", h.car_id, { status: "sold", sold_price: Number(h.price), warranty_plan: wKey(h), warranty_price: wPrice(h), delivery_fee: Number(h.delivery_fee) || 0, sold_date: issuedAt.slice(0, 10), px_value: Number(h.px_value) || 0, customer_id: h.customer_id, invoice_number: invoiceNo });
     if (h.lead_id) await S.store.update("leads", h.lead_id, { stage: "sold" }).catch(() => { });
     if (S.mode === "github" && ctx.car.published) syncWebsite(h.car_id).then(() => toast("Website shows it as sold")).catch(err => toast("Website not updated: " + err.message, true));
     if (Number(h.px_value) && h.px_reg) { const px = await S.store.insert("cars", { reg: h.px_reg, make: (h.px_desc || "").split(" ").slice(1, 2).join(" "), model: (h.px_desc || "").split(" ").slice(2).join(" "), variant: h.px_desc, status: "preparing", purchase_date: issuedAt.slice(0, 10), keys: 1, known_faults: "", added_by: S.user.email, from_px_of: invoiceNo }); await S.store.insert("transactions", { car_id: px.id, type: "purchase", amount: Number(h.px_value), date: issuedAt.slice(0, 10), method: "part_exchange", note: `Part exchange against ${invoiceNo}`, by: S.user.email }); }

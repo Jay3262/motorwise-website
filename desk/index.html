@@ -281,6 +281,18 @@ table.board th{white-space:nowrap;color:var(--ink-2);font-size:12px}table.board 
 .drow{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-top:1px solid var(--line);background:#fff}.drow:first-child{border-top:0}
 .dbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .calc.proof .l{align-items:baseline}.calc.proof .l span:last-child{text-align:right;word-break:break-all;font-variant-numeric:tabular-nums;max-width:62%}
+
+.wpick{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.wpick legend{font-weight:700;margin-bottom:8px;padding:0}
+.wpick .hint{grid-column:1/-1}
+.wopt{position:relative;display:grid;gap:2px;border:1.5px solid var(--line,#d9e0e6);border-radius:14px;padding:12px;cursor:pointer;background:#fff}
+.wopt input{position:absolute;opacity:0;pointer-events:none}
+.wopt .wn{font-weight:700}.wopt .wm{font-size:13px;color:#5c6b7c}.wopt .wpz{font-weight:800;font-size:18px;color:var(--teal,#087C70)}
+.wopt.rec{border-color:#7fd0c0}
+.wopt .wtag{position:absolute;top:-9px;right:10px;background:var(--teal,#087C70);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.wopt:has(input:checked),.wopt.on{border-color:var(--teal,#087C70);background:#E5F6F1;box-shadow:0 0 0 1px var(--teal,#087C70) inset}
+.wopt:has(input:disabled){opacity:.45;cursor:not-allowed}
+.wopt:has(input:focus-visible){outline:2px solid var(--teal,#087C70);outline-offset:2px}
 </style>
 </head>
 <body>
