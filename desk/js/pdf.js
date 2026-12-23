@@ -4,6 +4,19 @@ const { jsPDF } = window.jspdf;
 const A4W = 210, M = 18, NAVY = [16, 31, 50], TEAL = [8, 124, 112], INK = [16, 31, 50], GREY = [74, 90, 107], RED = [179, 38, 30];
 let FONT_DATA = null;
 
+// Warranty choices at handover. "included" is the old value and means the free 3-month cover.
+export const WARRANTY_PLANS = {
+  none: { label: "No warranty", short: "No warranty", months: 0, price: 0 },
+  free3: { label: "3-month Warranty Assist warranty (free)", short: "3 months, free", months: 3, price: 0 },
+  essential6: { label: "Essential: 6-month Warranty Assist warranty", short: "Essential, 6 months", months: 6, price: 249 },
+  plus12: { label: "Plus: 12-month Warranty Assist warranty", short: "Plus, 12 months", months: 12, price: 299 },
+  ultimate24: { label: "Ultimate: 24-month Warranty Assist warranty", short: "Ultimate, 24 months", months: 24, price: 499 },
+};
+export const wKey = h => (h && h.warranty === "included" ? "free3" : (h && WARRANTY_PLANS[h.warranty] ? h.warranty : "none"));
+export const wPlan = h => WARRANTY_PLANS[wKey(h)];
+export const wPrice = h => (wKey(h) === "none" ? 0 : Number(h.warranty_price ?? wPlan(h).price) || 0);
+export const hasW = h => wPlan(h).months > 0;
+
 async function loadFonts() {
   if (FONT_DATA !== null) return FONT_DATA;
   try {
@@ -126,10 +139,10 @@ const SECTIONS = {
     w.h("From", 10.5); w.p(sellerBlock(biz)); w.h("To", 10.5); w.p(customerBlock(cu));
     const price = Number(h.price) || 0, px = Number(h.px_value) || 0;
     const rows = [[`${vehicleLine(car)}\nRegistration ${car.reg}${car.vin ? "\nVIN " + car.vin : ""}\nMileage at sale ${Number(h.mileage || car.mileage || 0).toLocaleString("en-GB")}`, money(ctx.creditNote ? -price : price)]];
-    if (h.warranty === "included") rows.push(["Warranty as set out in the warranty terms in this pack", "Included"]);
+    if (hasW(h)) rows.push([`${wPlan(h).label}, as set out in the warranty terms in this pack`, wPrice(h) ? money(ctx.creditNote ? -wPrice(h) : wPrice(h)) : "Included free"]);
     w.table(["Description", "Amount"], rows, [0.75, 0.25], [1]);
-    const v = vatNote(biz, price);
-    const tot = [["Total price", money(ctx.creditNote ? -price : price)], ...v.rows];
+    const wp = wPrice(h), v = vatNote(biz, price + wp);
+    const tot = [["Total price", money(ctx.creditNote ? -(price + wp) : price + wp)], ...v.rows];
     if (!ctx.creditNote) {
       if (px) tot.push([`Part exchange: ${h.px_reg || ""}`.trim(), "− " + money(px)]);
       tot.push(["Paid", "− " + money(ctx.paid)]); tot.push(["Balance due", money(ctx.balance)]);
@@ -177,7 +190,7 @@ const SECTIONS = {
     w.page("Terms and your rights");
     const keys = ["sales_terms", "buyer_info"];
     if (ctx.h.sale_type && ctx.h.sale_type !== "on_premises") keys.push("distance_rights");
-    if (ctx.h.warranty === "included") keys.push("warranty");
+    if (hasW(ctx.h)) keys.push("warranty");
     keys.push("complaints", "privacy");
     for (const k of keys) { const t = ctx.templates[k]; if (!t) continue; w.h(t.title + (t.status !== "approved" ? "  [DRAFT]" : ""), 11.5); w.p(fill(t.body, ctx.biz)); }
   },
@@ -335,7 +348,7 @@ SECTIONS.order = (w, ctx) => {
     [["Colour", c.colour], ["Body", c.body], ["Year", c.year]],
     [["Stock No.", c.stock_id], ["Chassis No.", c.vin], ["MOT Expiry", c.mot_expiry ? dd(c.mot_expiry) : ""]],
     [["Mileage", `${Number(h.mileage || c.mileage || 0).toLocaleString("en-GB")} miles`], ["Fuel / Gearbox", [c.fuel, c.gearbox].filter(Boolean).join(" / ")], ["New / Used", "Used"]],
-    [["Warranty Status", h.warranty === "included" ? "Warranty included" : "No warranty"], ["Keys", String(h.keys ?? c.keys ?? "")], ["Service History", c.service_history || ""]],
+    [["Warranty", wPlan(h).short], ["Keys", String(h.keys ?? c.keys ?? "")], ["Service History", c.service_history || ""]],
   ];
   for (const r of vrows) { r.forEach(([k, v, o], i) => kc(w, L + i * third, w.y, third, 22, k, v, 5, o || {})); w.y += 5; }
   // faults
@@ -347,16 +360,17 @@ SECTIONS.order = (w, ctx) => {
   doc.setFont(w.f, "normal"); doc.setFontSize(7); doc.text(fl, L + 1.2, w.y + 6.4, { lineHeightFactor: 1.25 }); w.y += fh + 2;
   // summary ledger
   kSec(w, "Summary");
-  const price = Number(h.price) || 0, del = Number(h.delivery_fee) || 0, px = Number(h.px_value) || 0, total = price + del - px;
+  const price = Number(h.price) || 0, del = Number(h.delivery_fee) || 0, px = Number(h.px_value) || 0, wp = wPrice(h), total = price + del + wp - px;
   const lines = [
     ["Total Vehicle Price", "", money(price)],
     ["Adjustments", "Customer saving", money(0)],
     ["Vehicle Sub Total", "", money(price), 1],
     ["Other", "Admin fee", money(0)],
     ["", "Delivery charge", money(del)],
+    ["Warranty", wPlan(h).label, hasW(h) && !wp ? "Free" : money(wp)],
     ["", "Road fund licence", "Customer to tax"],
     ["Part Exchange", h.px_reg ? `${h.px_reg} ${h.px_model || ""}`.trim() : "None", px ? `(${money(px)})` : money(0)],
-    ["Sub Total", "", money(price + del - px), 1],
+    ["Sub Total", "", money(total), 1],
     ["VAT", b.vat_treatment === "not_registered" ? "Seller not VAT registered, no VAT charged" : b.vat_treatment === "margin_scheme" ? "Second-hand margin scheme, VAT not shown" : "", money(0)],
     ["Invoice Total", "", money(total), 1],
   ];
@@ -409,7 +423,7 @@ SECTIONS.order = (w, ctx) => {
 SECTIONS.tcs = (w, ctx) => {
   const { doc } = w; const b = ctx.biz;
   kHead(w, "Terms and Conditions of Sale");
-  const parts = [ctx.templates.tcs]; if (ctx.h.warranty === "included") parts.push(ctx.templates.warranty);
+  const parts = [ctx.templates.tcs]; if (hasW(ctx.h)) parts.push(ctx.templates.warranty);
   const paras = parts.filter(Boolean).map(t => fill(t.body, b)).join("\n").split("\n").filter(Boolean);
   const gap = 4, cw = (FW - 2 * gap) / 3, top = w.y, bottom = 262, fs = 5.3, lh = fs * 0.3528 * 1.28;
   let col = 0, y = top + 1;
@@ -471,7 +485,7 @@ SECTIONS.letter = (w, ctx) => {
   // key facts
   const rows = [["Order number", ctx.invoiceNo], ["Vehicle", `${carTitle2(c)} · ${c.reg}`], ["Mileage at sale", `${Number(h.mileage || c.mileage || 0).toLocaleString("en-GB")} miles`], ["Keys supplied", String(h.keys ?? c.keys ?? "")],
     ["MOT until", c.mot_expiry ? d8(c.mot_expiry) : "See MOT certificate"], [Number(h.delivery_fee) ? "Delivery" : "Collection", h.delivery_date ? d8(h.delivery_date) : "As agreed"],
-    ["Total price", money(ctx.total ?? ((Number(h.price) || 0) + (Number(h.delivery_fee) || 0) - (Number(h.px_value) || 0)))], [ctx.balance > 0 ? "Balance due before handover" : "Payment", ctx.balance > 0 ? money(ctx.balance) : "Paid in full, thank you"]];
+    ...(hasW(h) ? [["Warranty", `${wPlan(h).label}${wPrice(h) ? ", " + money(wPrice(h)) : ""}`]] : []), ["Total price", money(ctx.total ?? ((Number(h.price) || 0) + (Number(h.delivery_fee) || 0) + wPrice(h) - (Number(h.px_value) || 0)))], [ctx.balance > 0 ? "Balance due before handover" : "Payment", ctx.balance > 0 ? money(ctx.balance) : "Paid in full, thank you"]];
   const rh = 6.4, bx = L, bw = FW; doc.setDrawColor(...BOX); doc.setLineWidth(0.15);
   rows.forEach(([k, v], i) => { const yy = y + i * rh; if (i % 2 === 0) { doc.setFillColor(...GREYF); doc.rect(bx, yy, bw, rh, "F"); } doc.setFont(w.f, "bold"); doc.setFontSize(8.3); doc.setTextColor(...DK); doc.text(k, bx + 2.5, yy + 4.4); doc.setFont(w.f, "normal"); doc.text(String(v || ""), bx + 58, yy + 4.4); });
   doc.rect(bx, y, bw, rows.length * rh); y += rows.length * rh + 9;
@@ -488,7 +502,7 @@ SECTIONS.letter = (w, ctx) => {
   ]);
   block("Aftercare", [
     `For ${b.aftercare_days || 14} days after you take the car, if something isn't right, tell us and we'll take a look (terms, clause 16). Please call or message before taking it anywhere else.`,
-    h.warranty === "included" ? "Your warranty details are included in this pack." : "This car is sold without a warranty. Your rights under the Consumer Rights Act 2015 are not affected.",
+    hasW(h) ? `Your ${wPlan(h).months}-month Warranty Assist warranty starts on the day you take the car. The details and how to claim are in this pack. Contact Warranty Assist before any repair work starts.` : "This car is sold without a warranty. Your rights under the Consumer Rights Act 2015 are not affected.",
     "Any faults we knew about are listed on your order form, which you've signed.",
   ]);
   block("What's in this pack", ["This letter", "Your vehicle order form (with the price, payments and the faults we told you about)", "Our terms and conditions of sale"]);
