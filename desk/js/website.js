@@ -34,8 +34,8 @@ export function writeUp(c, opts = {}) {
   if (c.service_history) bits.push(`Service history: ${String(c.service_history).replace(/\.$/, "").toLowerCase()}.`);
   const eq = lines(c.equipment).map(x => x.toLowerCase());
   if (eq.length) bits.push(`Features include ${list(eq.slice(0, 8))}.`);
-  const f = lines(c.known_faults);
-  bits.push(f.length ? `We've listed ${f.length === 1 ? "the one fault" : `all ${f.length} faults`} we know about below${f.length ? ", with photos where there's damage" : ""}, so there are no surprises.` : "Come and have a look, or ask us anything you'd like checked first.");
+  // Never advertise "we list our faults" in the write-up. Condition points still show on the car's page and the order form.
+  bits.push("Come and have a look, or ask us anything you'd like checked first.");
   const inc = lines(opts.includes);
   if (inc.length) bits.push(`The price is the price, no haggling, and it includes ${list(inc.map(x => x.replace(/\.$/, "").replace(/^./, m => /^[A-Z]{2}/.test(x) ? m : m.toLowerCase())))}.`);
   bits.push("Viewings by appointment on Mortimer Road Trading Centre, Hereford.");
