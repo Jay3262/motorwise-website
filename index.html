@@ -318,6 +318,7 @@ legend{font-weight:600;font-size:var(--fs-s);margin-bottom:8px;padding:0}
 .gal .nav:hover{opacity:1}
 .gal .nav svg{width:20px;height:20px}
 .gal .prev{left:12px}.gal .next{right:12px}
+.gal .count:empty{display:none}
 .gal .count{position:absolute;left:12px;bottom:12px;background:rgba(10,12,14,.72);color:#fff;font-size:var(--fs-s);padding:5px 10px;border-radius:4px}
 .gal .fs{position:absolute;right:12px;bottom:12px;background:rgba(10,12,14,.72);color:#fff;border:0;border-radius:4px;height:32px;padding:0 10px;display:flex;gap:6px;align-items:center;font:500 var(--fs-s) var(--body);cursor:pointer}
 .gal .fs svg{width:15px}
@@ -1319,14 +1320,14 @@ function placeholderArt(label){
  const vb=opt.crop?"70 196 680 244":"0 0 800 500";
  return `<svg viewBox="${vb}" role="img" aria-label="${esc(label)} photo to follow" preserveAspectRatio="xMidYMid slice"><rect width="800" height="500" fill="#16191c"/><g fill="none" stroke="#3a4046" stroke-width="2"><rect x="40" y="40" width="720" height="420" rx="8" stroke-dasharray="8 8"/></g><g transform="translate(372 196)" stroke="#6b7279" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h12l6-8h28l6 8h12v40H4z"/><circle cx="40" cy="36" r="12"/></g><text x="400" y="300" text-anchor="middle" fill="#cdd8e6" font-family="Inter,sans-serif" font-size="22" font-weight="600">${esc(label)}</text><text x="400" y="332" text-anchor="middle" fill="#7d848b" font-family="Inter,sans-serif" font-size="16">Photograph to follow</text></svg>`}
 function soonArt(v,big){
- return `<svg viewBox="0 0 800 500" role="img" aria-label="Photos of this ${esc(title(v))} coming soon" preserveAspectRatio="xMidYMid slice"><rect width="800" height="500" fill="#F3F6F7"/><path d="M0 488h800" stroke="#A9E6D8" stroke-width="12" stroke-dasharray="56 36"/><circle cx="400" cy="200" r="62" fill="#087C70"/><g transform="translate(364 164) scale(3)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g><text x="400" y="325" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="800" font-size="46" fill="#101F32">Photos coming soon</text><text x="400" y="368" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="500" font-size="24" fill="#46566a">Real photos of this car on the way</text></svg>`}
+ return `<svg class="soonart" viewBox="0 0 800 600" role="img" aria-label="Photos of this ${esc(title(v))} coming soon" preserveAspectRatio="xMidYMid slice"><rect width="800" height="600" fill="#F0F3F5"/><image href="/images/brand/covered-car.webp" width="800" height="545" preserveAspectRatio="xMidYMid slice"/><path d="M0 0h118L0 142zM800 545H700L800 420z" fill="#00F0BE"/><g transform="translate(348 268) scale(4.35)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h3.2l1.6-2.6h6.4L16.8 6H20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/></g><text x="400" y="430" text-anchor="middle" style="font-family:var(--head)" font-weight="800" font-size="64" fill="#071A2C">Images Coming Soon</text><text x="400" y="475" text-anchor="middle" font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="500" font-size="30" fill="#46566a">Real photos of this vehicle on the way</text><rect x="320" y="500" width="160" height="6" rx="3" fill="#00E0AE"/><path d="M26 573h748" stroke="#9BE8D3" stroke-width="12" stroke-dasharray="68 45.3"/></svg>`}
 const CDN=CONFIG.forms==="netlify";
 const RAW="https://raw.githubusercontent.com/Jay3262/motorwise-website/main";
 const isrc=(p,w)=>CDN&&p.startsWith("/")?`/.netlify/images?url=${encodeURIComponent(RAW+p)}&w=${w}&q=85`:p;
 const img=(p,w,alt,eager)=>`<img src="${isrc(p,w)}" ${CDN&&p.startsWith("/")?`srcset="${[...new Set([Math.round(w/2),w,Math.round(w*1.5),w*2].map(x=>Math.min(x,2560)))].map(x=>`${isrc(p,x)} ${x}w`).join(", ")}" sizes="${w<=240?"120px":w<=720?"(max-width:600px) 100vw, (max-width:1100px) 50vw, 360px":"(max-width:900px) 100vw, 760px"}"`:""} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src='${p.startsWith("/")?RAW+p:p}'" style="width:100%;height:100%;object-fit:cover;display:block">`;
 const pic=(v,opt)=>v.photos&&v.photos.length?img(v.photos[0],720,`${v.year} ${title(v)}`):soonArt(v);
 const gallery=v=>{
- if(!v.photos||!v.photos.length) return [{label:"Photos coming soon",svg:()=>soonArt(v,true)}];
+ if(!v.photos||!v.photos.length) return [{label:"",svg:()=>soonArt(v,true)}];
  if(v.photos&&v.photos.length) return v.photos.map((src,i)=>({label:"",src,svg:()=>img(src,1400,`${title(v)}, photo ${i+1}`,true),thumb:()=>img(src,240,"")}));
  return [
   {label:"Offside profile",svg:()=>carArt(v,{})},
