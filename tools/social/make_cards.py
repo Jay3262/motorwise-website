@@ -38,8 +38,8 @@ def hooks(c):
 def fit(area_w, area_h):  # whole car visible: wide photos fit the width instead of being cropped at the sides
     return "100% auto" if LAST_RATIO > (area_w / area_h) * 1.02 else "cover"
 def photo_b64(c):
-    p = (c.get("photos") or [None])[0]
-    return prep_photo(p) if p else ""
+    p = (c.get("photos") or [None])[0] or "/images/brand/covered-car.webp"  # no photos yet: the website's covered-car image
+    return prep_photo(p)
 def facts(c):
     f = []
     if c.get("mileage"): f.append(("Mileage", f'{int(c["mileage"]):,}'))
@@ -68,7 +68,7 @@ def card_html(c, kind):
 .logo{{position:absolute;z-index:2;top:52px;right:52px;display:flex;align-items:center;gap:14px;background:rgba(16,31,50,.78);padding:10px 22px 10px 10px;border-radius:22px}}
 .logo i{{width:66px;height:66px;border-radius:16px;background:#fff;display:grid;place-items:center}}
 .logo b{{font-size:36px;font-weight:800;line-height:1}} .logo small{{display:block;font-size:22px;color:#A9E6D8;font-weight:700;margin-top:3px}}
-.panel{{position:absolute;left:72px;right:72px;top:{740 if kind=='sold' else 790}px}}
+.panel{{position:absolute;left:72px;right:72px;top:{740 if kind=='sold' else (730 if trim and not hk else 790)}px}}
 .sub{{font-size:30px;color:#A9E6D8;font-weight:700;letter-spacing:.02em}}
 h1{{font-size:{96 if len(title) < 15 else 80}px;font-weight:800;letter-spacing:-.025em;line-height:1;margin-top:10px}}
 .trim{{font-size:34px;color:#C9D6E2;font-weight:500;margin-top:12px}}
