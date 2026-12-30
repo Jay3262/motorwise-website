@@ -174,7 +174,7 @@
     },
     {
       "id": "MW009",
-      "status": "available",
+      "status": "sold",
       "plate": "KV59 MVP",
       "make": "Vauxhall",
       "model": "Astra",
@@ -182,8 +182,6 @@
       "year": 2009,
       "reg": "2009 (59)",
       "price": 1345,
-      "was": 1395,
-      "reduced": "2026-12-20",
       "mileage": 95963,
       "mileageApprox": false,
       "fuel": "Petrol",
