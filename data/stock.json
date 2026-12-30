@@ -1,6 +1,29 @@
 {
   "cars": [
     {
+      "id": "MW018",
+      "status": "available",
+      "plate": "CK59 XSP",
+      "make": "Hyundai",
+      "model": "i30",
+      "trim": "",
+      "year": 2009,
+      "reg": "2009 (59)",
+      "price": 1595,
+      "mileage": null,
+      "mileageApprox": false,
+      "fuel": "Petrol",
+      "colour": "Red",
+      "motFull": "6 October 2027",
+      "motNotes": "Passed 7 October 2026. Advisories: Rear Sub-frame corroded but not seriously weakened (5.3.3 (b) (i)).",
+      "desc": "A 2009 Hyundai i30 in red, petrol, first registered in November 2009. MOT until 6 October 2027; it showed 138,380 miles at that test in October 2026. Free 3-month warranty included. Just arrived: photos and the full spec are coming soon. Call or WhatsApp 07424 947219 to ask about it first. Viewings by appointment on Mortimer Road Trading Centre, Hereford.",
+      "equip": [],
+      "issues": [],
+      "photos": [],
+      "featured": false,
+      "added": "2026-12-30"
+    },
+    {
       "id": "MW015",
       "status": "available",
       "plate": "KR10 XAW",
@@ -44,25 +67,6 @@
         "studio",
         "studio"
       ],
-      "featured": false,
-      "added": "2026-12-30"
-    },
-    {
-      "id": "MW018",
-      "status": "available",
-      "plate": "CK59 XSP",
-      "make": "Hyundai",
-      "model": "",
-      "trim": "",
-      "year": 2009,
-      "reg": "2009 (59)",
-      "price": 1595,
-      "mileage": null,
-      "mileageApprox": false,
-      "desc": "A Hyundai on a 59 plate, just arrived. Photos and the full spec are coming soon. Call or WhatsApp 07424 947219 to ask about it first. Viewings by appointment on Mortimer Road Trading Centre, Hereford.",
-      "equip": [],
-      "issues": [],
-      "photos": [],
       "featured": false,
       "added": "2026-12-30"
     },
